@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 완료 검증 도구</title>
+<style>
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: #fff;
+    color: #000;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    font-size: 17px;
+    line-height: 1.65;
+  }
+  main { max-width: 640px; margin: 0 auto; padding: 24px 20px 56px; }
+  h1 { font-size: 28px; line-height: 1.3; margin: 24px 0 12px; }
+  h2 { font-size: 20px; line-height: 1.4; margin: 0 0 12px; }
+  p { margin: 0 0 14px; }
+  .sub { font-size: 19px; }
+  .small { font-size: 14px; color: #444; }
+  .progress { font-size: 15px; color: #444; margin-bottom: 16px; }
+  .question { font-size: 20px; line-height: 1.6; margin: 0 0 24px; }
+  button, .linkbtn {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 16px;
+    margin: 0 0 10px;
+    font: inherit;
+    color: #000;
+    background: #fff;
+    border: 1.5px solid #000;
+    border-radius: 8px;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  button.primary, .linkbtn.primary { background: #000; color: #fff; }
+  button.selected { background: #000; color: #fff; }
+  button:disabled { opacity: 0.3; cursor: default; }
+  button.back { border-color: #999; color: #333; margin-top: 18px; }
+  .hidden { display: none !important; }
+  .top-block { border: 1.5px solid #000; border-radius: 8px; padding: 16px; margin-bottom: 20px; }
+  .top-block .big { font-size: 26px; font-weight: 700; line-height: 1.35; margin: 0 0 10px; }
+  .top-block p:last-child { margin-bottom: 0; }
+  .card { border: 1px solid #bbb; background: #f6f6f6; border-radius: 8px; padding: 16px; margin-bottom: 14px; }
+  .card h2 { margin-bottom: 10px; }
+  .card p { margin-bottom: 10px; }
+  .card p:last-child { margin-bottom: 0; }
+  .all-done { border: 1px solid #bbb; background: #f6f6f6; border-radius: 8px; padding: 16px; margin-bottom: 14px; }
+  .tail { margin-top: 28px; }
+  .copy-msg { font-size: 15px; margin: 0 0 14px; }
+  .copy-fallback textarea {
+    width: 100%; min-height: 220px; font: inherit; font-size: 15px;
+    padding: 10px; border: 1px solid #000; border-radius: 8px; margin-bottom: 14px;
+  }
+</style>
+</head>
+<body>
+<main>
+
+  <section id="screen-start">
+    <h1>AI 완료 검증 도구</h1>
+    <p class="sub">AI가 "완료했습니다"라고 할 때, 직접 확인해야 할 7가지</p>
+    <p>AI와 함께 무인공장과 화재 감시 시스템을 만들면서, AI의 "완료"를 믿었다가 틀렸던 순간들을 정리했다. 코드를 몰라도 할 수 있다.</p>
+    <p class="small">질문 7개 · 무료 · 로그인 없음</p>
+    <button type="button" class="primary" id="btn-start">시작하기</button>
+  </section>
+
+  <section id="screen-question" class="hidden">
+    <div class="progress" id="progress"></div>
+    <p class="question" id="question-text"></p>
+    <button type="button" data-answer="했다">했다</button>
+    <button type="button" data-answer="안 했다">안 했다</button>
+    <button type="button" data-answer="모르겠다">모르겠다</button>
+    <button type="button" class="primary" id="btn-confirm" disabled>확인</button>
+    <button type="button" class="back" id="btn-back">이전</button>
+  </section>
+
+  <section id="screen-result" class="hidden">
+    <div class="top-block" id="top-block">
+      <p class="big" id="top-count"></p>
+      <p>AI는 어디를 볼지 알려주고, 확인은 내가 한다.</p>
+      <p>AI에게 물어볼 때는, 가능하면 만든 대화창이 아니라 새 대화창이나 다른 AI에서 물어보세요.</p>
+    </div>
+    <div id="cards"></div>
+    <div class="all-done hidden" id="all-done">
+      <p style="margin:0">이 도구로 확인할 수 있는 건 다 해보신 겁니다.</p>
+    </div>
+
+    <div class="tail">
+      <h2>이 7가지가 못 보는 것</h2>
+      <p>이 확인들은 "제대로 작동하는가"만 봅니다. "만든 목적을 이루는가"는 못 봅니다. 그건 직접 써보고, 필요한 사람에게 보여줘야 알 수 있습니다.</p>
+      <button type="button" class="primary" id="btn-copy">내 확인 목록 복사하기</button>
+      <p class="copy-msg hidden" id="copy-ok">복사되었습니다</p>
+      <div class="copy-fallback hidden" id="copy-fallback">
+        <p class="small">복사가 안 되면 아래 내용을 길게 눌러 복사하세요</p>
+        <textarea id="copy-box" readonly></textarea>
+      </div>
+      <p>이 도구도 첫 번째 시도입니다. 빠진 부분이나 틀린 곳이 보이면 알려주세요.</p>
+      <a class="linkbtn primary" id="btn-threads" target="_blank" rel="noopener">스레드로 알려주기</a>
+    </div>
+  </section>
+
+</main>
+
+<script>
+const THREADS_URL = "https://www.threads.com/@aifactory_manager";
+
+const EVENT_TITLES = {
+  start: '시작하기 클릭',
+  result: '결과 화면 도착',
+  copy: '복사 버튼 클릭',
+  threads: '스레드 버튼 클릭',
+  q2: '질문 2 도착',
+  q3: '질문 3 도착',
+  q4: '질문 4 도착',
+  q5: '질문 5 도착',
+  q6: '질문 6 도착',
+  q7: '질문 7 도착'
+};
+
+function track(name) {
+  try {
+    if (window.goatcounter && typeof window.goatcounter.count === 'function') {
+      window.goatcounter.count({
+        path: name,
+        title: EVENT_TITLES[name] || name,
+        event: true
+      });
+    }
+  } catch (e) {
+    // 집계 실패가 도구 동작에 영향을 주면 안 된다. 조용히 무시한다.
+  }
+}
+
+const trackedOnce = {};
+function trackOnce(name) {
+  if (trackedOnce[name]) return;
+  trackedOnce[name] = true;
+  track(name);
+}
+
+const QUESTIONS = [
+  "결과물 속 숫자나 판단 하나를 골라서, \"이거 어디서 나온 거지?\"를 확실히 알 수 있을 때까지 직접 확인해봤나요?",
+  "일부러 말도 안 되는 값을 넣어봤나요?",
+  "계산할 수 있는 부분은 직접 계산기로 값이 맞는지 검산해봤나요?",
+  "AI가 만들었다는 기능을 처음부터 끝까지 직접 실행해서, AI가 임시로 만들어둔 가짜(mock) 데이터가 아닌 진짜 데이터로 진짜 결과가 나오는 걸 눈으로 확인해봤나요?",
+  "정상적인 상황에서는 못 보던 오류가 있을 수 있기에, 일부러 문제 상황을 만들어서 오류가 있는지 확인해봤나요?",
+  "만든 AI에게 \"잘 됐어?\"라고 묻는 것 말고, 새 대화창이나 다른 AI에게 오류가 있는지 확인해봤나요?",
+  "시작하기 전에, AI가 끝났다고 하는 것 말고 나만의 \"끝났다\"는 기준을 명확히 정했나요?"
+];
+
+// 각 항목은 [항목 이름, 본문]. 본문의 **...** 는 굵게 표시된다. 복사할 때는 ** 를 뺀다.
+const CARDS = [
+  { title: "① 출처 확인", items: [
+    ["예를 들면:", "성적 분석 앱이 \"수학이 약점입니다\"라고 알려줬습니다. 그런데 그 판단이 내 점수를 보고 나온 건지, AI가 그럴듯한 문장을 그냥 넣어둔 건지는 확인해본 적이 없습니다."],
+    ["해볼 것:", "숫자나 판단 하나를 골라, 그게 어디서 나왔는지 직접 따라가 보세요."],
+    ["AI에게 이렇게 물어보세요:", "\"이 내용이 어디서 나왔는지 출처를 보여줘. 네가 추측해서 채운 부분이 있다면 추측이라고 표시해줘.\""]
+  ], tail: "→ AI가 가리킨 곳을 직접 확인하세요." },
+  { title: "② 엉뚱한 입력", items: [
+    ["예를 들면:", "나이를 입력하는 칸에 \"-5\"나 \"사과\"를 넣었는데도 아무 경고 없이 다음으로 넘어간다면, 그 기능은 입력을 제대로 확인하지 않는 겁니다."],
+    ["해볼 것:", "말이 안 되는 값을 몇 개 넣어보고, 이상하다고 알려주는지 보세요."],
+    ["AI에게 이렇게 물어보세요:", "\"이 기능에 넣어보면 좋을 이상한 입력값 10개를 알려줘. 내가 직접 넣어볼게.\""]
+  ], tail: "→ 알려준 값을 직접 넣어보세요." },
+  { title: "③ 직접 검산", items: [
+    ["예를 들면:", "성적 계산기가 \"세 과목 평균 85점\"이라고 보여주면, 계산기로 직접 더하고 나눠보세요. 한 번만 해봐도 틀린 계산은 바로 보입니다."],
+    ["왜 필요할까요?", "AI는 계산기가 아니라 문장을 만드는 도구라서, 대화 중에 직접 계산하면 틀릴 수 있습니다. 그리고 AI가 만든 프로그램 안에서는, 컴퓨터가 계산은 정확하게 하지만 계산하는 식 자체가 잘못 짜여 있으면 틀린 답을 정확하게 계산합니다."],
+    ["해볼 것:", "계산이 들어간 결과 딱 한 개만 직접 계산해서 비교하세요."],
+    ["AI에게 이렇게 물어보세요:", "\"이 값이 어떤 순서로 계산되는지 단계별로 보여줘. 내가 계산기로 하나 맞춰볼게.\""]
+  ], tail: "→ 단계별 계산을 직접 계산기로 따라가 보세요." },
+  { title: "④ 끝까지 실행", items: [
+    ["예를 들면:", "날씨 알림 앱을 만들었는데 매일 \"맑음 23도\"만 나옵니다. 알고 보니 실제 날씨를 가져오는 게 아니라 AI가 넣어둔 예시 데이터(mock)였습니다."],
+    ["해볼 것:", "처음부터 끝까지 직접 실행해서, 결과가 진짜 데이터와 맞는지 비교하세요. 날씨라면 창밖을 보면 됩니다."],
+    ["AI에게 이렇게 물어보세요:", "\"이 코드에서 진짜 데이터 대신 임시 데이터(mock, 예시값, 고정값)를 쓰는 곳을 전부 찾아서 위치를 알려줘.\""]
+  ], tail: "→ AI가 \"없다\"고 해도 확인이 아닙니다. 직접 실행해서 결과를 비교하세요." },
+  { title: "⑤ 문제 상황 만들기", items: [
+    ["예를 들면:", "메모 앱에서 아무것도 안 쓰고 저장을 누르거나, 저장 버튼을 두 번 빠르게 누르거나, 앱을 껐다 켜보세요. 평소엔 멀쩡하던 앱이 이럴 때 오류를 내는 경우가 많습니다."],
+    ["해볼 것:", "이상한 값을 넣는 것(②) 말고, 평소에 안 하는 **행동**을 일부러 몇 가지 해보세요."],
+    ["AI에게 이렇게 물어보세요:", "\"이 기능이 오작동할 수 있는 상황 5가지를 알려줘. 내가 직접 재현해볼 수 있게 방법도 같이.\""]
+  ], tail: "→ 알려준 상황을 직접 만들어보세요." },
+  { title: "⑥ 다른 눈으로 검토", items: [
+    ["예를 들면:", "내가 쓴 글을 내가 채점하면 늘 괜찮아 보입니다. 친구가 읽어야 틀린 곳이 보입니다. AI도 똑같습니다."],
+    ["해볼 것:", "새 대화창을 열거나 다른 AI의 새 대화창에서, 만든 과정은 빼고 결과물만 붙여넣으세요."],
+    ["AI에게 이렇게 물어보세요:", "\"이 결과물에서 에러 없이 조용히 틀린 답을 내는 경우를 찾아줘. 칭찬은 빼고 문제만.\""]
+  ], tail: "→ 찾아준 경우를 직접 재현해보세요." },
+  { title: "⑦ 나만의 완료 기준", items: [
+    ["예를 들면:", "\"방 청소 끝!\"은 사람마다 기준이 다릅니다. \"바닥에 물건 0개, 책상 위 정리\"처럼 눈으로 확인할 수 있어야 진짜 끝입니다."],
+    ["해볼 것:", "만들기 전에 \"이게 되면 끝\"이라는 문장을 직접 한 줄 적고, 끝나면 그 문장대로 직접 확인하세요."],
+    ["AI에게 이렇게 물어보세요:", "\"내가 정한 완료 기준은 '(내가 쓴 문장)'이야. 이 문장에서 사람마다 다르게 판단할 수 있는 애매한 부분을 찾아줘. 기준을 새로 만들지는 말고.\""]
+  ], tail: "→ 기준은 내가 정하고, AI는 애매한 곳만 짚게 하세요." }
+];
+
+const COPY_HEADER = "AI에게 물어볼 때는 만든 대화창이 아니라 새 대화창이나 다른 AI에서 물어보세요.";
+
+const $ = (id) => document.getElementById(id);
+const screens = { start: $("screen-start"), question: $("screen-question"), result: $("screen-result") };
+const answers = new Array(QUESTIONS.length).fill(null);
+let current = 0;
+let copyText = "";
+
+function show(name) {
+  for (const k in screens) screens[k].classList.toggle("hidden", k !== name);
+  window.scrollTo(0, 0);
+}
+
+function bold(s) {
+  return s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+}
+
+function showQuestion(i) {
+  current = i;
+  $("progress").textContent = (i + 1) + " / " + QUESTIONS.length;
+  $("question-text").textContent = QUESTIONS[i];
+  $("btn-back").classList.toggle("hidden", i === 0);
+  document.querySelectorAll("#screen-question [data-answer]").forEach((b) => {
+    const on = answers[i] === b.dataset.answer;
+    b.classList.toggle("selected", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.blur();
+  });
+  $("btn-confirm").textContent = i === QUESTIONS.length - 1 ? "결과 화면으로" : "확인";
+  $("btn-confirm").disabled = answers[i] === null;
+  show("question");
+  if (i >= 1) trackOnce("q" + (i + 1));
+}
+
+function buildResult() {
+  const picked = [];
+  answers.forEach((a, i) => { if (a !== "했다") picked.push(i); });
+  const n = picked.length;
+
+  const cards = $("cards");
+  cards.innerHTML = "";
+  $("copy-ok").classList.add("hidden");
+  $("copy-fallback").classList.add("hidden");
+
+  if (n >= 1) {
+    $("top-block").classList.remove("hidden");
+    $("top-count").textContent = "직접 확인해볼 곳 " + n + "개";
+    $("all-done").classList.add("hidden");
+    $("btn-copy").classList.remove("hidden");
+    const parts = [COPY_HEADER];
+    picked.forEach((i) => {
+      const c = CARDS[i];
+      const el = document.createElement("div");
+      el.className = "card";
+      let html = "<h2></h2>";
+      c.items.forEach((it, k) => {
+        html += "<p><strong>" + it[0] + "</strong> " + bold(it[1]) + "</p>";
+      });
+      html += "<p>" + c.tail + "</p>";
+      el.innerHTML = html;
+      el.querySelector("h2").textContent = c.title;
+      cards.appendChild(el);
+
+      const doit = c.items.find((it) => it[0] === "해볼 것:");
+      const ask = c.items.find((it) => it[0] === "AI에게 이렇게 물어보세요:");
+      parts.push(
+        "[" + c.title + "]\n" +
+        "해볼 것: " + doit[1].replace(/\*\*/g, "") + "\n" +
+        "AI에게 이렇게 물어보세요: " + ask[1].replace(/\*\*/g, "") + "\n" +
+        c.tail
+      );
+    });
+    copyText = parts.join("\n\n");
+  } else {
+    $("top-block").classList.add("hidden");
+    $("all-done").classList.remove("hidden");
+    $("btn-copy").classList.add("hidden");
+    copyText = "";
+  }
+  show("result");
+  trackOnce("result");
+}
+
+$("btn-start").addEventListener("click", () => {
+  track("start");
+  showQuestion(0);
+});
+
+document.querySelectorAll("#screen-question [data-answer]").forEach((b) => {
+  b.addEventListener("click", () => {
+    answers[current] = b.dataset.answer;
+    document.querySelectorAll("#screen-question [data-answer]").forEach((x) => {
+      const on = x === b;
+      x.classList.toggle("selected", on);
+      x.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    $("btn-confirm").disabled = false;
+  });
+});
+
+$("btn-confirm").addEventListener("click", () => {
+  if (answers[current] === null) return;
+  if (current < QUESTIONS.length - 1) showQuestion(current + 1);
+  else buildResult();
+});
+
+$("btn-back").addEventListener("click", () => {
+  if (current > 0) showQuestion(current - 1);
+});
+
+function legacyCopy(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.position = "fixed";
+  ta.style.top = "0";
+  ta.style.left = "0";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  return ok;
+}
+
+function copyOk() {
+  $("copy-fallback").classList.add("hidden");
+  $("copy-ok").classList.remove("hidden");
+}
+
+function copyFail() {
+  $("copy-ok").classList.add("hidden");
+  $("copy-box").value = copyText;
+  $("copy-fallback").classList.remove("hidden");
+}
+
+$("btn-copy").addEventListener("click", () => {
+  track("copy");
+  const text = copyText;
+  const fallback = () => { legacyCopy(text) ? copyOk() : copyFail(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(copyOk, fallback);
+  } else {
+    fallback();
+  }
+});
+
+$("btn-threads").href = THREADS_URL;
+$("btn-threads").addEventListener("click", () => { track("threads"); });
+</script>
+<script data-goatcounter="https://aifactory.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
