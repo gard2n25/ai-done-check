@@ -2,11 +2,13 @@ import { TossAds, loadFullScreenAd, showFullScreenAd } from '@apps-in-toss/web-f
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
- * 광고 그룹 ID. 지금은 개발용 테스트 ID다.
- * 출시 전에 콘솔에서 발급받은 실제 ID로 바꾼다 — 개발 중 실제 ID를 쓰면 정책 위반이다.
+ * 광고 그룹 ID. 개발 서버(`npm run dev`)에서는 테스트 ID, 빌드(출시용)에서는 콘솔에서 발급받은 실제 ID를 쓴다.
+ * 개발 중 실제 ID를 쓰면 정책 위반이고, 출시용 번들에 테스트 ID가 있으면 검토에서 반려된다.
  */
-export const BANNER_AD_GROUP_ID = 'ait-ad-test-banner-id';
-export const INTERSTITIAL_AD_GROUP_ID = 'ait-ad-test-interstitial-id';
+export const BANNER_AD_GROUP_ID = import.meta.env.PROD ? 'ait.v2.live.b8b947f008654fa9' : 'ait-ad-test-banner-id';
+export const INTERSTITIAL_AD_GROUP_ID = import.meta.env.PROD
+  ? 'ait.v2.live.a3cb836d639040d2'
+  : 'ait-ad-test-interstitial-id';
 
 let adsInit: Promise<boolean> | null = null;
 
