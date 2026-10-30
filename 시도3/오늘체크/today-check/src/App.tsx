@@ -170,16 +170,18 @@ function App() {
     }
   };
 
+  // 동의하거나 거절했을 때만 "물어봤다"로 기록한다. 오류로 설정하지 못한 경우는 다시 시도할 수 있게 둔다.
   const askAgreement = () => {
-    setState((s) => ({ ...s, agreementAsked: true }));
     requestAgreement((outcome) => {
       if (outcome === 'newAgreement' || outcome === 'alreadyAgreed') {
         logEvent('notif_agree', { result: outcome });
+        setState((s) => ({ ...s, agreementAsked: true }));
         setAgreementMsg('알림을 받도록 설정했어요.');
       } else if (outcome === 'agreementRejected') {
+        setState((s) => ({ ...s, agreementAsked: true }));
         setAgreementMsg('알림 없이도 모든 기능을 쓸 수 있어요.');
       } else {
-        setAgreementMsg('지금은 알림을 설정할 수 없어요.');
+        setAgreementMsg('지금은 알림을 설정할 수 없어요. 잠시 뒤에 다시 시도해 주세요.');
       }
     });
   };
@@ -243,6 +245,18 @@ function App() {
           })}
         </ul>
         {state.items.length === 0 && <p className="hint">아직 할 일이 없어요.</p>}
+        {isAgreementSupported() && (
+          <section className="card" aria-label="알림 설정">
+            <h2 className="card-title">매일 체크리스트 알림</h2>
+            <p className="subtle">매일 저녁 8시에 오늘 할 일을 확인하라고 알려드려요. 받지 않아도 모든 기능을 쓸 수 있어요.</p>
+            <div className="card-actions">
+              <button className="btn btn-secondary" type="button" onClick={askAgreement}>
+                알림 받기
+              </button>
+            </div>
+            {agreementMsg && <p className="hint" role="status">{agreementMsg}</p>}
+          </section>
+        )}
         <p className="hint storage-note">기록은 이 기기에만 저장돼요. 토스 앱을 지우거나 기기를 바꾸면 사라져요.</p>
         <button className="btn btn-secondary btn-block" type="button" onClick={back}>
           오늘로 돌아가기

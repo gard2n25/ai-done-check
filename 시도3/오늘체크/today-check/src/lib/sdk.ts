@@ -26,9 +26,8 @@ export function tapHaptic(): void {
 export type AgreementOutcome = 'newAgreement' | 'alreadyAgreed' | 'agreementRejected' | 'unsupported' | 'error';
 
 /**
- * 알림 동의 안내를 보여 줄지 여부. 첫 출시에서는 끈다.
- * 알림 템플릿은 앱이 출시(OPEN)된 뒤에야 만들 수 있어서, 출시 후 템플릿을 만들고
- * NOTIFICATION_TEMPLATE_CODE를 실제 코드로 바꾼 다음 true로 켠다.
+ * 알림 동의 안내를 보여 줄지 여부. 알림 템플릿은 앱이 출시(OPEN)된 뒤에야 만들 수 있어서
+ * 첫 출시에서는 껐고, 템플릿을 만든 지금은 켠다.
  */
 export const NOTIFICATION_ENABLED = true;
 
