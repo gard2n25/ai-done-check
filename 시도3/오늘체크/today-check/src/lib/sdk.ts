@@ -2,8 +2,7 @@ import { Analytics, Notification, generateHapticFeedback } from '@apps-in-toss/w
 
 /**
  * 알림 동의 요청에 쓰는 템플릿 코드.
- * 콘솔(미니앱 > 스마트발송)에서 템플릿을 만들고 승인받은 뒤 실제 코드로 바꾼다.
- * 지금 값은 자리표시자라서 동의 요청은 콘솔 등록 전까지 실제로 동작하지 않는다.
+ * 콘솔(푸시알림)에서 만든 기능성 템플릿의 코드다. 콘솔이 앱 이름(`today-check-`)을 앞에 붙인다.
  */
 export const NOTIFICATION_TEMPLATE_CODE = 'today-check-daily';
 
@@ -31,7 +30,7 @@ export type AgreementOutcome = 'newAgreement' | 'alreadyAgreed' | 'agreementReje
  * 알림 템플릿은 앱이 출시(OPEN)된 뒤에야 만들 수 있어서, 출시 후 템플릿을 만들고
  * NOTIFICATION_TEMPLATE_CODE를 실제 코드로 바꾼 다음 true로 켠다.
  */
-export const NOTIFICATION_ENABLED = false;
+export const NOTIFICATION_ENABLED = true;
 
 export function isAgreementSupported(): boolean {
   if (!NOTIFICATION_ENABLED) return false;
