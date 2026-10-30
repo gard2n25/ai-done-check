@@ -25,7 +25,7 @@
   --color-warning: #fe9800; /* 경고·주의 상태 */
 
   /* 브랜드 강조색 — 중립 기본값이다. 브랜드 색으로 바꾸세요. */
-  --brand-primary: #3182f6;
+  --brand-primary: #14805a;
 
   /* 타이포 스케일 — 크기는 이 6단계 안에서만 고른다. weight는 400~700만 쓴다. */
   --font-size-display: 28px; /* Display·히어로 (26~32px 범위 안에서 조정 가능) */
