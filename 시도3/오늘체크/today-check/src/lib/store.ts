@@ -1,5 +1,6 @@
 import { Storage } from '@apps-in-toss/web-framework';
 import { addDays } from './date';
+import { costumeOf } from './pet';
 
 export type Item = {
   id: string;
@@ -25,6 +26,8 @@ export type State = {
   bestStreak: number;
   /** 도감. 동물 종류 → 그 종류로 도달한 가장 높은 단계(알이면 0). 할 일을 지워도 남는다. */
   collection: Record<string, number>;
+  /** 얻은 코스튬. 동물 종류 → 그 종류로 얻은 가장 높은 코스튬 단계(1~3). */
+  costumes: Record<string, number>;
 };
 
 export const EMPTY_STATE: State = {
@@ -36,6 +39,7 @@ export const EMPTY_STATE: State = {
   adShownOn: null,
   bestStreak: 0,
   collection: {},
+  costumes: {},
 };
 
 const KEY = 'today-check:v1';
@@ -70,8 +74,16 @@ export async function loadState(): Promise<State> {
     for (const [k, v] of Object.entries(parsed.collection ?? {})) {
       if (typeof v === 'number' && !k.includes(':')) collection[k] = v;
     }
-    for (const i of items) collection[i.species] = Math.max(collection[i.species] ?? 0, i.bestStage);
-    return { ...EMPTY_STATE, ...parsed, items, collection };
+    const costumes: Record<string, number> = {};
+    for (const [k, v] of Object.entries(parsed.costumes ?? {})) {
+      if (typeof v === 'number') costumes[k] = v;
+    }
+    for (const i of items) {
+      collection[i.species] = Math.max(collection[i.species] ?? 0, i.bestStage);
+      const tier = costumeOf(i.growth);
+      if (tier > 0) costumes[i.species] = Math.max(costumes[i.species] ?? 0, tier);
+    }
+    return { ...EMPTY_STATE, ...parsed, items, collection, costumes };
   } catch {
     return EMPTY_STATE;
   }

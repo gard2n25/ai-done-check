@@ -42,6 +42,16 @@ const HATCHED_PREFIX = ['아기', '솜털', '다 자란'] as const;
 
 export const MAX_STAGE = GROWTH_FROM.length - 1;
 
+/** 성체가 된 뒤 유지한 일수가 이 값에 닿을 때마다 코스튬이 하나씩 열린다. 조건은 화면에 알리지 않는다. */
+const COSTUME_AFTER = [7, 30, 100] as const;
+
+/** 성장 일수 → 입을 수 있는 코스튬 단계(0 없음, 1~3). 성체가 아니면 0. */
+export function costumeOf(growth: number): number {
+  if (stageOf(growth) < MAX_STAGE) return 0;
+  const kept = growth - GROWTH_FROM[MAX_STAGE];
+  return COSTUME_AFTER.filter((d) => kept >= d).length;
+}
+
 /** 성장 일수 → 단계 번호(0부터). */
 export function stageOf(growth: number): number {
   let stage = 0;

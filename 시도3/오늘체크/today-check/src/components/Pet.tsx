@@ -1,11 +1,14 @@
 import { createContext, useContext, useId, type ReactElement } from 'react';
 import { MAX_STAGE, speciesOf, stageLabel } from '../lib/pet';
+import { CostumeBack, CostumeFront } from './costumes';
 
 type PetProps = {
   /** 0(알) ~ 4(다 자란 모습) */
   stage: number;
   /** 동물 종류. 알과 금 간 알은 종류와 상관없이 같다. */
   species?: string;
+  /** 코스튬 단계(0 없음, 1~3). 다 자란 모습에서만 입는다. */
+  costume?: number;
   size?: number;
   className?: string;
 };
@@ -392,11 +395,12 @@ const HATCHED: Record<string, [() => ReactElement, () => ReactElement, () => Rea
   rabbit: [BabyRabbit, FluffyRabbit, GrownRabbit],
 };
 
-export function Pet({ stage, species, size = 120, className }: PetProps) {
+export function Pet({ stage, species, costume = 0, size = 120, className }: PetProps) {
   const safe = Math.min(Math.max(stage, 0), MAX_STAGE);
   const kind = speciesOf(species);
   const Hatched = safe >= 2 ? (HATCHED[kind.id] ?? HATCHED.bird)[safe - 2] : null;
   const egg = EGGS[kind.id] ?? EGGS.bird;
+  const worn = safe === MAX_STAGE ? costume : 0;
   return (
     <svg
       className={className}
@@ -408,11 +412,13 @@ export function Pet({ stage, species, size = 120, className }: PetProps) {
     >
       <ellipse cx="60" cy="111" rx="26" ry="5" fill="#e5e8eb" />
       {safe <= 1 && <Egg cracked={safe === 1} accent={egg.accent} base={egg.base} pattern={egg.pattern} />}
+      {worn > 0 && <CostumeBack costume={worn} />}
       {Hatched && (
         <Colors.Provider value={PALETTES[kind.id] ?? PALETTES.bird}>
           <Hatched />
         </Colors.Provider>
       )}
+      {worn > 0 && <CostumeFront species={kind.id} costume={worn} />}
     </svg>
   );
 }

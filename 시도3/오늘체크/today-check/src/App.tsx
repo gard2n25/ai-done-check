@@ -7,6 +7,7 @@ import { BannerAd, useInterstitial } from './lib/ads';
 import { dateKey, formatKorean } from './lib/date';
 import {
   SPECIES,
+  costumeOf,
   daysToNext,
   effectiveGrowth,
   missedDays,
@@ -98,7 +99,7 @@ function App() {
     const missed = item.lastGrowthDay === today ? 0 : missedDays(item.lastGrowthDay, today);
     const growth = effectiveGrowth(item.growth, missed);
     const stage = stageOf(growth);
-    return { stage, lost: stageOf(item.growth) - stage, remaining: daysToNext(growth), growth };
+    return { stage, lost: stageOf(item.growth) - stage, remaining: daysToNext(growth), growth, costume: costumeOf(growth) };
   };
 
   const toggle = (id: string) => {
@@ -112,6 +113,7 @@ function App() {
     let streak7Logged = state.streak7Logged;
     let items = state.items;
     let collection = state.collection;
+    let costumes = state.costumes;
     if (!has) {
       tapHaptic();
       if (wasEmpty) logEvent('daily_check', { date: today });
@@ -129,6 +131,11 @@ function App() {
           i.id === id ? { ...i, growth, lastGrowthDay: today, bestStage: Math.max(i.bestStage, after) } : i,
         );
         if ((collection[item.species] ?? 0) < after) collection = { ...collection, [item.species]: after };
+        const tier = costumeOf(growth);
+        if (tier > (costumes[item.species] ?? 0)) {
+          costumes = { ...costumes, [item.species]: tier };
+          setGrowMsg(`'${item.title}' 동물이 코스튬을 얻었어요!`);
+        }
         if (after > view.stage) {
           setGrowMsg(`'${item.title}' 동물이 ${stageLabel(after, speciesOf(item.species))}로 자랐어요!`);
         }
@@ -138,6 +145,7 @@ function App() {
       ...state,
       items,
       collection,
+      costumes,
       checks,
       streak7Logged,
       bestStreak: Math.max(state.bestStreak, computeStreak(checks, today)),
@@ -235,7 +243,7 @@ function App() {
             const view = petView(item);
             return (
               <li className="row row-manage" key={item.id}>
-                <Pet className="pet" stage={view.stage} species={item.species} size={44} />
+                <Pet className="pet" stage={view.stage} costume={view.costume} species={item.species} size={44} />
                 <span className="row-title">{item.title}</span>
                 <button
                   className={`btn btn-text${confirmId === item.id ? ' is-danger' : ''}`}
@@ -274,7 +282,7 @@ function App() {
     return (
       <main className="app">
         <h1 className="title">동물 도감</h1>
-        <Collection collection={state.collection} />
+        <Collection collection={state.collection} costumes={state.costumes} />
         <button className="btn btn-secondary btn-block" type="button" onClick={back}>
           오늘로 돌아가기
         </button>
@@ -295,7 +303,7 @@ function App() {
           <ul className="pet-grid" aria-label="키우는 동물">
             {state.items.map((item) => (
               <li className="pet-cell" key={item.id}>
-                <Pet className="pet pet-pop" stage={petView(item).stage} species={item.species} size={72} />
+                <Pet className="pet pet-pop" stage={petView(item).stage} costume={petView(item).costume} species={item.species} size={72} />
                 <span className="pet-cap">{item.title}</span>
               </li>
             ))}
@@ -379,7 +387,7 @@ function App() {
                       <span className="row-title">{item.title}</span>
                       <span className="row-sub">{sub}</span>
                     </span>
-                    <Pet className="pet" stage={view.stage} species={item.species} size={52} />
+                    <Pet className="pet" stage={view.stage} costume={view.costume} species={item.species} size={52} />
                   </button>
                 </li>
               );
