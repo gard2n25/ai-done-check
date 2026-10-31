@@ -9,7 +9,6 @@ import {
   SPECIES,
   costumeOf,
   daysToNext,
-  MAX_STAGE,
   effectiveGrowth,
   missedDays,
   pickLook,
@@ -201,12 +200,12 @@ function App() {
     });
   };
 
-  // 공유 문구에는 연속 일수와 키우는 동물 수를 담고, 다 자란 동물이 있으면 그 종류를 덧붙인다.
+  // 공유 문구는 앱이 무엇인지 먼저 알리고, 내 연속 일수와 키우는 동물 수를 덧붙인다.
   const share = async () => {
     logEvent('share_tap');
-    const adult = state.items.find((i) => petView(i).stage >= MAX_STAGE);
-    const extra = adult ? `, 다 자란 ${speciesOf(adult.species).noun}도 있어요` : '';
-    const ok = await shareProgress(`${streak}일째 매일 체크 중이에요. 키우는 동물 ${state.items.length}마리${extra}.`);
+    const ok = await shareProgress(
+      `할 일을 체크할 때마다 알에서 동물이 자라요. 저는 ${streak}일째 ${state.items.length}마리 키우는 중이에요. 같이 키워요.`,
+    );
     setShareMsg(ok ? null : '공유하지 못했어요. 잠시 뒤에 다시 시도해 주세요.');
   };
 
