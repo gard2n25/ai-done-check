@@ -204,7 +204,9 @@ function App() {
   const share = async () => {
     logEvent('share_tap');
     const ok = await shareProgress(
-      `할 일을 체크할 때마다 알에서 동물이 자라요. 저는 ${streak}일째 ${state.items.length}마리 키우는 중이에요. 같이 키워요.`,
+      `🐣 할 일 체크하면 알에서 동물이 쑥쑥 자라는 앱이야
+🐥 나 벌써 ${streak}일째 ${state.items.length}마리 키우는 중!
+🐰🐱 같이 키우자`,
     );
     setShareMsg(ok ? null : '공유하지 못했어요. 잠시 뒤에 다시 시도해 주세요.');
   };
