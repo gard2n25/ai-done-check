@@ -9,6 +9,7 @@ import {
   SPECIES,
   costumeOf,
   daysToNext,
+  MAX_STAGE,
   effectiveGrowth,
   missedDays,
   pickLook,
@@ -16,7 +17,7 @@ import {
   stageLabel,
   stageOf,
 } from './lib/pet';
-import { logEvent, isAgreementSupported, requestAgreement, tapHaptic } from './lib/sdk';
+import { logEvent, isAgreementSupported, requestAgreement, shareProgress, tapHaptic } from './lib/sdk';
 import { EMPTY_STATE, computeStreak, loadState, newId, saveState, type Item, type State } from './lib/store';
 
 type Screen = 'today' | 'manage' | 'done' | 'collection';
@@ -42,6 +43,7 @@ function App() {
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [agreementMsg, setAgreementMsg] = useState<string | null>(null);
   const [growMsg, setGrowMsg] = useState<string | null>(null);
+  const [shareMsg, setShareMsg] = useState<string | null>(null);
   const interstitial = useInterstitial();
 
   const today = dateKey();
@@ -199,6 +201,15 @@ function App() {
     });
   };
 
+  // 공유 문구에는 연속 일수와 키우는 동물 수를 담고, 다 자란 동물이 있으면 그 종류를 덧붙인다.
+  const share = async () => {
+    logEvent('share_tap');
+    const adult = state.items.find((i) => petView(i).stage >= MAX_STAGE);
+    const extra = adult ? `, 다 자란 ${speciesOf(adult.species).noun}도 있어요` : '';
+    const ok = await shareProgress(`${streak}일째 매일 체크 중이에요. 키우는 동물 ${state.items.length}마리${extra}.`);
+    setShareMsg(ok ? null : '공유하지 못했어요. 잠시 뒤에 다시 시도해 주세요.');
+  };
+
   const dismissNotice = () => setState({ ...state, noticeSeen: true });
 
   if (!loaded) return <main className="app" aria-busy="true" />;
@@ -309,6 +320,10 @@ function App() {
             ))}
           </ul>
           <p className="hint">최고 연속 {bestStreak}일</p>
+          <button className="btn btn-secondary btn-block" type="button" onClick={share}>
+            친구에게 공유하기
+          </button>
+          {shareMsg && <p className="hint" role="status">{shareMsg}</p>}
         </div>
         {showAgreement && (
           <section className="card" aria-label="알림 설정">

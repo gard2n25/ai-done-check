@@ -1,4 +1,4 @@
-import { Analytics, Notification, generateHapticFeedback } from '@apps-in-toss/web-framework';
+import { Analytics, Notification, Share, generateHapticFeedback } from '@apps-in-toss/web-framework';
 
 /**
  * 알림 동의 요청에 쓰는 템플릿 코드.
@@ -62,5 +62,20 @@ export function requestAgreement(done: (outcome: AgreementOutcome) => void): voi
     if (finished) cleanup?.();
   } catch {
     finish('error');
+  }
+}
+
+/** 공유 링크가 열리는 곳: 앱의 첫 화면. 앱 이름은 앱인토스 콘솔의 appName과 같다. */
+const SHARE_PATH = 'intoss://today-check';
+
+/** 공유 시트를 열어 문구와 앱 링크를 보낸다. 시트를 열었으면 true, 실패하면 false. */
+export async function shareProgress(message: string): Promise<boolean> {
+  try {
+    const link = await Share.createLink({ path: SHARE_PATH });
+    await Share.sendMessage({ message: `${message}
+${link}` });
+    return true;
+  } catch {
+    return false;
   }
 }
