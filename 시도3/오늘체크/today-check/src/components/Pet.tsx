@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactElement } from 'react';
+import { createContext, useContext, useId, type ReactElement } from 'react';
 import { MAX_STAGE, speciesOf, stageLabel } from '../lib/pet';
 
 type PetProps = {
@@ -6,13 +6,11 @@ type PetProps = {
   stage: number;
   /** 동물 종류. 알과 금 간 알은 종류와 상관없이 같다. */
   species?: string;
-  /** 색 번호. 종류마다 pet.ts의 variants 개수만큼 있다. */
-  variant?: number;
   size?: number;
   className?: string;
 };
 
-/** 동물 색 팔레트. 같은 모양에 색만 바꿔 같은 종류도 서로 구분되게 한다. */
+/** 종류별 색 팔레트. */
 const Colors = createContext<Record<string, string>>({});
 
 const BODY = '#ffd95a';
@@ -48,28 +46,59 @@ function Feet({ y }: { y: number }) {
   );
 }
 
-function Egg({ cracked }: { cracked: boolean }) {
+const EGG_PATH = 'M60 20 C80 20 92 50 92 76 C92 96 78 108 60 108 C42 108 28 96 28 76 C28 50 40 20 60 20 Z';
+
+function sparkle(x: number, y: number, r: number) {
+  const k = r / 3;
+  return `M${x} ${y - r} L${x + k} ${y - k} L${x + r} ${y} L${x + k} ${y + k} L${x} ${y + r} L${x - k} ${y + k} L${x - r} ${y} L${x - k} ${y - k} Z`;
+}
+
+/** 알 무늬: 종류마다 하나씩이다(새는 점, 고양이는 줄, 토끼는 별). */
+function EggPattern({ type, color }: { type: 'dots' | 'stripes' | 'stars'; color: string }) {
+  if (type === 'dots') {
+    return (
+      <g fill={color}>
+        <circle cx="47" cy="58" r="5" />
+        <circle cx="73" cy="76" r="6" />
+        <circle cx="52" cy="90" r="4" />
+        <circle cx="68" cy="44" r="3.5" />
+        <circle cx="40" cy="78" r="3" />
+      </g>
+    );
+  }
+  if (type === 'stripes') {
+    return (
+      <g fill={color}>
+        <rect x="20" y="48" width="80" height="7" />
+        <rect x="20" y="66" width="80" height="7" />
+        <rect x="20" y="84" width="80" height="7" />
+      </g>
+    );
+  }
+  return (
+    <g fill={color}>
+      <path d={sparkle(50, 56, 8)} />
+      <path d={sparkle(74, 74, 9)} />
+      <path d={sparkle(52, 90, 6)} />
+      <path d={sparkle(68, 40, 5)} />
+    </g>
+  );
+}
+
+function Egg({ cracked, accent, base, pattern }: { cracked: boolean; accent: string; base: string; pattern: 'dots' | 'stripes' | 'stars' }) {
+  const clipId = `egg-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
     <>
-      <path
-        d="M60 20 C80 20 92 50 92 76 C92 96 78 108 60 108 C42 108 28 96 28 76 C28 50 40 20 60 20 Z"
-        fill={EGG}
-        stroke={EGG_LINE}
-        strokeWidth="3"
-      />
-      {!cracked && (
-        <>
-          <circle cx="47" cy="58" r="5" fill="#f7e2ae" />
-          <circle cx="73" cy="76" r="6" fill="#f7e2ae" />
-          <circle cx="52" cy="90" r="4" fill="#f7e2ae" />
-        </>
-      )}
+      <clipPath id={clipId}>
+        <path d={EGG_PATH} />
+      </clipPath>
+      <path d={EGG_PATH} fill={base} />
+      <g clipPath={`url(#${clipId})`}>
+        <EggPattern type={pattern} color={accent} />
+      </g>
+      <path d={EGG_PATH} fill="none" stroke={accent} strokeWidth="3" />
       {cracked && (
-        <>
-          <path d="M30 68 L42 60 L50 72 L60 58 L70 72 L79 60 L90 68" stroke="#d9b45f" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-          <circle cx="47" cy="88" r="4" fill="#f7e2ae" />
-          <circle cx="72" cy="90" r="5" fill="#f7e2ae" />
-        </>
+        <path d="M30 68 L42 60 L50 72 L60 58 L70 72 L79 60 L90 68" stroke="#b8924a" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       )}
     </>
   );
@@ -343,25 +372,17 @@ function GrownRabbit() {
   );
 }
 
-const PALETTES: Record<string, Record<string, string>[]> = {
-  bird: [
-    { BODY, BODY_DARK, BODY_LINE },
-    { BODY: '#9fd3ff', BODY_DARK: '#7bbcf5', BODY_LINE: '#6aa9e3' },
-    { BODY: '#ffc2d9', BODY_DARK: '#ff9fc4', BODY_LINE: '#f08ab3' },
-    { BODY: '#b6e8a0', BODY_DARK: '#93d67a', BODY_LINE: '#7fc364' },
-  ],
-  cat: [
-    { FUR, FUR_DARK, FUR_LINE, FUR_LIGHT },
-    { FUR: '#c9ced6', FUR_DARK: '#a4abb6', FUR_LINE: '#8f97a4', FUR_LIGHT: '#f4f5f7' },
-    { FUR: '#767c8a', FUR_DARK: '#5d6370', FUR_LINE: '#4d525e', FUR_LIGHT: '#aab0bb' },
-    { FUR: '#fffaf2', FUR_DARK: '#f0e4d0', FUR_LINE: '#e2d2b8', FUR_LIGHT: '#ffffff' },
-  ],
-  rabbit: [
-    { BUN, BUN_LINE, BUN_INNER },
-    { BUN: '#e8c9a6', BUN_LINE: '#c9a57c', BUN_INNER },
-    { BUN: '#d5d8de', BUN_LINE: '#b3b8c2', BUN_INNER },
-    { BUN: '#ffd3e0', BUN_LINE: '#f0a9c0', BUN_INNER: '#ffeef3' },
-  ],
+const PALETTES: Record<string, Record<string, string>> = {
+  bird: { BODY, BODY_DARK, BODY_LINE },
+  cat: { FUR, FUR_DARK, FUR_LINE, FUR_LIGHT },
+  rabbit: { BUN, BUN_LINE, BUN_INNER },
+};
+
+/** 알 모양은 종류마다 다르다. */
+const EGGS: Record<string, { accent: string; base: string; pattern: 'dots' | 'stripes' | 'stars' }> = {
+  bird: { accent: '#f5b82e', base: '#fff4d6', pattern: 'dots' },
+  cat: { accent: '#eb8a3a', base: '#fff1e0', pattern: 'stripes' },
+  rabbit: { accent: '#e8a9bd', base: '#fff3f7', pattern: 'stars' },
 };
 
 /** 부화한 뒤(아기·솜털·다 자란) 단계의 종류별 그림. 새 동물은 여기에 추가한다. */
@@ -371,11 +392,11 @@ const HATCHED: Record<string, [() => ReactElement, () => ReactElement, () => Rea
   rabbit: [BabyRabbit, FluffyRabbit, GrownRabbit],
 };
 
-export function Pet({ stage, species, variant = 0, size = 120, className }: PetProps) {
+export function Pet({ stage, species, size = 120, className }: PetProps) {
   const safe = Math.min(Math.max(stage, 0), MAX_STAGE);
   const kind = speciesOf(species);
-  const palettes = PALETTES[kind.id] ?? PALETTES.bird;
   const Hatched = safe >= 2 ? (HATCHED[kind.id] ?? HATCHED.bird)[safe - 2] : null;
+  const egg = EGGS[kind.id] ?? EGGS.bird;
   return (
     <svg
       className={className}
@@ -386,10 +407,9 @@ export function Pet({ stage, species, variant = 0, size = 120, className }: PetP
       aria-label={stageLabel(safe, kind)}
     >
       <ellipse cx="60" cy="111" rx="26" ry="5" fill="#e5e8eb" />
-      {safe === 0 && <Egg cracked={false} />}
-      {safe === 1 && <Egg cracked />}
+      {safe <= 1 && <Egg cracked={safe === 1} accent={egg.accent} base={egg.base} pattern={egg.pattern} />}
       {Hatched && (
-        <Colors.Provider value={palettes[variant % palettes.length]}>
+        <Colors.Provider value={PALETTES[kind.id] ?? PALETTES.bird}>
           <Hatched />
         </Colors.Provider>
       )}

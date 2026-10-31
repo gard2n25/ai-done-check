@@ -1,12 +1,12 @@
 import { diffDays } from './date';
 
-export type Species = { id: string; noun: string; /** 색 가짓수(Pet.tsx의 팔레트 개수와 같아야 한다) */ variants: number };
+export type Species = { id: string; noun: string };
 
 /** 동물 목록. 새 동물을 추가하려면 여기와 Pet.tsx의 그림을 함께 늘린다. */
 export const SPECIES: Species[] = [
-  { id: 'bird', noun: '새', variants: 4 },
-  { id: 'cat', noun: '고양이', variants: 4 },
-  { id: 'rabbit', noun: '토끼', variants: 4 },
+  { id: 'bird', noun: '새' },
+  { id: 'cat', noun: '고양이' },
+  { id: 'rabbit', noun: '토끼' },
 ];
 
 export function speciesOf(id: string | undefined): Species {
@@ -23,19 +23,17 @@ function leastUsed<T>(candidates: T[], countOf: (c: T) => number): T {
   return pickRandom(candidates.filter((c) => countOf(c) === min));
 }
 
-type Look = { species: string; variant: number };
+type Look = { species: string };
 
 /**
- * 새 동물의 종류와 색을 정한다. 지금 키우는 동물과 겹치지 않는 쪽을 먼저 고르고,
- * 모두 한 번씩 나온 뒤에야 겹치게 한다. species를 주면 그 종류 안에서 색만 고른다.
+ * 새 동물의 종류를 정한다. 지금 키우는 동물과 겹치지 않는 종류를 먼저 고르고,
+ * 모두 한 번씩 나온 뒤에야 겹치게 한다. species를 주면 그 종류로 정한다.
  */
 export function pickLook(owned: Look[], species?: string): Look {
   const kind = species
     ? speciesOf(species)
     : leastUsed(SPECIES, (s) => owned.filter((o) => o.species === s.id).length);
-  const variants = Array.from({ length: kind.variants }, (_, i) => i);
-  const variant = leastUsed(variants, (v) => owned.filter((o) => o.species === kind.id && o.variant === v).length);
-  return { species: kind.id, variant };
+  return { species: kind.id };
 }
 
 /** 단계별로 올라가는 성장 일수. 알과 금 간 알은 모든 동물이 같다. */

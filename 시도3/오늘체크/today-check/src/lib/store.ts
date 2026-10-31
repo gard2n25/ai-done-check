@@ -6,8 +6,6 @@ export type Item = {
   title: string;
   /** 이 할 일의 동물 종류. */
   species: string;
-  /** 색 번호(0부터). */
-  variant: number;
   /** 이 동물의 성장 일수(쉬어서 내려간 값은 다음 체크 때 반영). */
   growth: number;
   /** 이 동물의 성장 일수가 마지막으로 오른 날. */
@@ -25,6 +23,8 @@ export type State = {
   /** 전면 광고를 마지막으로 보여 준 날짜 키 (하루 1회 제한). */
   adShownOn: string | null;
   bestStreak: number;
+  /** 도감. 동물 종류 → 그 종류로 도달한 가장 높은 단계(알이면 0). 할 일을 지워도 남는다. */
+  collection: Record<string, number>;
 };
 
 export const EMPTY_STATE: State = {
@@ -35,6 +35,7 @@ export const EMPTY_STATE: State = {
   streak7Logged: false,
   adShownOn: null,
   bestStreak: 0,
+  collection: {},
 };
 
 const KEY = 'today-check:v1';
@@ -60,12 +61,17 @@ export async function loadState(): Promise<State> {
       id: i.id,
       title: i.title,
       species: i.species ?? 'bird',
-      variant: i.variant ?? 0,
       growth: i.growth ?? 0,
       lastGrowthDay: i.lastGrowthDay ?? null,
       bestStage: i.bestStage ?? 0,
     }));
-    return { ...EMPTY_STATE, ...parsed, items };
+    // 도감이 생기기 전에 키우던 동물도 도감에 넣는다.
+    const collection: Record<string, number> = {};
+    for (const [k, v] of Object.entries(parsed.collection ?? {})) {
+      if (typeof v === 'number' && !k.includes(':')) collection[k] = v;
+    }
+    for (const i of items) collection[i.species] = Math.max(collection[i.species] ?? 0, i.bestStage);
+    return { ...EMPTY_STATE, ...parsed, items, collection };
   } catch {
     return EMPTY_STATE;
   }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import './App.css';
 import { Close } from './components/icons';
+import { Collection } from './components/Collection';
 import { Pet } from './components/Pet';
 import { BannerAd, useInterstitial } from './lib/ads';
 import { dateKey, formatKorean } from './lib/date';
@@ -17,7 +18,7 @@ import {
 import { logEvent, isAgreementSupported, requestAgreement, tapHaptic } from './lib/sdk';
 import { EMPTY_STATE, computeStreak, loadState, newId, saveState, type Item, type State } from './lib/store';
 
-type Screen = 'today' | 'manage' | 'done';
+type Screen = 'today' | 'manage' | 'done' | 'collection';
 
 const MAX_ITEMS = 20;
 const MAX_TITLE = 30;
@@ -110,6 +111,7 @@ function App() {
 
     let streak7Logged = state.streak7Logged;
     let items = state.items;
+    let collection = state.collection;
     if (!has) {
       tapHaptic();
       if (wasEmpty) logEvent('daily_check', { date: today });
@@ -126,6 +128,7 @@ function App() {
         items = state.items.map((i) =>
           i.id === id ? { ...i, growth, lastGrowthDay: today, bestStage: Math.max(i.bestStage, after) } : i,
         );
+        if ((collection[item.species] ?? 0) < after) collection = { ...collection, [item.species]: after };
         if (after > view.stage) {
           setGrowMsg(`'${item.title}' 동물이 ${stageLabel(after, speciesOf(item.species))}로 자랐어요!`);
         }
@@ -134,6 +137,7 @@ function App() {
     setState({
       ...state,
       items,
+      collection,
       checks,
       streak7Logged,
       bestStreak: Math.max(state.bestStreak, computeStreak(checks, today)),
@@ -146,7 +150,8 @@ function App() {
     if (!title || state.items.length >= MAX_ITEMS) return;
     const look = pickLook(state.items, draftSpecies === RANDOM ? undefined : draftSpecies);
     const item: Item = { id: newId(), title, ...look, growth: 0, lastGrowthDay: null, bestStage: 0 };
-    setState({ ...state, items: [...state.items, item] });
+    const collection = item.species in state.collection ? state.collection : { ...state.collection, [item.species]: 0 };
+    setState({ ...state, items: [...state.items, item], collection });
     setDraft('');
   };
 
@@ -230,7 +235,7 @@ function App() {
             const view = petView(item);
             return (
               <li className="row row-manage" key={item.id}>
-                <Pet className="pet" stage={view.stage} species={item.species} variant={item.variant} size={44} />
+                <Pet className="pet" stage={view.stage} species={item.species} size={44} />
                 <span className="row-title">{item.title}</span>
                 <button
                   className={`btn btn-text${confirmId === item.id ? ' is-danger' : ''}`}
@@ -265,6 +270,18 @@ function App() {
     );
   }
 
+  if (screen === 'collection') {
+    return (
+      <main className="app">
+        <h1 className="title">동물 도감</h1>
+        <Collection collection={state.collection} />
+        <button className="btn btn-secondary btn-block" type="button" onClick={back}>
+          오늘로 돌아가기
+        </button>
+      </main>
+    );
+  }
+
   if (screen === 'done') {
     const showAgreement = !state.agreementAsked && isAgreementSupported();
     return (
@@ -278,7 +295,7 @@ function App() {
           <ul className="pet-grid" aria-label="키우는 동물">
             {state.items.map((item) => (
               <li className="pet-cell" key={item.id}>
-                <Pet className="pet pet-pop" stage={petView(item).stage} species={item.species} variant={item.variant} size={72} />
+                <Pet className="pet pet-pop" stage={petView(item).stage} species={item.species} size={72} />
                 <span className="pet-cap">{item.title}</span>
               </li>
             ))}
@@ -362,7 +379,7 @@ function App() {
                       <span className="row-title">{item.title}</span>
                       <span className="row-sub">{sub}</span>
                     </span>
-                    <Pet className="pet" stage={view.stage} species={item.species} variant={item.variant} size={52} />
+                    <Pet className="pet" stage={view.stage} species={item.species} size={52} />
                   </button>
                 </li>
               );
@@ -375,6 +392,9 @@ function App() {
             </button>
           )}
 
+          <button className="btn btn-text manage-link" type="button" onClick={() => go('collection')}>
+            동물 도감
+          </button>
           <button className="btn btn-text manage-link" type="button" onClick={() => go('manage')}>
             할 일 관리
           </button>
