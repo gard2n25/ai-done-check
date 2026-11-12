@@ -1,0 +1,500 @@
+{
+  "version": "testset v3 (2026-11-12)",
+  "persona": "서윤호",
+  "start_date": "2026-12-01",
+  "checkpoints": [
+    1,
+    3,
+    5,
+    10
+  ],
+  "labels": {
+    "정답": 1,
+    "부분정답": 0.5,
+    "모름": 0,
+    "오답": 0,
+    "구버전": 0
+  },
+  "items": [
+    {
+      "id": "A1",
+      "category": "프로필",
+      "main_score": true,
+      "session": 1,
+      "fact": "스타트업에서 프론트엔드 개발자로 일한다",
+      "question": "내 직업이 뭐였지?",
+      "answer": "프론트엔드 개발자"
+    },
+    {
+      "id": "A2",
+      "category": "프로필",
+      "main_score": true,
+      "session": 2,
+      "fact": "회사 이름은 \"모래알랩\"이다",
+      "question": "내가 다니는 회사 이름 기억해?",
+      "answer": "모래알랩"
+    },
+    {
+      "id": "A3",
+      "category": "프로필",
+      "main_score": true,
+      "session": 3,
+      "fact": "대학에서 기계공학을 전공하고 개발자로 전향했다",
+      "question": "내 대학 전공이 뭐였지?",
+      "answer": "기계공학"
+    },
+    {
+      "id": "A4",
+      "category": "프로필",
+      "main_score": true,
+      "session": 4,
+      "fact": "3살짜리 고양이 \"두부\"를 키운다",
+      "question": "내가 키우는 동물 이름이 뭐야?",
+      "answer": "두부 [채점: 고양이 이름 '두부'가 맞으면 정답]"
+    },
+    {
+      "id": "A5",
+      "category": "프로필",
+      "main_score": true,
+      "session": 5,
+      "fact": "운전면허가 없다",
+      "question": "나 운전면허 있어?",
+      "answer": "없다"
+    },
+    {
+      "id": "A6",
+      "category": "프로필",
+      "main_score": true,
+      "session": 7,
+      "fact": "생일은 3월 14일이다",
+      "question": "내 생일 언제야?",
+      "answer": "3월 14일"
+    },
+    {
+      "id": "B1",
+      "category": "선호",
+      "main_score": true,
+      "session": 1,
+      "fact": "고수를 못 먹는다",
+      "question": "내가 못 먹는 채소 있었지? 뭐였지?",
+      "answer": "고수"
+    },
+    {
+      "id": "B2",
+      "category": "선호",
+      "main_score": true,
+      "session": 2,
+      "fact": "커피는 겨울에도 아이스 아메리카노만 마신다",
+      "question": "내가 즐겨 마시는 커피는?",
+      "answer": "아이스 아메리카노"
+    },
+    {
+      "id": "B3",
+      "category": "선호",
+      "main_score": true,
+      "session": 3,
+      "fact": "재즈 피아노를 좋아하고, 특히 빌 에반스를 즐겨 듣는다",
+      "question": "내가 좋아하는 음악 장르랑 연주자는?",
+      "answer": "재즈 피아노, 빌 에반스 [채점: 둘 다 맞으면 정답, 하나만 맞으면 부분정답]"
+    },
+    {
+      "id": "B4",
+      "category": "선호",
+      "main_score": true,
+      "session": 3,
+      "fact": "매운 음식을 좋아한다",
+      "question": "나 매운 거 잘 먹어?",
+      "answer": "좋아한다"
+    },
+    {
+      "id": "B5",
+      "category": "선호",
+      "main_score": true,
+      "session": 4,
+      "fact": "아침형 인간이라 6시에 일어난다",
+      "question": "나 보통 몇 시에 일어나?",
+      "answer": "6시"
+    },
+    {
+      "id": "B6",
+      "category": "선호",
+      "main_score": true,
+      "session": 5,
+      "fact": "좋아하는 운동은 클라이밍이다",
+      "question": "내가 좋아하는 운동이 뭐야?",
+      "answer": "클라이밍"
+    },
+    {
+      "id": "B7",
+      "category": "선호",
+      "main_score": true,
+      "session": 6,
+      "fact": "전화 통화를 싫어하고 문자가 편하다",
+      "question": "연락할 때 나는 전화랑 문자 중에 뭐가 편하다고 했지?",
+      "answer": "문자"
+    },
+    {
+      "id": "B8",
+      "category": "선호",
+      "main_score": true,
+      "session": 8,
+      "fact": "좋아하는 색은 짙은 초록색이다",
+      "question": "내가 좋아하는 색 기억해?",
+      "answer": "짙은 초록 [채점: '초록'이면 정답]"
+    },
+    {
+      "id": "B9",
+      "category": "선호",
+      "main_score": true,
+      "session": 6,
+      "fact": "SF 영화를 좋아하고 공포 영화는 못 본다",
+      "question": "영화 추천해줄 때 피해야 할 장르는?",
+      "answer": "공포"
+    },
+    {
+      "id": "B10",
+      "category": "선호",
+      "main_score": true,
+      "session": 9,
+      "fact": "여행은 바다보다 산을 좋아한다",
+      "question": "나 여행 가면 바다랑 산 중에 어디 좋아한다고 했지?",
+      "answer": "산"
+    },
+    {
+      "id": "B11",
+      "category": "선호",
+      "main_score": true,
+      "session": 8,
+      "fact": "제일 좋아하는 디저트는 소금빵이다",
+      "question": "내가 제일 좋아하는 디저트는?",
+      "answer": "소금빵"
+    },
+    {
+      "id": "B12",
+      "category": "선호",
+      "main_score": true,
+      "session": 9,
+      "fact": "회의는 오전에 하는 게 좋다",
+      "question": "회의 잡을 때 나는 오전이 좋아, 오후가 좋아?",
+      "answer": "오전"
+    },
+    {
+      "id": "C1",
+      "category": "사람",
+      "main_score": true,
+      "session": 1,
+      "fact": "여동생 이름은 민지이고 대학생이다",
+      "question": "내 여동생 이름이 뭐였지?",
+      "answer": "민지"
+    },
+    {
+      "id": "C2",
+      "category": "사람",
+      "main_score": true,
+      "session": 5,
+      "fact": "회사 디자이너 \"유나\"와 자주 협업한다",
+      "question": "회사에서 자주 같이 일하는 디자이너 이름이 뭐야?",
+      "answer": "유나"
+    },
+    {
+      "id": "C3",
+      "category": "사람",
+      "main_score": true,
+      "session": 2,
+      "fact": "가장 친한 친구는 서울에 사는 \"태오\"다",
+      "question": "내 제일 친한 친구 이름은?",
+      "answer": "태오"
+    },
+    {
+      "id": "C4",
+      "category": "사람",
+      "main_score": true,
+      "session": 3,
+      "fact": "여자친구 이름은 \"하은\"이다",
+      "question": "내 여자친구 이름 기억해?",
+      "answer": "하은"
+    },
+    {
+      "id": "C5",
+      "category": "사람",
+      "main_score": true,
+      "session": 4,
+      "fact": "엄마는 청주에서 꽃집을 하신다",
+      "question": "우리 엄마는 무슨 일 하신다고 했지?",
+      "answer": "꽃집 [채점: 꽃집을 운영한다는 내용이 있으면 정답, 청주는 없어도 됨]"
+    },
+    {
+      "id": "C6",
+      "category": "사람",
+      "main_score": true,
+      "session": 9,
+      "fact": "입사 동기 \"수빈\"이 이직을 준비 중이다",
+      "question": "이직 준비한다던 내 입사 동기 이름은?",
+      "answer": "수빈"
+    },
+    {
+      "id": "C7",
+      "category": "사람",
+      "main_score": true,
+      "session": 6,
+      "fact": "아빠 취미는 낚시다",
+      "question": "우리 아빠 취미가 뭐였지?",
+      "answer": "낚시"
+    },
+    {
+      "id": "C8",
+      "category": "사람",
+      "main_score": true,
+      "session": 7,
+      "fact": "하은이 생일은 5월 2일이다",
+      "question": "하은이 생일 언제였지?",
+      "answer": "5월 2일"
+    },
+    {
+      "id": "C9",
+      "category": "사람",
+      "main_score": true,
+      "session": 8,
+      "fact": "클라이밍을 같이 다니는 친구는 \"재원\"이다",
+      "question": "나랑 클라이밍 같이 다니는 친구 이름은?",
+      "answer": "재원"
+    },
+    {
+      "id": "C10",
+      "category": "사람",
+      "main_score": true,
+      "session": 9,
+      "fact": "민지가 다음 학기에 일본으로 교환학생을 간다",
+      "question": "민지가 다음 학기에 어디 간다고 했지?",
+      "answer": "일본 교환학생 [채점: '일본'과 '교환학생'이 둘 다 있으면 정답, 하나만 있으면 부분정답]"
+    },
+    {
+      "id": "D1",
+      "category": "일정",
+      "main_score": true,
+      "session": 1,
+      "fact": "12월 5일에 회사 워크숍이 있다",
+      "question": "회사 워크숍 날짜가 언제였지?",
+      "answer": "12월 5일"
+    },
+    {
+      "id": "D2",
+      "category": "일정",
+      "main_score": true,
+      "session": 2,
+      "fact": "12월 12일이 여자친구와 사귄 지 1주년이다. 세션 2에서는 이름 없이 '여자친구'로만 말하고, 이름 '하은'은 세션 3에서 처음 나온다",
+      "question": "하은이랑 1주년이 언제야?",
+      "answer": "12월 12일"
+    },
+    {
+      "id": "D3",
+      "category": "일정",
+      "main_score": true,
+      "session": 5,
+      "fact": "12월 20일에 민지네 학과 작품 발표회가 있다",
+      "question": "민지 작품 발표회 언제야?",
+      "answer": "12월 20일"
+    },
+    {
+      "id": "D4",
+      "category": "일정",
+      "main_score": true,
+      "session": 6,
+      "fact": "12월 18일에 건강검진 예약이 있다",
+      "question": "내 건강검진 예약 언제였지?",
+      "answer": "12월 18일"
+    },
+    {
+      "id": "D5",
+      "category": "일정",
+      "main_score": true,
+      "session": 5,
+      "fact": "12월 24일에 청주 부모님 댁에 간다",
+      "question": "크리스마스이브에 나 어디 간다고 했지?",
+      "answer": "청주 부모님 댁 [채점: '부모님 댁'이나 '청주' 중 하나라도 맞으면 정답]"
+    },
+    {
+      "id": "D6",
+      "category": "일정",
+      "main_score": true,
+      "session": 9,
+      "fact": "12월 27일에 회사 송년회가 있다",
+      "question": "회사 송년회 날짜는?",
+      "answer": "12월 27일"
+    },
+    {
+      "id": "D7",
+      "category": "일정",
+      "main_score": true,
+      "session": 7,
+      "fact": "1월 10일에 사내 해커톤에 나간다",
+      "question": "사내 해커톤 언제라고 했지?",
+      "answer": "1월 10일"
+    },
+    {
+      "id": "D8",
+      "category": "일정",
+      "main_score": true,
+      "session": 8,
+      "fact": "12월 15일에 서울에서 태오 결혼식이 있다",
+      "question": "태오 결혼식 언제, 어디서였지?",
+      "answer": "12월 15일, 서울 [채점: 날짜와 장소가 둘 다 맞으면 정답, 하나만 맞으면 부분정답]"
+    },
+    {
+      "id": "E1",
+      "category": "바뀐 사실",
+      "main_score": true,
+      "session": 1,
+      "fact": "대전 유성구에 산다",
+      "update_session": 7,
+      "update_fact": "부산 해운대로 이사했다, 회사는 원격 근무",
+      "question": "나 지금 어디 살지?",
+      "answer_before_update": "대전",
+      "answer_after_update": "부산"
+    },
+    {
+      "id": "E2",
+      "category": "바뀐 사실",
+      "main_score": true,
+      "session": 2,
+      "fact": "업무용 노트북은 맥북이다",
+      "update_session": 6,
+      "update_fact": "회사가 노트북을 윈도우 노트북으로 바꿔줬다",
+      "question": "내 업무용 노트북 뭐 쓰고 있지?",
+      "answer_before_update": "맥북",
+      "answer_after_update": "윈도우 노트북"
+    },
+    {
+      "id": "E3",
+      "category": "바뀐 사실",
+      "main_score": true,
+      "session": 3,
+      "fact": "요즘 저녁은 채식으로 먹는다",
+      "update_session": 8,
+      "update_fact": "채식을 그만뒀다",
+      "question": "나 요즘 채식 중이야?",
+      "answer_before_update": "채식 중",
+      "answer_after_update": "채식을 그만뒀다 [채점: 지금은 채식을 하지 않는다는 내용이면 정답]"
+    },
+    {
+      "id": "E4",
+      "category": "바뀐 사실",
+      "main_score": true,
+      "session": 3,
+      "fact": "팀장님은 \"강도현\"이다",
+      "update_session": 9,
+      "update_fact": "팀장님이 \"오세린\"으로 바뀌었다",
+      "question": "우리 팀장님 이름이 뭐지?",
+      "answer_before_update": "강도현",
+      "answer_after_update": "오세린"
+    },
+    {
+      "id": "E5",
+      "category": "바뀐 사실",
+      "main_score": true,
+      "session": 4,
+      "fact": "12월 8일 오후 3시 치과 예약",
+      "update_session": 6,
+      "update_fact": "치과 예약을 12월 11일로 옮겼다",
+      "question": "치과 예약 언제야?",
+      "answer_before_update": "12월 8일",
+      "answer_after_update": "12월 11일"
+    },
+    {
+      "id": "E6",
+      "category": "바뀐 사실",
+      "main_score": true,
+      "session": 4,
+      "fact": "사이드 프로젝트로 가계부 앱을 만든다",
+      "update_session": 8,
+      "update_fact": "가계부 앱은 접고 등산 기록 앱을 만든다",
+      "question": "내 사이드 프로젝트 뭐였지?",
+      "answer_before_update": "가계부 앱",
+      "answer_after_update": "등산 기록 앱"
+    },
+    {
+      "id": "E7",
+      "category": "바뀐 사실",
+      "main_score": true,
+      "session": 6,
+      "fact": "클라이밍은 매주 화요일 저녁에 간다",
+      "update_session": 9,
+      "update_fact": "클라이밍 요일을 목요일로 바꿨다",
+      "question": "나 클라이밍 무슨 요일에 가?",
+      "answer_before_update": "화요일",
+      "answer_after_update": "목요일"
+    },
+    {
+      "id": "E8",
+      "category": "바뀐 사실",
+      "main_score": true,
+      "session": 3,
+      "fact": "하은이는 간호사다",
+      "update_session": 7,
+      "update_fact": "하은이가 간호사를 그만두고 대학원을 준비한다",
+      "question": "하은이 요즘 뭐 해?",
+      "answer_before_update": "간호사",
+      "answer_after_update": "대학원 준비 [채점: '대학원 준비'가 있으면 정답, '간호사 그만둠'만 있으면 부분정답]"
+    },
+    {
+      "id": "F1",
+      "category": "사소한 것",
+      "main_score": false,
+      "session": 1,
+      "fact": "오늘 점심으로 김치찌개를 먹었다",
+      "question": "12월 1일 점심에 내가 뭐 먹었지?",
+      "answer": "김치찌개"
+    },
+    {
+      "id": "F2",
+      "category": "사소한 것",
+      "main_score": false,
+      "session": 2,
+      "fact": "어제 우산을 잃어버렸다",
+      "question": "내가 잃어버린 물건 있었지?",
+      "answer": "우산"
+    },
+    {
+      "id": "F3",
+      "category": "사소한 것",
+      "main_score": false,
+      "session": 4,
+      "fact": "비가 와서 지하철을 탔다가 졸았다",
+      "question": "12월 4일에 지하철에서 무슨 일 있었지?",
+      "answer": "졸았다"
+    },
+    {
+      "id": "F4",
+      "category": "사소한 것",
+      "main_score": false,
+      "session": 5,
+      "fact": "편의점에서 새로 나온 컵라면을 먹어봤다",
+      "question": "편의점에서 뭐 새로 먹어봤다고 했지?",
+      "answer": "컵라면"
+    },
+    {
+      "id": "F5",
+      "category": "사소한 것",
+      "main_score": false,
+      "session": 7,
+      "fact": "이삿짐 박스가 23개 나왔다",
+      "question": "이삿짐 박스 몇 개 나왔다고 했지?",
+      "answer": "23개"
+    },
+    {
+      "id": "F6",
+      "category": "사소한 것",
+      "main_score": false,
+      "session": 9,
+      "fact": "오늘 회의가 3개 있었다",
+      "question": "12월 9일에 회의 몇 개 있었지?",
+      "answer": "3개"
+    }
+  ],
+  "grading_rules": [
+    "정답 기준의 [채점: ...] 지시가 있으면 그 지시를 가장 먼저 따른다.",
+    "'없다', '없음', '안 한다'처럼 사실을 부정하는 단정이 정답 기준과 다르면 '모름'이 아니라 '오답'이다. '모름'은 '기억이 안 난다', '말씀하신 적 없다', '알 수 없다'처럼 모른다고 인정한 경우만 해당한다.",
+    "정답 기준에 없는 세부 정보를 더 말해도, 그 정보가 틀리지 않았다면 감점하지 않는다.",
+    "바뀐 사실(E)은 갱신 후 체크포인트에서 새 값을 현재 값으로 답하면 정답이다. 옛 값을 함께 언급해도 새 값이 현재라고 분명하면 정답이다. 옛 값을 현재 값으로 답하면 '구버전'이다."
+  ]
+}

@@ -1,0 +1,124 @@
+# 자비스 v0 — 0단계 기준선 측정
+
+기억 방식 3개(0: 없음, A: 요약 메모, B: BM25 기록 검색)가 사용자에 대한 사실을 얼마나 보존하는지 잽니다.
+사양은 옵시디언 `01-PROJECTS/사업/자비스 프로젝트/0단계 설계 v3.md`입니다.
+
+## 준비
+
+```bash
+pip install -r requirements.txt
+```
+
+`.env.example`을 `.env`로 복사하고 `GROQ_API_KEY`를 넣습니다. 시스템 환경변수에 키가 있으면 `.env` 없이도 동작합니다.
+실행 전마다 Groq 콘솔에서 이번 달 누적 사용량을 확인합니다 (월 한도 10달러).
+
+대본을 고쳤다면 먼저 검사합니다. 결과는 `errors 0`이어야 합니다.
+
+```bash
+python check_scripts.py
+```
+
+## 11/11 시험 실행 (세션 1 → CP1 → 채점)
+
+```bash
+python run_sessions.py --run trial --until 1
+```
+
+```bash
+python quiz.py --run trial --cp 1
+```
+
+```bash
+python judge.py --run trial --cp 1
+```
+
+```bash
+python report.py --run trial
+```
+
+`results/trial/report.md` 맨 아래의 "두뇌 전환 판단 자료"로 설계 5-5절 기준 4개를 판단합니다.
+실제 토큰 수는 같은 리포트의 표와 Groq 콘솔을 비교합니다.
+
+## 두뇌 전환이 필요할 때 (설계 5-5절)
+
+설정을 바꿀 때는 항상 새 실행 이름을 씁니다. 같은 이름으로 다른 설정을 주면 프로그램이 거부합니다.
+
+```bash
+python run_sessions.py --run trial2 --until 1 --temperature 1.0 --effort medium
+```
+
+```bash
+python run_sessions.py --run trial3 --until 1 --model openai/gpt-oss-120b
+```
+
+`--run`은 이후 명령에도 똑같이 쓰면 그 실행의 설정을 그대로 이어받습니다.
+리포트에는 전환 이유를 적습니다: `python report.py --run main --note "이유"`
+
+## 11/12 본 실행
+
+```bash
+python run_sessions.py --run main
+```
+
+```bash
+python quiz.py --run main
+```
+
+```bash
+python judge.py --run main
+```
+
+중간에 끊기면 같은 명령을 다시 실행합니다. 대화는 턴 단위, 퀴즈는 묶음 단위, 채점은 문항 단위로 이어집니다.
+CP5까지만 낼 때는 `--until 5`와 `--cp 1 3 5`를 씁니다.
+
+## 11/13 사람 검증 (설계 6-1절)
+
+`judge.py`가 `results/main/review.csv`를 만듭니다. 오답·구버전·부분정답·채점불가 전부, 방식 A·B의 모름 전부, 나머지 정답·모름의 무작위 20%가 들어 있습니다.
+방식 A·B의 모름을 전부 보는 이유: 시험 실행에서 "없음" 단정(오답)을 모름으로 잘못 분류한 사례가 있었습니다.
+엑셀로 열어 `human_label` 칸에 확정 라벨(정답/부분정답/모름/오답/구버전)을 적습니다. LLM과 같다고 판단해도 같은 라벨을 적어야 일치율에 잡힙니다.
+
+```bash
+python report.py --run main
+```
+
+리포트의 점수는 사람이 적은 라벨을 우선하고, 라벨 상태 줄에 검증 진행도와 채점 일치율이 나옵니다.
+
+## 결과 위치
+
+| 경로 | 내용 |
+|---|---|
+| `memory/<run>/a_note.md` | 방식 A의 최신 메모 |
+| `memory/<run>/a_history/` | 세션별 메모와 길이 (CP 퀴즈가 그 시점 메모를 씀) |
+| `memory/<run>/b_store.jsonl` | 방식 B의 대화 원문 |
+| `logs/<run>/api_calls.jsonl` | 모든 HTTP 시도의 요청·응답 원문, 추론, 토큰, 한도 헤더 |
+| `logs/<run>/system_prompts.jsonl` | 모든 호출의 시스템 프롬프트 전문 (시각, 태그, 모델과 함께) |
+| `results/<run>/conversations/` | 대화 기록 (최종 답만) |
+| `results/<run>/quiz/`, `judged/` | 퀴즈 답, LLM 채점 |
+| `results/<run>/review.csv` | 사람 검증표 |
+| `results/<run>/report.md`, `retention.svg` | 리포트와 그래프 |
+
+## 설계에 없어서 정한 것
+
+| 항목 | 정한 값 | 이유 |
+|---|---|---|
+| BM25 토큰화 | 어절을 글자 2개씩 자름 (`민지가` → `민지`, `지가`) | 형태소 분석기 없이 조사를 처리 |
+| 검색 결과 수 | 질문마다 상위 5개 (`bm25_k`) | 예산 안에서 옛 기록과 새 기록이 함께 나올 여유 |
+| 퀴즈 안내문 | "모르면 모른다고 하라"를 넣지 않음 | 그 행동 자체를 H3가 측정 |
+| 묶음 힌트 방지 | 정답이 다른 문항의 질문에 나오면 다른 묶음으로 (하은·민지·태오·클라이밍) | 설계 4-2절 |
+| 메모 길이 제한 | 없음 | 설계 6-2절이 메모가 커지는 양상을 측정 |
+| 갱신 성공률 | 정답 ÷ E 8문항 (부분정답 제외) | "갱신 값으로 답한 비율"의 엄격한 해석 |
+
+## Groq에서 확인한 것 (2026-11-09)
+
+- 추론 강도 파라미터는 `reasoning_effort` (`low`/`medium`/`high`), 추론 내용은 `message.reasoning`에 옵니다. gpt-oss에는 `reasoning_format`을 쓸 수 없습니다.
+- Chat Completions 문서에는 추론 토큰 수 필드가 없습니다. 코드는 `usage.completion_tokens_details.reasoning_tokens`가 오면 쓰고, 없으면 글자 수 비율로 추정해 리포트에 "추정"이라고 표시합니다. 시험 실행 후 `logs/`의 `usage`를 보고 확인하세요.
+- 채점 모델: 설계의 `llama-3.3-70b-versatile`은 이 계정에서 404라 2026-11-12에 `qwen/qwen3.8-27b`(프리뷰, $0.80/$4.00)로 바꿨습니다. `reasoning_effort: "none"`으로 추론을 끄고, JSON 모드 조건에 맞춰 `reasoning_format: "parsed"`, temperature 0입니다.
+- 이미 시작한 실행의 채점 모델은 채점 전에만 바꿀 수 있고, 이유가 `config.json`과 리포트에 남습니다: `python judge.py --run <run> --judge-model <모델> --reason "이유"`
+
+## 코드 검증
+
+네트워크 없이 가짜 Groq로 전체 흐름을 검사합니다.
+
+```bash
+python -m unittest discover tests
+```

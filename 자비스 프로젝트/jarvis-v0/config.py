@@ -1,0 +1,167 @@
+"""실행(run) 단위의 설정·경로·파일 저장을 맡는다.
+
+각 실행은 memory/<run>/, logs/<run>/, results/<run>/ 에 따로 저장된다.
+시험 실행과 본 실행, 두뇌 전환 후 재실행의 결과가 섞이지 않게 하기 위해서다.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import os
+import re
+import sys
+from dataclasses import asdict, dataclass, replace
+from pathlib import Path
+
+CODE_ROOT = Path(__file__).resolve().parent
+DATA_DIR = CODE_ROOT / "data"
+WEEKDAYS = "월화수목금토일"
+
+# 100만 토큰당 (입력, 출력) 달러. Groq 모델 페이지 기준 (gpt-oss 2026-11-09, qwen 2026-11-12 확인).
+# llama는 Groq 페이지에 가격표가 없어 설계 v3 5-4절의 값을 쓴다.
+PRICES = {
+    "openai/gpt-oss-20b": (0.075, 0.30),
+    "openai/gpt-oss-120b": (0.15, 0.60),
+    "qwen/qwen3.8-27b": (0.80, 4.00),
+    "llama-3.3-70b-versatile": (0.59, 0.79),
+}
+
+
+@dataclass(frozen=True)
+class Settings:
+    jarvis_model: str = "openai/gpt-oss-20b"
+    # 설계 v3의 llama-3.3-70b-versatile은 이 계정에서 404라 2026-11-12에 교체 (자비스와 다른 계열 유지).
+    judge_model: str = "qwen/qwen3.8-27b"
+    jarvis_temperature: float = 0.3
+    judge_temperature: float = 0.0
+    reasoning_effort: str = "low"
+    bm25_k: int = 5
+    # Qwen 3.8: "none"은 추론을 끈다. JSON 모드에서는 reasoning_format이 parsed나 hidden이어야 한다.
+    judge_reasoning_effort: str | None = "none"
+    judge_reasoning_format: str | None = "parsed"
+
+
+class Run:
+    """이름 붙은 한 번의 실험. 설정은 처음 시작할 때 고정된다."""
+
+    def __init__(self, name: str, base: Path, settings: Settings, created_at: str, changes: list | None = None):
+        self.name = name
+        self.settings = settings
+        self.created_at = created_at
+        self.changes = changes or []
+        self.config_path = base / "results" / name / "config.json"
+        self.memory_dir = base / "memory" / name
+        self.logs_dir = base / "logs" / name
+        self.results_dir = base / "results" / name
+
+    @classmethod
+    def open(cls, name: str, overrides: dict | None = None) -> "Run":
+        if not re.fullmatch(r"[\w-]+", name):
+            raise SystemExit(f"실행 이름에는 글자·숫자·_·- 만 쓸 수 있습니다: {name!r}")
+        base = Path(os.environ.get("JARVIS_DATA_ROOT", CODE_ROOT))
+        overrides = {k: v for k, v in (overrides or {}).items() if v is not None}
+        config_path = base / "results" / name / "config.json"
+
+        if config_path.exists():
+            saved = read_json(config_path)
+            settings = Settings(**saved["settings"])
+            changed = {k: v for k, v in overrides.items() if getattr(settings, k) != v}
+            if changed:
+                raise SystemExit(
+                    f"실행 '{name}'은 이미 다른 설정으로 시작됐습니다: {changed}\n"
+                    "설정을 바꾸려면 새 --run 이름을 쓰세요."
+                )
+            return cls(name, base, settings, saved["created_at"], saved.get("changes"))
+
+        settings = replace(Settings(), **overrides)
+        created_at = dt.datetime.now().isoformat(timespec="seconds")
+        write_json(config_path, {"created_at": created_at, "settings": asdict(settings)})
+        return cls(name, base, settings, created_at)
+
+    def switch_judge(self, model: str, reason: str) -> None:
+        """채점 모델을 바꾸고 config.json에 이유와 함께 기록한다. 라벨이 섞이지 않게 채점 전에만 허용한다."""
+        if model == self.settings.judge_model:
+            return
+        if (self.results_dir / "judged").exists():
+            raise SystemExit(
+                f"실행 '{self.name}'에는 {self.settings.judge_model}로 채점한 결과가 있습니다. "
+                f"섞이지 않게 {self.results_dir / 'judged'} 를 지운 뒤 다시 실행하세요."
+            )
+        if not reason:
+            raise SystemExit("채점 모델을 바꿀 때는 --reason 으로 이유를 적어주세요.")
+        self.changes.append({
+            "time": dt.datetime.now().isoformat(timespec="seconds"),
+            "field": "judge_model", "from": self.settings.judge_model, "to": model, "reason": reason,
+        })
+        self.settings = replace(self.settings, judge_model=model)
+        write_json(self.config_path, {
+            "created_at": self.created_at, "settings": asdict(self.settings), "changes": self.changes,
+        })
+
+    def conversation_path(self, method: str, session: int) -> Path:
+        return self.results_dir / "conversations" / method / f"session_{session:02d}.json"
+
+    def quiz_path(self, cp: int, method: str) -> Path:
+        return self.results_dir / "quiz" / f"cp{cp:02d}_{method}.json"
+
+    def judged_path(self, cp: int, method: str) -> Path:
+        return self.results_dir / "judged" / f"cp{cp:02d}_{method}.json"
+
+    @property
+    def review_path(self) -> Path:
+        return self.results_dir / "review.csv"
+
+    @property
+    def api_log_path(self) -> Path:
+        return self.logs_dir / "api_calls.jsonl"
+
+    @property
+    def system_prompt_log_path(self) -> Path:
+        return self.logs_dir / "system_prompts.jsonl"
+
+
+def session_date(session: int) -> str:
+    return f"2026-12-{session:02d}"
+
+
+def korean_date(date: str) -> str:
+    day = dt.date.fromisoformat(date)
+    return f"{day.year}년 {day.month}월 {day.day}일 {WEEKDAYS[day.weekday()]}요일"
+
+
+def read_json(path: Path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def write_text(path: Path, text: str) -> None:
+    """중간에 끊겨도 파일이 깨지지 않게 임시 파일을 거쳐 저장한다."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(path.name + ".tmp")
+    temp.write_text(text, encoding="utf-8", newline="\n")
+    os.replace(temp, path)
+
+
+def write_json(path: Path, value) -> None:
+    write_text(path, json.dumps(value, ensure_ascii=False, indent=2) + "\n")
+
+
+def run_arg_parser(description: str, with_settings: bool = False) -> argparse.ArgumentParser:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+    parser = argparse.ArgumentParser(description=description)
+    parser.add_argument("--run", required=True, help="실행 이름 (예: trial, main)")
+    if with_settings:
+        parser.add_argument("--model", dest="jarvis_model", help="자비스 두뇌 (설계 5-5절 전환 시)")
+        parser.add_argument("--temperature", dest="jarvis_temperature", type=float)
+        parser.add_argument("--effort", dest="reasoning_effort", choices=["low", "medium", "high"])
+    return parser
+
+
+def settings_overrides(args: argparse.Namespace) -> dict:
+    return {
+        "jarvis_model": args.jarvis_model,
+        "jarvis_temperature": args.jarvis_temperature,
+        "reasoning_effort": args.reasoning_effort,
+    }
