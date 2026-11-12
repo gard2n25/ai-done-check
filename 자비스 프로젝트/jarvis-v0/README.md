@@ -96,6 +96,7 @@ python report.py --run main
 | `results/<run>/quiz/`, `judged/` | 퀴즈 답, LLM 채점 |
 | `results/<run>/review.csv` | 사람 검증표 |
 | `results/<run>/report.md`, `retention.svg` | 리포트와 그래프 |
+| `results/<run>/memo_fact_trace.md` | 방식 A 메모에 사실 50개가 세션별로 남았는지 추적한 표 (`python analysis/memo_trace.py --run <run>`, API 호출 없음) |
 
 ## 설계에 없어서 정한 것
 
