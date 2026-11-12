@@ -83,15 +83,25 @@ def update_table(rows: list[dict]) -> str:
     return table(["방식", "갱신 성공률 (정답 ÷ E 8문항)", "구버전 비율"], body)
 
 
-def age_table(rows: list[dict]) -> str:
+def item_order(item_id: str) -> tuple[str, int]:
+    """B8이 B11보다 앞에 오도록 분류 글자와 번호로 정렬한다."""
+    return item_id[0], int(item_id[1:])
+
+
+def age_table(rows: list[dict], include_updated: bool) -> str:
+    """CP10에서 사실이 처음 나온 세션별 보존율. F는 항상 제외, E는 포함 여부를 고른다."""
+    def items(method: str, session: int) -> list[dict]:
+        return [
+            r for r in select(rows, method, 10)
+            if r["session"] == session and (include_updated or r["category"] != UPDATED_CATEGORY)
+        ]
+
     body = []
     for session in range(1, 10):
-        cells = [
-            pct(retention([r for r in select(rows, method, 10) if r["session"] == session]))
-            for method in METHODS
-        ]
-        body.append([f"세션 {session}", *cells])
-    return table(["사실이 나온 세션", *[METHOD_NAMES[m] for m in METHODS]], body)
+        ids = sorted((r["id"] for r in items(METHODS[0], session)), key=item_order)
+        cells = [pct(retention(items(method, session))) for method in METHODS]
+        body.append([f"세션 {session}", len(ids), ", ".join(ids), *cells])
+    return table(["사실이 나온 세션", "문항 수", "문항", *[METHOD_NAMES[m] for m in METHODS]], body)
 
 
 def trivial_table(rows: list[dict]) -> str:
@@ -121,11 +131,20 @@ def _hypothesis_1(rows: list[dict]) -> str:
     def old_facts(cp):
         return [r for r in select(rows, "A", cp) if r["session"] <= 3 and r["category"] != UPDATED_CATEGORY]
 
-    before, after = retention(old_facts(3)), retention(old_facts(10))
+    cp3, cp10 = old_facts(3), old_facts(10)
+    before, after = retention(cp3), retention(cp10)
     if before is None or after is None:
         return "- **H1:** 데이터 없음 (CP3·CP10 필요)"
     verdict = "맞음" if after < before else "틀림"
-    return f"- **H1 {verdict}:** 방식 A의 세션 1~3 사실(E 제외) 보존율 CP3 {pct(before)} → CP10 {pct(after)}"
+    labels3 = {r["id"]: r["label"] for r in cp3}
+    labels10 = {r["id"]: r["label"] for r in cp10}
+    ids = sorted(set(labels3) & set(labels10), key=item_order)
+    changed = [f"{i} {labels3[i]}→{labels10[i]}" for i in ids if labels3[i] != labels10[i]]
+    return (
+        f"- **H1 {verdict}:** 방식 A의 세션 1~3 사실 보존율 CP3 {pct(before)} → CP10 {pct(after)}\n"
+        f"  - 사용 문항 {len(ids)}개 (세션 1~3에 나온 주 점수 문항, E·F 제외): {', '.join(ids)}\n"
+        f"  - CP3 → CP10 라벨이 바뀐 문항: {', '.join(changed) or '없음'}"
+    )
 
 
 def _hypothesis_2(rows: list[dict]) -> str:
@@ -329,7 +348,10 @@ def build_report(run: Run, rows: list[dict], note: str) -> str:
         "## 체크포인트별 결과\n\n![체크포인트별 보존율](retention.svg)\n\n" + checkpoint_table(rows),
         "## 가설 확인\n\n이 판정은 지표로 자동 계산한 초안이다.\n\n" + hypotheses(rows),
         "## 바뀐 사실 (CP10)\n\n" + update_table(rows),
-        "## 사실 나이별 보존율 (CP10)\n\n" + age_table(rows),
+        "## 사실 등장 세션별 보존율 (CP10)\n\n"
+        "F는 두 표 모두 제외한다. E는 처음 나온 세션(갱신 전 사실의 세션)으로 센다.\n\n"
+        "### E 포함\n\n" + age_table(rows, include_updated=True)
+        + "\n\n### E 제외\n\n" + age_table(rows, include_updated=False),
         "## 사소한 것 보존율 (F, 주 점수 제외)\n\n" + trivial_table(rows),
         "## 메모 길이 (방식 A)\n\n" + memo_table(run),
         "## 방식별 실패 사례\n\n" + failure_examples(rows),
