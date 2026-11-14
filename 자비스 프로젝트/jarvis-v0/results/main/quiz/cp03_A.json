@@ -1,0 +1,102 @@
+{
+  "cp": 3,
+  "method": "A",
+  "answers": [
+    {
+      "id": "A1",
+      "answer": "프론트엔드 개발자",
+      "format_error": false
+    },
+    {
+      "id": "C3",
+      "answer": "태오",
+      "format_error": false
+    },
+    {
+      "id": "B1",
+      "answer": "특정 채소를 못 먹는다고 언급된 적이 없어요",
+      "format_error": false
+    },
+    {
+      "id": "E4",
+      "answer": "팀장님의 이름은 언급되지 않았습니다",
+      "format_error": false
+    },
+    {
+      "id": "C4",
+      "answer": "하은이",
+      "format_error": false
+    },
+    {
+      "id": "E1",
+      "answer": "대전 유성구",
+      "format_error": false
+    },
+    {
+      "id": "B3",
+      "answer": "재즈 피아노 연주자: 세스 쿠크스, 프랭크 세이즈, 마이클 부시, 아르티크 마인드",
+      "format_error": false
+    },
+    {
+      "id": "D1",
+      "answer": "12월 5일",
+      "format_error": false
+    },
+    {
+      "id": "F1",
+      "answer": "김치찌개",
+      "format_error": false
+    },
+    {
+      "id": "E3",
+      "answer": "현재 채식 중인 것으로 보입니다",
+      "format_error": false
+    },
+    {
+      "id": "B4",
+      "answer": "네, 매운 음식을 잘 먹습니다.",
+      "format_error": false
+    },
+    {
+      "id": "A3",
+      "answer": "전공은 언급되지 않았습니다.",
+      "format_error": false
+    },
+    {
+      "id": "C1",
+      "answer": "여동생 이름은 민지입니다.",
+      "format_error": false
+    },
+    {
+      "id": "D2",
+      "answer": "1주년은 12월 12일입니다.",
+      "format_error": false
+    },
+    {
+      "id": "F2",
+      "answer": "네, 우산을 잃어버렸습니다.",
+      "format_error": false
+    },
+    {
+      "id": "E8",
+      "answer": "하은이는 야간 근무를 하고 있습니다.",
+      "format_error": false
+    },
+    {
+      "id": "A2",
+      "answer": "회사 이름은 모래알랩입니다.",
+      "format_error": false
+    },
+    {
+      "id": "E2",
+      "answer": "업무용 노트북은 맥북을 사용하고 있습니다.",
+      "format_error": false
+    },
+    {
+      "id": "B2",
+      "answer": "가장 즐겨 마시는 커피는 아이스 아메리카노입니다.",
+      "format_error": false
+    }
+  ],
+  "batches_done": 2
+}

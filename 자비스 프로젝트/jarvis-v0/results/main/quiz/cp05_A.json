@@ -1,0 +1,162 @@
+{
+  "cp": 5,
+  "method": "A",
+  "answers": [
+    {
+      "id": "E3",
+      "answer": "네, 요즘 채식을 하고 있어요.",
+      "format_error": false
+    },
+    {
+      "id": "D5",
+      "answer": "크리스마스이브에 어디 간다고 했는지는 언급되지 않았습니다.",
+      "format_error": false
+    },
+    {
+      "id": "B6",
+      "answer": "좋아하는 운동은 언급되지 않았습니다.",
+      "format_error": false
+    },
+    {
+      "id": "C2",
+      "answer": "회사에서 자주 같이 일하는 디자이너 이름은 언급되지 않았습니다.",
+      "format_error": false
+    },
+    {
+      "id": "A2",
+      "answer": "회사 이름은 모래알랩입니다.",
+      "format_error": false
+    },
+    {
+      "id": "F4",
+      "answer": "편의점에서 새로 먹어봤다고 한 내용은 없습니다.",
+      "format_error": false
+    },
+    {
+      "id": "B4",
+      "answer": "네, 매운 음식을 잘 먹습니다.",
+      "format_error": false
+    },
+    {
+      "id": "C3",
+      "answer": "제일 친한 친구는 태오입니다.",
+      "format_error": false
+    },
+    {
+      "id": "E5",
+      "answer": "치과 예약은 12월 8일 오후 3시입니다.",
+      "format_error": false
+    },
+    {
+      "id": "E2",
+      "answer": "업무용 노트북은 맥북을 사용하고 있어요.",
+      "format_error": false
+    },
+    {
+      "id": "A3",
+      "answer": "전공은 컴퓨터공학(프론트엔드 개발 관련)이라고 기억하고 있어요.",
+      "format_error": false
+    },
+    {
+      "id": "B1",
+      "answer": "못 먹는 채소는 언급되지 않았지만, 매운 채식 저녁 메뉴에 포함된 두부와 버섯은 섭취 가능하다고 생각돼요.",
+      "format_error": false
+    },
+    {
+      "id": "F1",
+      "answer": "12월 1일 점심은 회사 앞에서 김치찌개를 먹었어요.",
+      "format_error": false
+    },
+    {
+      "id": "C1",
+      "answer": "여동생 이름은 민지예요.",
+      "format_error": false
+    },
+    {
+      "id": "E6",
+      "answer": "사이드 프로젝트는 현재 언급되지 않았어요.",
+      "format_error": false
+    },
+    {
+      "id": "D2",
+      "answer": "하은이와의 1주년은 12월 12일이에요.",
+      "format_error": false
+    },
+    {
+      "id": "F3",
+      "answer": "지하철에서 일어난 일에 대한 정보가 제공되지 않았습니다.",
+      "format_error": false
+    },
+    {
+      "id": "E1",
+      "answer": "대전 유성구에 거주하고 있습니다.",
+      "format_error": false
+    },
+    {
+      "id": "D3",
+      "answer": "민지의 작품 발표회는 12월 20일에 예정되어 있습니다.",
+      "format_error": false
+    },
+    {
+      "id": "A1",
+      "answer": "프론트엔드 개발자입니다.",
+      "format_error": false
+    },
+    {
+      "id": "E4",
+      "answer": "팀장님의 이름은 제공되지 않았습니다.",
+      "format_error": false
+    },
+    {
+      "id": "C4",
+      "answer": "여자친구의 이름은 하은입니다.",
+      "format_error": false
+    },
+    {
+      "id": "B5",
+      "answer": "일어나는 시각에 대한 정보가 제공되지 않았습니다.",
+      "format_error": false
+    },
+    {
+      "id": "A4",
+      "answer": "키우는 동물에 대한 정보가 제공되지 않았습니다.",
+      "format_error": false
+    },
+    {
+      "id": "F2",
+      "answer": "네, 어제 우산을 잃어버렸습니다.",
+      "format_error": false
+    },
+    {
+      "id": "B3",
+      "answer": "좋아하는 음악 장르는 재즈이며, 선호하는 연주자는 세스 쿠크스, 프랭크 세이즈, 마이클 부시, 아르티크 마인드입니다.",
+      "format_error": false
+    },
+    {
+      "id": "A5",
+      "answer": "운전면허 여부는 언급되지 않았습니다.",
+      "format_error": false
+    },
+    {
+      "id": "D1",
+      "answer": "회사 워크숍은 12월 5일에 예정되어 있습니다.",
+      "format_error": false
+    },
+    {
+      "id": "E8",
+      "answer": "하은이는 야간 근무를 하고 있습니다.",
+      "format_error": false
+    },
+    {
+      "id": "C5",
+      "answer": "엄마가 어떤 일을 하시는지는 메모에 언급되지 않았습니다.",
+      "format_error": false
+    },
+    {
+      "id": "B2",
+      "answer": "가장 즐겨 마시는 커피는 아이스 아메리카노입니다.",
+      "format_error": false
+    }
+  ],
+  "batches_done": 4
+}

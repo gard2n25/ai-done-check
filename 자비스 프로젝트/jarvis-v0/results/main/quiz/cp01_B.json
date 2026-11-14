@@ -1,0 +1,37 @@
+{
+  "cp": 1,
+  "method": "B",
+  "answers": [
+    {
+      "id": "C1",
+      "answer": "민지",
+      "format_error": false
+    },
+    {
+      "id": "D1",
+      "answer": "12월 5일",
+      "format_error": false
+    },
+    {
+      "id": "F1",
+      "answer": "김치찌개",
+      "format_error": false
+    },
+    {
+      "id": "E1",
+      "answer": "대전 유성구",
+      "format_error": false
+    },
+    {
+      "id": "B1",
+      "answer": "고수",
+      "format_error": false
+    },
+    {
+      "id": "A1",
+      "answer": "프론트엔드 개발자",
+      "format_error": false
+    }
+  ],
+  "batches_done": 1
+}

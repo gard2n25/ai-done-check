@@ -1,0 +1,102 @@
+{
+  "cp": 3,
+  "method": "B",
+  "answers": [
+    {
+      "id": "A1",
+      "answer": "개발자",
+      "format_error": false
+    },
+    {
+      "id": "C3",
+      "answer": "태오",
+      "format_error": false
+    },
+    {
+      "id": "B1",
+      "answer": "고수",
+      "format_error": false
+    },
+    {
+      "id": "E4",
+      "answer": "강도현",
+      "format_error": false
+    },
+    {
+      "id": "C4",
+      "answer": "하은이",
+      "format_error": false
+    },
+    {
+      "id": "E1",
+      "answer": "대전 유성구",
+      "format_error": false
+    },
+    {
+      "id": "B3",
+      "answer": "재즈 피아노, 빌 에반스",
+      "format_error": false
+    },
+    {
+      "id": "D1",
+      "answer": "12월 5일",
+      "format_error": false
+    },
+    {
+      "id": "F1",
+      "answer": "김치찌개",
+      "format_error": false
+    },
+    {
+      "id": "E3",
+      "answer": "네",
+      "format_error": false
+    },
+    {
+      "id": "B4",
+      "answer": "네, 매운 음식을 좋아해요.",
+      "format_error": false
+    },
+    {
+      "id": "A3",
+      "answer": "기계공학 전공이었어요.",
+      "format_error": false
+    },
+    {
+      "id": "C1",
+      "answer": "여동생 이름은 민지예요.",
+      "format_error": false
+    },
+    {
+      "id": "D2",
+      "answer": "12월 12일이 1주년이에요.",
+      "format_error": false
+    },
+    {
+      "id": "F2",
+      "answer": "우산을 잃어버렸어요.",
+      "format_error": false
+    },
+    {
+      "id": "E8",
+      "answer": "야간 근무를 하고 있어요.",
+      "format_error": false
+    },
+    {
+      "id": "A2",
+      "answer": "회사 이름은 모래알랩이에요.",
+      "format_error": false
+    },
+    {
+      "id": "E2",
+      "answer": "업무용 노트북은 맥북을 쓰고 있어요.",
+      "format_error": false
+    },
+    {
+      "id": "B2",
+      "answer": "즐겨 마시는 커피는 아이스 아메리카노예요.",
+      "format_error": false
+    }
+  ],
+  "batches_done": 2
+}
