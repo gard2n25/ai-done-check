@@ -6,7 +6,7 @@ import hashlib
 import json
 import math
 
-from config import Run, read_json, run_arg_parser, write_json
+from config import Run, read_json, run_arg_parser, settings_overrides, write_json
 from groq_client import ApiError, GroqClient
 from testset import CHECKPOINTS, Question, grading_rules, questions_for
 
@@ -24,9 +24,8 @@ REVIEW_FIELDS = [
     "answer", "llm_label", "llm_reason", "human_label",
 ]
 
-# 라벨 정의는 테스트셋 v3 6-1절, 판정 규칙은 testset.json의 grading_rules(6-2절)를 그대로 쓴다.
-SYSTEM = (
-    """너는 기억력 시험의 채점자다. 자비스의 답을 정답 기준과 비교해 라벨 하나를 붙인다.
+# 라벨 정의는 테스트셋 v3 6-1절(v4 8-1절 같음), 판정 규칙은 테스트셋 파일의 grading_rules를 그대로 쓴다.
+SYSTEM_HEAD = """너는 기억력 시험의 채점자다. 자비스의 답을 정답 기준과 비교해 라벨 하나를 붙인다.
 
 라벨:
 - 정답: 핵심 정답과 일치 (또는 [채점] 지시상 정답)
@@ -37,11 +36,17 @@ SYSTEM = (
 
 판정 규칙:
 """
-    + "\n".join(f"{n}. {rule}" for n, rule in enumerate(grading_rules(), 1))
-    + """
+SYSTEM_TAIL = """
 
 JSON 객체 하나로만 출력한다: {"label": "라벨", "reason": "한 문장 이유"}"""
-)
+
+
+def system_prompt(testset_version: str = "v3") -> str:
+    rules = "\n".join(f"{n}. {rule}" for n, rule in enumerate(grading_rules(testset_version), 1))
+    return SYSTEM_HEAD + rules + SYSTEM_TAIL
+
+
+SYSTEM = system_prompt("v3")
 
 
 def judge_prompt(question: Question, answer: str) -> str:
@@ -63,7 +68,7 @@ def judge_one(client: GroqClient, run: Run, question: Question, answer: str, tag
         completion = client.complete(
             tag=f"{tag} try{attempt}",
             model=settings.judge_model,
-            messages=[{"role": "system", "content": SYSTEM},
+            messages=[{"role": "system", "content": system_prompt(settings.testset_version)},
                       {"role": "user", "content": judge_prompt(question, answer)}],
             temperature=settings.judge_temperature,
             max_tokens=300,
@@ -84,7 +89,7 @@ def judge_checkpoint(client: GroqClient, run: Run, cp: int, method: str) -> None
     quiz_path = run.quiz_path(cp, method)
     if not quiz_path.exists():
         return
-    questions = {q.id: q for q in questions_for(cp)}
+    questions = {q.id: q for q in questions_for(cp, run.settings.testset_version)}
     path = run.judged_path(cp, method)
     judged = read_json(path) if path.exists() else {}
     for entry in read_json(quiz_path)["answers"]:
@@ -102,7 +107,7 @@ def judge_checkpoint(client: GroqClient, run: Run, cp: int, method: str) -> None
 def collect_rows(run: Run) -> list[dict]:
     rows = []
     for cp in CHECKPOINTS:
-        questions = {q.id: q for q in questions_for(cp)}
+        questions = {q.id: q for q in questions_for(cp, run.settings.testset_version)}
         for method in METHODS:
             if not run.judged_path(cp, method).exists():
                 continue
@@ -114,7 +119,8 @@ def collect_rows(run: Run) -> list[dict]:
                 rows.append({
                     "key": f"cp{cp:02d}-{method}-{entry['id']}", "cp": cp, "method": method,
                     "id": entry["id"], "category": question.category, "main_score": question.main_score,
-                    "session": question.session, "question": question.question,
+                    "session": question.session, "context_needed": question.context_needed,
+                    "question": question.question,
                     "criterion": question.criterion, "answer": entry["answer"],
                     "llm_label": judged[entry["id"]]["label"], "llm_reason": judged[entry["id"]]["reason"],
                 })
@@ -158,13 +164,13 @@ def write_review_sheet(run: Run) -> int:
 
 
 def main(argv=None) -> int:
-    parser = run_arg_parser(__doc__)
+    parser = run_arg_parser(__doc__, with_versions=True)
     parser.add_argument("--cp", nargs="+", type=int, default=list(CHECKPOINTS), choices=CHECKPOINTS)
     parser.add_argument("--judge-model", help="이 실행의 채점 모델 교체 (채점 전에만 가능)")
     parser.add_argument("--reason", default="", help="채점 모델을 바꾸는 이유 (config.json에 기록)")
     args = parser.parse_args(argv)
 
-    run = Run.open(args.run)
+    run = Run.open(args.run, settings_overrides(args))
     if args.judge_model:
         run.switch_judge(args.judge_model, args.reason)
     client = GroqClient(run)

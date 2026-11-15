@@ -1,8 +1,7 @@
+"""대본 자동 검사 (v2 규칙). 다른 검사기(check_scripts_v3.py)가 불러 쓸 수 있게 함수로 감쌌다.
+실행: python check_scripts.py [대본 glob]  → 마지막 줄 errors 0 이어야 함"""
 import json,glob,re,sys
-SCRIPT_GLOB=sys.argv[1] if len(sys.argv)>1 else "data/scripts/session_*.json"
-sess={}
-for f in sorted(glob.glob(SCRIPT_GLOB)):
-    j=json.load(open(f,encoding="utf-8")); sess[j["session"]]=j
+
 # fact -> (session, required tokens)
 REQ={
 "A1":(1,["프론트엔드","스타트업"]),"A2":(2,["모래알랩"]),"A3":(3,["기계공학"]),"A4":(4,["두부","3살","고양이"]),
@@ -30,25 +29,45 @@ EXCL={"프론트엔드":[1],"모래알랩":[2],"기계공학":[3],"두부":[4],"
 "대전":[1],"유성구":[1],"부산":[7,9],"해운대":[7],"원격":[7],"맥북":[2],"윈도우":[6],"채식":[3,8],"강도현":[3],"오세린":[9],
 "치과":[4,6],"12월 8일":[4],"12월 11일":[6],"가계부":[4,8],"등산":[8],"화요일":[6],"목요일":[9],"간호사":[3,7],"대학원":[7],
 "김치찌개":[1],"우산":[2],"지하철":[4],"컵라면":[5],"23개":[7],"회의가 3개":[9],"클라이밍":[5,6,8,9],"여자친구":[2,3],"팀장":[3,9]}
-err=0
-for fid,(s,toks) in REQ.items():
-    j=sess[s]; t=j["fact_turns"].get(fid)
-    if t is None: print("no turn map",fid); err+=1; continue
-    turn=j["user_turns"][t]
-    for tok in toks:
-        if tok not in turn: print("MISSING",fid,s,t,tok); err+=1
-for tok,allowed in EXCL.items():
-    for n,j in sess.items():
-        if tok in " ".join(j["user_turns"]) and n not in allowed: print("LEAK",tok,"in session",n); err+=1
-    if not any(tok in " ".join(sess[a]["user_turns"]) for a in allowed): print("UNUSED excl token",tok); err+=1
 # v2: 단어 변형까지 잡는 정규식 검사 (허용 세션 밖에 나오면 오류)
 EXCL_RE={r"매[운워웠]|맵[게고다]":[3], r"생일":[7], r"채식":[3,8], r"클라이밍":[5,6,8,9]}
-for pat,allowed in EXCL_RE.items():
-    for n,j in sess.items():
-        for i,t in enumerate(j["user_turns"]):
-            if re.search(pat,t) and n not in allowed: print("LEAK(re)",pat,"S",n,"T",i+1,t); err+=1
-# turn map completeness
-mapped=[k for j in sess.values() for k in j["fact_turns"]]
-print("mapped",len(mapped),"unique",len(set(mapped)),"req",len(REQ), "missing map", set(REQ)-set(mapped), "extra", set(mapped)-set(REQ))
-print("turns per session",{n:len(j["user_turns"]) for n,j in sess.items()})
-print("errors",err)
+
+
+def load(pattern="data/scripts/session_*.json"):
+    sess={}
+    for f in sorted(glob.glob(pattern)):
+        j=json.load(open(f,encoding="utf-8")); sess[j["session"]]=j
+    return sess
+
+
+def check(sess, exempt=None):
+    """v2 규칙 검사. exempt={(단어, 세션): 허용 구절} 이면 그 세션에서는 허용 구절 안의 단어를 누출로 보지 않는다."""
+    exempt=exempt or {}
+    def text(n, tok):
+        t=" ".join(sess[n]["user_turns"])
+        return t.replace(exempt[(tok,n)],"") if (tok,n) in exempt else t
+    err=0
+    for fid,(s,toks) in REQ.items():
+        j=sess[s]; t=j["fact_turns"].get(fid)
+        if t is None: print("no turn map",fid); err+=1; continue
+        turn=j["user_turns"][t]
+        for tok in toks:
+            if tok not in turn: print("MISSING",fid,s,t,tok); err+=1
+    for tok,allowed in EXCL.items():
+        for n in sess:
+            if tok in text(n,tok) and n not in allowed: print("LEAK",tok,"in session",n); err+=1
+        if not any(tok in " ".join(sess[a]["user_turns"]) for a in allowed): print("UNUSED excl token",tok); err+=1
+    for pat,allowed in EXCL_RE.items():
+        for n,j in sess.items():
+            for i,t in enumerate(j["user_turns"]):
+                if re.search(pat,t) and n not in allowed: print("LEAK(re)",pat,"S",n,"T",i+1,t); err+=1
+    # turn map completeness
+    mapped=[k for j in sess.values() for k in j["fact_turns"]]
+    print("mapped",len(mapped),"unique",len(set(mapped)),"req",len(REQ), "missing map", set(REQ)-set(mapped), "extra", set(mapped)-set(REQ))
+    print("turns per session",{n:len(j["user_turns"]) for n,j in sess.items()})
+    return err
+
+
+if __name__ == "__main__":
+    SCRIPT_GLOB=sys.argv[1] if len(sys.argv)>1 else "data/scripts/session_*.json"
+    print("errors",check(load(SCRIPT_GLOB)))

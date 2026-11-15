@@ -22,32 +22,61 @@ ANSWER_REVEALED_BY = {
     "B6": {"C9", "E7"},  # 클라이밍
 }
 
+# 테스트셋 v4: G·H 질문에 A~F의 정답(옛 값 포함)이 나오는 경우를 더한다. v3 묶음은 바뀌지 않게 따로 둔다.
+ANSWER_REVEALED_BY_V4 = {
+    **ANSWER_REVEALED_BY,
+    "C4": ANSWER_REVEALED_BY["C4"] | {"G6", "G13"},  # 하은
+    "C1": ANSWER_REVEALED_BY["C1"] | {"G9", "G18"},  # 민지
+    "B1": {"G2"},  # 고수
+    "B3": {"G4"},  # 빌 에반스
+    "B10": {"H4"},  # 산
+    "C10": {"G18"},  # 일본
+    "D1": {"H1"},  # 12월 5일
+    "D5": {"G10"},  # 청주
+    "E3": {"G5"},  # 채식
+    "E4": {"G17"},  # 오세린
+    "E5": {"G14"},  # 12월 8일 (옛 값)
+    "E6": {"G7", "G15"},  # 가계부 (옛 값), 등산 기록 앱
+    "F4": {"G8"},  # 컵라면
+}
+REVEALED_BY_TESTSET = {"v3": ANSWER_REVEALED_BY, "v4": ANSWER_REVEALED_BY_V4}
 
-def conflicts(first: str, second: str) -> bool:
-    return second in ANSWER_REVEALED_BY.get(first, ()) or first in ANSWER_REVEALED_BY.get(second, ())
+
+def conflicts(first: str, second: str, revealed: dict = ANSWER_REVEALED_BY) -> bool:
+    return second in revealed.get(first, ()) or first in revealed.get(second, ())
 
 
-def make_batches(questions: list[Question], cp: int) -> list[list[Question]]:
+def make_batches(questions: list[Question], cp: int, revealed: dict = ANSWER_REVEALED_BY) -> list[list[Question]]:
     """분류를 섞어 묶는다. 힌트 충돌이 있는 문항부터 배치해서 빈자리가 모자라지 않게 한다."""
     rng = random.Random(cp)
     pool = list(questions)
     rng.shuffle(pool)
-    constrained = set(ANSWER_REVEALED_BY) | set().union(*ANSWER_REVEALED_BY.values())
+    constrained = set(revealed) | set().union(*revealed.values())
     pool.sort(key=lambda q: q.id not in constrained)
 
-    batches: list[list[Question]] = [[] for _ in range(math.ceil(len(pool) / BATCH_SIZE))]
-    for question in pool:
-        candidates = [
-            batch for batch in batches
-            if len(batch) < BATCH_SIZE and not any(conflicts(question.id, q.id) for q in batch)
-        ]
-        if not candidates:
-            raise RuntimeError(f"{question.id}을 넣을 묶음이 없습니다.")
-        target = min(
-            candidates,
-            key=lambda batch: (Counter(q.category for q in batch)[question.category], len(batch)),
-        )
-        target.append(question)
+    def place(count: int) -> list[list[Question]] | None:
+        batches: list[list[Question]] = [[] for _ in range(count)]
+        for question in pool:
+            candidates = [
+                batch for batch in batches
+                if len(batch) < BATCH_SIZE and not any(conflicts(question.id, q.id, revealed) for q in batch)
+            ]
+            if not candidates:
+                return None
+            target = min(
+                candidates,
+                key=lambda batch: (Counter(q.category for q in batch)[question.category], len(batch)),
+            )
+            target.append(question)
+        return batches
+
+    # 테스트셋 v4 CP1처럼 문항이 10개뿐인데 서로 힌트가 되는 문항(D1·H1)이 있으면 묶음을 하나 늘린다.
+    # v3는 늘 첫 시도에서 성공하므로 0단계와 같은 묶음이 나온다.
+    count = math.ceil(len(pool) / BATCH_SIZE)
+    while (batches := place(count)) is None:
+        count += 1
+        if count > len(pool):
+            raise RuntimeError("힌트가 겹치지 않게 묶을 수 없습니다.")
     for batch in batches:
         rng.shuffle(batch)
     return batches
@@ -92,7 +121,8 @@ def ask_batch(jarvis: Jarvis, cp: int, batch: list[Question], tag: str) -> list[
 
 def run_checkpoint(jarvis: Jarvis, run: Run, cp: int, method: str) -> None:
     path = run.quiz_path(cp, method)
-    batches = make_batches(questions_for(cp), cp)
+    version = run.settings.testset_version
+    batches = make_batches(questions_for(cp, version), cp, REVEALED_BY_TESTSET[version])
     state = read_json(path) if path.exists() else {"cp": cp, "method": method, "answers": [], "batches_done": 0}
     for index, batch in enumerate(batches[state["batches_done"] :], state["batches_done"]):
         tag = f"quiz {method} cp{cp:02d} b{index}"

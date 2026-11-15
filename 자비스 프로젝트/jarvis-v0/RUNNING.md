@@ -83,6 +83,61 @@ python report.py --run main
 
 리포트의 점수는 사람이 적은 라벨을 우선하고, 라벨 상태 줄에 검증 진행도와 채점 일치율이 나옵니다.
 
+## 0+단계: 메모 방식 비교 (옵시디언 `0+단계 설계 v2`)
+
+대본 v3(고르는 턴 18개, 고정 답 22개)과 테스트셋 v4(G 19개, H 4개)로 방식 A의 메모 쓰는 방법 7가지를 비교합니다.
+세 설정은 실행을 처음 시작할 때 고정되고, 기존 `main`·`trial`은 기본값(`v2`·`v3`·`A`)으로 읽힙니다.
+
+| 인자 | 값 | 기본 |
+|---|---|---|
+| `--script-version` | `v2`, `v3` | `v2` |
+| `--testset-version` | `v3`, `v4` | `v3` |
+| `--memo-variant` | `A`, `A1`, `A-R1`, `A-R2`, `A-R3`, `A2`, `A3` | `A` |
+
+데이터 파일은 `tools/build_v3_data.py`로 만들고 `check_scripts_v3.py`로 검사합니다 (`errors 0`이어야 함).
+
+```bash
+python check_scripts_v3.py
+```
+
+실행 하나 (예: 점검 실행 `p1-A-r1`, 방식 A):
+
+```bash
+python run_sessions.py --run p1-A-r1 --script-version v3 --testset-version v4 --memo-variant A --methods A
+```
+
+```bash
+python quiz.py --run p1-A-r1 --script-version v3 --testset-version v4 --memo-variant A --methods A
+```
+
+```bash
+python judge.py --run p1-A-r1 --script-version v3 --testset-version v4 --memo-variant A
+```
+
+```bash
+python report.py --run p1-A-r1
+```
+
+- 고정 답 턴은 API를 부르지 않고, `conversations/`에 `"fixed": true`로 남습니다.
+- 메모 로그 태그는 `memo <방식> sNN` (예: `memo A-R2 s03`)입니다.
+- 테스트셋 v4 CP1은 D1과 H1("12월 5일")이 서로 힌트가 되어 퀴즈 묶음이 2개입니다.
+
+분석 (API 호출 없음):
+
+```bash
+python analysis/memo_trace.py --run p1-A-r1
+```
+
+```bash
+python analysis/memo_sources4.py --run p1-A-r1
+```
+
+```bash
+python analysis/compare_variants.py
+```
+
+`memo_sources4.py`의 최종 분류는 `results/<run>/memo_s10_sources4_labels.json`(줄 번호 → [분류, 이유])에 고정합니다.
+
 ## 결과 위치
 
 | 경로 | 내용 |

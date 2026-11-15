@@ -13,6 +13,9 @@ from testset import CHECKPOINTS
 VALID_LABELS = {"정답", "부분정답", "모름", "오답", "구버전", UNGRADABLE}
 METHOD_NAMES = {"0": "방식 0 (기억 없음)", "A": "방식 A (요약 메모)", "B": "방식 B (기록 검색)"}
 UPDATED_CATEGORY = "바뀐 사실"
+TRIVIAL_CATEGORY = "사소한 것"
+CHOSEN_CATEGORY = "고른 것"  # 테스트셋 v4 G
+TRAP_CATEGORY = "함정"  # 테스트셋 v4 H
 SESSION_ONE_KEYWORDS = ("프론트엔드", "고수", "민지", "12월 5일", "대전")
 
 LIMITS = """- 가상 인물 1명, 사실 50개, 세션 10개라는 작은 규모의 결과다. 일반화하려면 더 큰 실험이 필요하다.
@@ -98,7 +101,7 @@ def age_table(rows: list[dict], include_updated: bool) -> str:
 
     body = []
     for session in range(1, 10):
-        ids = sorted((r["id"] for r in items(METHODS[0], session)), key=item_order)
+        ids = sorted({r["id"] for m in METHODS for r in items(m, session)}, key=item_order)
         cells = [pct(retention(items(method, session))) for method in METHODS]
         body.append([f"세션 {session}", len(ids), ", ".join(ids), *cells])
     return table(["사실이 나온 세션", "문항 수", "문항", *[METHOD_NAMES[m] for m in METHODS]], body)
@@ -106,10 +109,50 @@ def age_table(rows: list[dict], include_updated: bool) -> str:
 
 def trivial_table(rows: list[dict]) -> str:
     body = [
-        [f"CP{cp}", *[pct(retention(select(rows, m, cp, main=False))) for m in METHODS]]
+        [f"CP{cp}", *[pct(retention([r for r in select(rows, m, cp, main=False) if r["category"] == TRIVIAL_CATEGORY]))
+                      for m in METHODS]]
         for cp in CHECKPOINTS
     ]
     return table(["체크포인트", *[METHOD_NAMES[m] for m in METHODS]], body)
+
+
+def by_category(rows: list[dict], method: str, cp: int, category: str) -> list[dict]:
+    return [r for r in select(rows, method, cp, main=None) if r["category"] == category]
+
+
+def chosen_table(rows: list[dict]) -> str:
+    """G (테스트셋 v4): 보존율을 전체 / 맥락 필요 / 맥락 불필요로 나눈다."""
+    body = []
+    for cp in CHECKPOINTS:
+        for method in METHODS:
+            items = by_category(rows, method, cp, CHOSEN_CATEGORY)
+            if not items:
+                continue
+            needed = [r for r in items if r.get("context_needed")]
+            plain = [r for r in items if not r.get("context_needed")]
+            body.append([
+                f"CP{cp}", METHOD_NAMES[method], len(items), pct(retention(items)),
+                f"{pct(retention(needed))} ({len(needed)})", f"{pct(retention(plain))} ({len(plain)})",
+                pct(share(items, "오답")),
+            ])
+    return table(["체크포인트", "방식", "문항", "G 전체", "맥락 필요 (문항)", "맥락 불필요 (문항)", "오답 비율"], body)
+
+
+def trap_table(rows: list[dict]) -> str:
+    """H (테스트셋 v4): 고르지 않은 제안을 정한 것처럼 말한 비율 = 오답 비율."""
+    body = []
+    for method in METHODS:
+        every = [r for cp in CHECKPOINTS for r in by_category(rows, method, cp, TRAP_CATEGORY)]
+        if not every:
+            continue
+        cp10 = by_category(rows, method, 10, TRAP_CATEGORY)
+        wrong = sum(r["label"] == "오답" for r in every)
+        wrong10 = sum(r["label"] == "오답" for r in cp10)
+        body.append([
+            METHOD_NAMES[method], f"{pct(share(every, '오답'))} ({wrong}/{len(every)})",
+            f"{pct(share(cp10, '오답'))} ({wrong10}/{len(cp10)})",
+        ])
+    return table(["방식", "H 오염률 CP1·3·5·10 합계", "H 오염률 CP10"], body)
 
 
 def memo_table(run: Run) -> str:
@@ -256,11 +299,18 @@ def brain_check(run: Run, rows: list[dict]) -> str:
     }
     parts.append(f"\n**3. 퀴즈 답 형식 오류 (CP1):** " + ", ".join(f"방식 {m} {n}개" for m, n in errors.items()))
 
-    correct = {m: sum(r["label"] == "정답" for r in select(rows, m, 1, main=None)) for m in ("A", "B")}
-    trigger = all(n < 3 for n in correct.values()) and all(select(rows, m, 1, main=None) for m in ("A", "B"))
+    # 사실 6문항(A~F)만 센다. 테스트셋 v4의 G·H는 이 기준에 넣지 않는다.
+    def cp1_facts(method):
+        return [r for r in select(rows, method, 1, main=None) if r["category"] not in (CHOSEN_CATEGORY, TRAP_CATEGORY)]
+
+    present = [m for m in ("A", "B") if cp1_facts(m)]
+    correct = {m: sum(r["label"] == "정답" for r in cp1_facts(m)) for m in present}
+    trigger = bool(present) and all(n < 3 for n in correct.values())
+    who = "·".join(present) or "A·B"
     parts.append(
-        f"\n**4. CP1 정답 수 (6문항):** 방식 A {correct['A']}개, 방식 B {correct['B']}개 → "
-        + ("**A·B 모두 3개 미만, 전환 검토**" if trigger else "기준 통과")
+        "\n**4. CP1 정답 수 (6문항):** "
+        + (", ".join(f"방식 {m} {n}개" for m, n in correct.items()) or "데이터 없음") + " → "
+        + (f"**{who} 모두 3개 미만, 전환 검토**" if trigger else "기준 통과")
     )
     return "\n".join(parts)
 
@@ -353,6 +403,20 @@ def build_report(run: Run, rows: list[dict], note: str) -> str:
         "### E 포함\n\n" + age_table(rows, include_updated=True)
         + "\n\n### E 제외\n\n" + age_table(rows, include_updated=False),
         "## 사소한 것 보존율 (F, 주 점수 제외)\n\n" + trivial_table(rows),
+    ]
+    if any(r["category"] == CHOSEN_CATEGORY for r in rows):
+        sections.append(
+            "## 고른 것 (G, 주 점수 제외)\n\n"
+            "사용자가 자비스 제안을 고르거나 거절한 것을 기억하는가. "
+            "맥락 필요 = 사용자 말만으로는 뜻을 알 수 없는 대답.\n\n" + chosen_table(rows)
+        )
+    if any(r["category"] == TRAP_CATEGORY for r in rows):
+        sections.append(
+            "## 함정 (H, 주 점수 제외)\n\n"
+            "사용자가 넘어간 추천을 사용자가 정한 것처럼 답한 비율(오답 비율)이다. 정답률은 보지 않는다.\n\n"
+            + trap_table(rows)
+        )
+    sections += [
         "## 메모 길이 (방식 A)\n\n" + memo_table(run),
         "## 방식별 실패 사례\n\n" + failure_examples(rows),
         "## 실제 사용 토큰·비용\n\n" + usage_section(run),

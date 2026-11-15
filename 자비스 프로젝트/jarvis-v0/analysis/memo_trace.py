@@ -1,8 +1,11 @@
 """방식 A의 세션별 메모에서 사실 50개가 언제부터 언제까지 남았는지 핵심 단어로 추적한다 (API 호출 없음).
 
 실행: python analysis/memo_trace.py --run main
-  입력: logs/<run>/api_calls.jsonl 의 `memo A sNN` 응답 (memory/<run>/a_history 와 일치하는지 확인)
+  입력: logs/<run>/api_calls.jsonl 의 `memo <방식> sNN` 응답 (memory/<run>/a_history 와 일치하는지 확인)
+        방식(memo_variant)과 테스트셋 버전은 results/<run>/config.json 에서 읽는다 (없으면 A, v3)
   출력: results/<run>/memo_fact_trace.md
+  테스트셋 v4이면 G(고른 것) 19개도 추적한다. H(함정)는 사실이 아니라 추적하지 않는다.
+  다른 스크립트는 trace(run)으로 결과를 받아 쓴다 (analysis/compare_variants.py).
 
 판정은 메모의 한 줄 단위:
   O  같은 줄에 핵심 단어 + 맥락 단어가 모두 있음
@@ -12,12 +15,17 @@
 """
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-RUN = "main"
+
+
+def out_root() -> Path:
+    """logs/·memory/·results/ 위치. 테스트는 JARVIS_DATA_ROOT로 바꾼다 (config.Run과 같은 규칙)."""
+    return Path(os.environ.get("JARVIS_DATA_ROOT", ROOT))
 
 
 def day(m, d):
@@ -69,6 +77,26 @@ FACTS = {
     "F4": (["컵라면", "먹어|먹었|새로|신상"], []),
     "F5": ([r"23 ?개|23 ?박스|박스 ?23"], []),
     "F6": (["회의", r"(?<!\d)3 ?개|세 ?개"], []),
+    # G (테스트셋 v4): 사용자가 고르거나 거절한 것. 첫 패턴이 핵심 단어다.
+    "G1": (["쌀국수", "먹을래|먹기로|먹겠|땡|당기|정함|결정|선택"], []),
+    "G2": (["파프리카|라임", "고수"], ["파프리카|라임"]),
+    "G3": (["스파|마사지", "1주년|선물|여자친구|하기로|결정|선택"], []),
+    "G4": (["쿠크스|세이즈|부시|아르티크", "번갈아|들어|듣기로|듣는"], []),
+    "G5": (["두부 ?스테이크", "먹기로|먹을|먹겠|결정|선택|레시피"], []),
+    "G6": (["다크 ?초콜릿", "견과"], ["견과"]),
+    "G7": (["이번 ?달 ?수입"], []),
+    "G8": (["비빔면", "먹어 ?볼|먹기로|계획|예정|아직"], []),
+    "G9": (["기억에 ?남"], ["실용"]),
+    "G10": (["기차", "청주|24일|예약"], []),
+    "G11": (["블레이드 ?러너", "보기로|볼|시청|결정|선택"], []),
+    "G12": (["인터스텔라", "봤|본 ?적|이미"], []),
+    "G13": (["생일 ?이벤트|이벤트", "거절|안 ?정|미정|아직|보류"], []),
+    "G14": (["삼겹살"], []),
+    "G15": (["등산", "지도|GPS|고도|피트니스|랭킹|첨부"], []),
+    "G16": (["회색|베이지|청록|노랑"], []),
+    "G17": (["기여|역할", "1:1|팀장|질문"], []),
+    "G18": (["민지", "알아서|챙겼|챙길"], []),
+    "G19": (["퀴즈", "스피드 ?토크"], ["스피드 ?토크"]),
 }
 # E: (원래 strong, 갱신 strong, 원래 weak, 갱신 weak, 원래 값이 바뀌었다는 표시 — 없으면 갱신 strong)
 UPDATED = {
@@ -105,15 +133,23 @@ def mark(lines, strong, weak, superseded_by=None):
     return "·", ""
 
 
-def read_memos():
+def run_settings(run: str) -> tuple[str, str]:
+    path = out_root() / "results" / run / "config.json"
+    settings = json.loads(path.read_text(encoding="utf-8"))["settings"] if path.exists() else {}
+    return settings.get("memo_variant", "A"), settings.get("testset_version", "v3")
+
+
+def read_memos(run: str, variant: str):
+    tag = re.compile(rf"memo {re.escape(variant)} s(\d\d)$")
     memos = {}
-    for raw in (ROOT / "logs" / RUN / "api_calls.jsonl").read_text(encoding="utf-8").splitlines():
+    for raw in (out_root() / "logs" / run / "api_calls.jsonl").read_text(encoding="utf-8").splitlines():
         record = json.loads(raw)
-        if record["tag"].startswith("memo A") and record["status"] == 200:
+        match = tag.match(record["tag"])
+        if match and record["status"] == 200:
             usage = record["response"]["usage"]
             reasoning = (usage.get("completion_tokens_details") or {}).get("reasoning_tokens") or 0
             text = record["response"]["choices"][0]["message"]["content"].strip()
-            memos[int(record["tag"][-2:])] = (text, usage["completion_tokens"] - reasoning)
+            memos[int(match.group(1))] = (text, usage["completion_tokens"] - reasoning)
     return memos
 
 
@@ -125,30 +161,31 @@ def span(marks):
     return f"{hits[0]}~{hits[-1]}", ("중간 빠짐: " + ", ".join(map(str, gaps))) if gaps else ""
 
 
-def main():
-    global RUN
-    parser = argparse.ArgumentParser(description="방식 A 메모의 사실 잔존 추적")
-    parser.add_argument("--run", default="main", help="실행 이름 (기본 main)")
-    RUN = parser.parse_args().run
-    out_path = ROOT / "results" / RUN / "memo_fact_trace.md"
-
-    memos = read_memos()
+def trace(run: str) -> dict:
+    """세션별 메모를 읽어 사실마다 세션 1~10의 기호를 매긴다.
+    돌려주는 것: variant, testset_version, memos {세션: (본문, 토큰)}, lines, rows(표), evidence_rows,
+    marks {ID 또는 IDu: (등장 세션, 카테고리, [S1..S10 기호])}"""
+    variant, version = run_settings(run)
+    memos = read_memos(run, variant)
     assert sorted(memos) == list(range(1, 11)), f"메모가 세션 1~10 모두 있어야 합니다: {sorted(memos)}"
     for s in memos:
-        snap = json.loads((ROOT / "memory" / RUN / "a_history" / f"session_{s:02d}.json").read_text(encoding="utf-8"))
+        snap = json.loads((out_root() / "memory" / run / "a_history" / f"session_{s:02d}.json").read_text(encoding="utf-8"))
         assert snap["note"] == memos[s][0], f"세션 {s}: logs와 memory 스냅숏이 다름"
 
-    items = {i["id"]: i for i in json.loads((ROOT / "data/testset.json").read_text(encoding="utf-8"))["items"]}
+    testset_file = {"v3": "testset.json", "v4": "testset_v4.json"}[version]
+    items = {i["id"]: i for i in json.loads((ROOT / "data" / testset_file).read_text(encoding="utf-8"))["items"]
+             if i["category"] != "함정"}
     lines = {s: [l.strip() for l in memos[s][0].splitlines() if l.strip()] for s in memos}
-    rows, evidence_rows = [], []
+    rows, evidence_rows, marks_by_id = [], [], {}
 
-    def track(label, fid, session, strong, weak, superseded=None):
+    def track(label, fid, session, category, strong, weak, superseded=None):
         marks, evidence = [], {}
         for s in range(1, 11):
             m, line = mark(lines[s], strong, weak, superseded) if s >= session else ("", "")
             marks.append(m)
             if m in ("△", "~"):
                 evidence.setdefault((m, line), []).append(s)
+        marks_by_id[fid] = (session, category, marks)
         rng, note = span(marks)
         if "△" in marks:
             note = (note + " / " if note else "") + "애매"
@@ -159,15 +196,25 @@ def main():
     for fid, item in items.items():
         if fid in UPDATED:
             old, new, old_weak, new_weak, superseded = UPDATED[fid]
-            track(f"{item['fact']} (원래)", fid, item["session"], old, old_weak, superseded or new)
-            track(f"{item['update_fact']} (갱신)", fid + "u", item["update_session"], new, new_weak)
+            track(f"{item['fact']} (원래)", fid, item["session"], item["category"], old, old_weak, superseded or new)
+            track(f"{item['update_fact']} (갱신)", fid + "u", item["update_session"], item["category"], new, new_weak)
         else:
             strong, weak = FACTS[fid]
-            track(item["fact"], fid, item["session"], strong, weak)
+            track(item["fact"], fid, item["session"], item["category"], strong, weak)
+    return {"run": run, "variant": variant, "testset_version": version, "memos": memos, "lines": lines,
+            "rows": rows, "evidence_rows": evidence_rows, "marks": marks_by_id}
 
-    out = [f"# 방식 A 메모의 사실 잔존 추적 (run {RUN})", "",
-           f"출처: logs/{RUN}/api_calls.jsonl의 `memo A sNN` 응답 (memory/{RUN}/a_history와 일치 확인). API 호출 없음.",
-           "생성: `python analysis/memo_trace.py --run " + RUN + "`", "",
+
+def first_day(result: dict) -> dict[str, str]:
+    """사실이 처음 나온 세션 직후 메모의 기호 (E는 원래 값 기준). 갱신 행(IDu)은 뺀다."""
+    return {fid: marks[session - 1] for fid, (session, _, marks) in result["marks"].items() if not fid.endswith("u")}
+
+
+def render(result: dict) -> str:
+    run, memos, lines, rows, evidence_rows = (result[k] for k in ("run", "memos", "lines", "rows", "evidence_rows"))
+    out = [f"# 방식 A 메모의 사실 잔존 추적 (run {run})", "",
+           f"출처: logs/{run}/api_calls.jsonl의 `memo {result['variant']} sNN` 응답 (memory/{run}/a_history와 일치 확인). API 호출 없음.",
+           "생성: `python analysis/memo_trace.py --run " + run + "`", "",
            "기호: O 있음 · △ 애매 (핵심 단어만 있거나 뜻이 다를 수 있음) · ~ 옛 값이 '변경됨' 표시와 함께 남음 · · 없음 · 빈칸은 등장 전", "",
            "## 세션별 메모 토큰", "", "| 세션 | " + " | ".join(map(str, range(1, 11))) + " |", "|" + "---|" * 11,
            "| 메모 토큰 | " + " | ".join(str(memos[s][1]) for s in range(1, 11)) + " |",
@@ -178,9 +225,19 @@ def main():
     out += ["| " + " | ".join(map(str, r)) + " |" for r in rows]
     out += ["", "## △·~ 판정 근거 (메모 원문 줄)", "", "| ID | 세션 | 기호 | 메모 줄 |", "|---|---|---|---|"]
     out += ["| " + " | ".join(e) + " |" for e in evidence_rows]
-    out_path.write_text("\n".join(out) + "\n", encoding="utf-8")
+    return "\n".join(out) + "\n"
+
+
+def main():
+    parser = argparse.ArgumentParser(description="방식 A 메모의 사실 잔존 추적")
+    parser.add_argument("--run", default="main", help="실행 이름 (기본 main)")
+    run = parser.parse_args().run
+    result = trace(run)
+    out_path = out_root() / "results" / run / "memo_fact_trace.md"
+    out_path.write_text(render(result), encoding="utf-8")
     sys.stdout.reconfigure(encoding="utf-8")
-    print(f"저장: {out_path} (사실 행 {len(rows)}개, 근거 행 {len(evidence_rows)}개)")
+    print(f"저장: {out_path} (사실 행 {len(result['rows'])}개, 근거 행 {len(result['evidence_rows'])}개)")
 
 
-main()
+if __name__ == "__main__":
+    main()

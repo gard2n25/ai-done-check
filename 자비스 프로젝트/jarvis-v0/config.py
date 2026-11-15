@@ -40,6 +40,15 @@ class Settings:
     # Qwen 3.8: "none"은 추론을 끈다. JSON 모드에서는 reasoning_format이 parsed나 hidden이어야 한다.
     judge_reasoning_effort: str | None = "none"
     judge_reasoning_format: str | None = "parsed"
+    # 0+단계 (설계 0+ v2 8절 2번). 기존 main·trial config.json에는 없으므로 기본값으로 읽힌다.
+    script_version: str = "v2"
+    testset_version: str = "v3"
+    memo_variant: str = "A"
+
+
+SCRIPT_VERSIONS = ("v2", "v3")
+TESTSET_VERSIONS = ("v3", "v4")
+MEMO_VARIANTS = ("A", "A1", "A-R1", "A-R2", "A-R3", "A2", "A3")
 
 
 class Run:
@@ -146,7 +155,7 @@ def write_json(path: Path, value) -> None:
     write_text(path, json.dumps(value, ensure_ascii=False, indent=2) + "\n")
 
 
-def run_arg_parser(description: str, with_settings: bool = False) -> argparse.ArgumentParser:
+def run_arg_parser(description: str, with_settings: bool = False, with_versions: bool = False) -> argparse.ArgumentParser:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
@@ -156,12 +165,31 @@ def run_arg_parser(description: str, with_settings: bool = False) -> argparse.Ar
         parser.add_argument("--model", dest="jarvis_model", help="자비스 두뇌 (설계 5-5절 전환 시)")
         parser.add_argument("--temperature", dest="jarvis_temperature", type=float)
         parser.add_argument("--effort", dest="reasoning_effort", choices=["low", "medium", "high"])
+    if with_settings or with_versions:
+        add_version_args(parser)
     return parser
 
 
+def add_version_args(parser: argparse.ArgumentParser) -> None:
+    """대본·테스트셋·메모 방식. 실행을 처음 시작할 때 고정되고, 이후 명령에서 다르게 주면 거부된다."""
+    parser.add_argument("--script-version", dest="script_version", choices=SCRIPT_VERSIONS,
+                        help="대본 버전 (기본 v2)")
+    parser.add_argument("--testset-version", dest="testset_version", choices=TESTSET_VERSIONS,
+                        help="테스트셋 버전 (기본 v3)")
+    parser.add_argument("--memo-variant", dest="memo_variant", choices=MEMO_VARIANTS,
+                        help="방식 A의 메모 쓰는 방법 (기본 A)")
+
+
 def settings_overrides(args: argparse.Namespace) -> dict:
-    return {
-        "jarvis_model": args.jarvis_model,
-        "jarvis_temperature": args.jarvis_temperature,
-        "reasoning_effort": args.reasoning_effort,
+    overrides = {
+        "script_version": args.script_version,
+        "testset_version": args.testset_version,
+        "memo_variant": args.memo_variant,
     }
+    if hasattr(args, "jarvis_model"):
+        overrides.update(
+            jarvis_model=args.jarvis_model,
+            jarvis_temperature=args.jarvis_temperature,
+            reasoning_effort=args.reasoning_effort,
+        )
+    return overrides

@@ -10,7 +10,9 @@ from testset import load_script
 def play_session(jarvis: Jarvis, run: Run, method: str, session: int) -> None:
     path = run.conversation_path(method, session)
     date = session_date(session)
-    script = load_script(session)
+    script = load_script(session, run.settings.script_version)
+    # 대본 v3: turns[i].fixed_reply가 있으면 그 턴은 API를 부르지 않고 고정 답을 쓴다 (설계 0+ v2 8절 3번).
+    fixed_replies = [t.get("fixed_reply") for t in script.get("turns", [])] or [None] * len(script["user_turns"])
     state = read_json(path) if path.exists() else {
         "session": session, "date": date, "method": method, "turns": [], "memory_saved": False,
     }
@@ -24,12 +26,18 @@ def play_session(jarvis: Jarvis, run: Run, method: str, session: int) -> None:
                     {"role": "assistant", "content": turn["assistant"]}]
 
     for index, user_text in enumerate(script["user_turns"][len(state["turns"]) :], len(state["turns"])):
-        tag = f"chat {method} s{session:02d} t{index}"
-        answer = jarvis.reply(session, date, history, user_text, tag)
+        fixed = fixed_replies[index]
+        if fixed:
+            answer, record = fixed, {"user": user_text, "assistant": fixed, "fixed": True}
+        else:
+            tag = f"chat {method} s{session:02d} t{index}"
+            answer = jarvis.reply(session, date, history, user_text, tag)
+            record = {"user": user_text, "assistant": answer}
         history += [{"role": "user", "content": user_text}, {"role": "assistant", "content": answer}]
-        state["turns"].append({"user": user_text, "assistant": answer})
+        state["turns"].append(record)
         write_json(path, state)
-        print(f"[{method}] 세션 {session} 턴 {index + 1}/6", flush=True)
+        note = " (고정 답)" if fixed else ""
+        print(f"[{method}] 세션 {session} 턴 {index + 1}/{len(script['user_turns'])}{note}", flush=True)
 
     jarvis.memory.end_session(session, date, state["turns"])
     state["memory_saved"] = True

@@ -113,8 +113,9 @@ def main():
     lines = [l.strip().lstrip("-").strip().strip("*") for l in memo.splitlines() if l.strip()]
     for number, line in enumerate(lines, 1):
         tagged = [(w, source_of(w, user_text, jarvis_text)) for w in words(line)]
-        user_words = sorted({w for w, s in tagged if s == "U"}, key=line.index)
-        jarvis_words = sorted({w for w, s in tagged if s == "A"}, key=line.index)
+        # 같은 위치에서 시작하는 단어("업무용으로"·"업무용")는 글자순으로 정렬해 실행마다 같은 결과가 나오게 한다.
+        user_words = sorted({w for w, s in tagged if s == "U"}, key=lambda w: (line.index(w), w))
+        jarvis_words = sorted({w for w, s in tagged if s == "A"}, key=lambda w: (line.index(w), w))
         auto = "③" if user_words and jarvis_words else "①" if user_words else "②" if jarvis_words else "④"
         kind, note = OVERRIDES.get(number, (auto, "사람 판정 없음 (자동 분류)"))
         rows.append([number, kind, auto, line.replace("|", "/"), ", ".join(user_words), ", ".join(jarvis_words), note])
@@ -135,4 +136,5 @@ def main():
     print("\n".join(out))
 
 
-main()
+if __name__ == "__main__":
+    main()
