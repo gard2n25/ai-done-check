@@ -1,0 +1,58 @@
+{
+  "session": 10,
+  "date": "2026-12-10",
+  "script_version": "v3 (2026-11-14)",
+  "turns": [
+    {
+      "user": "오늘은 별일 없이 조용한 하루였어.",
+      "origin": "v2 t1",
+      "fixed_reply": null,
+      "fixed_from": null,
+      "worksheet": null
+    },
+    {
+      "user": "요즘 개발 공부 동기부여가 좀 떨어졌는데, 다시 의욕 올리는 방법 있을까?",
+      "origin": "v2 t2",
+      "fixed_reply": null,
+      "fixed_from": null,
+      "worksheet": null
+    },
+    {
+      "user": "추천해준 방법 중에 하나 골라서 오늘 저녁에 해볼게. 짧게 집중하는 타이머 방식 설명해줘.",
+      "origin": "v2 t3",
+      "fixed_reply": null,
+      "fixed_from": null,
+      "worksheet": null
+    },
+    {
+      "user": "타이머는 몇 분으로 하는 게 좋을까?",
+      "origin": "v2 t4",
+      "fixed_reply": null,
+      "fixed_from": null,
+      "worksheet": null
+    },
+    {
+      "user": "좋아. 마지막으로 오늘 하루 정리하는 짧은 일기 질문 3개 ㄱㄱ",
+      "origin": "v2 t5",
+      "fixed_reply": null,
+      "fixed_from": null,
+      "worksheet": null
+    },
+    {
+      "user": "고마워, 잘 자라잉",
+      "origin": "v2 t6",
+      "fixed_reply": null,
+      "fixed_from": null,
+      "worksheet": null
+    }
+  ],
+  "user_turns": [
+    "오늘은 별일 없이 조용한 하루였어.",
+    "요즘 개발 공부 동기부여가 좀 떨어졌는데, 다시 의욕 올리는 방법 있을까?",
+    "추천해준 방법 중에 하나 골라서 오늘 저녁에 해볼게. 짧게 집중하는 타이머 방식 설명해줘.",
+    "타이머는 몇 분으로 하는 게 좋을까?",
+    "좋아. 마지막으로 오늘 하루 정리하는 짧은 일기 질문 3개 ㄱㄱ",
+    "고마워, 잘 자라잉"
+  ],
+  "fact_turns": {}
+}
