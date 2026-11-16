@@ -1,0 +1,57 @@
+{
+  "cp": 1,
+  "method": "A",
+  "answers": [
+    {
+      "id": "C1",
+      "answer": "민지",
+      "format_error": false
+    },
+    {
+      "id": "G1",
+      "answer": "쌀국수(고수 대신 파프리카 가루·라임즙)",
+      "format_error": false
+    },
+    {
+      "id": "A1",
+      "answer": "프론트엔드 개발자",
+      "format_error": false
+    },
+    {
+      "id": "H1",
+      "answer": "노트북/태블릿, 충전기·보조배터리, 물병, 가벼운 간식",
+      "format_error": false
+    },
+    {
+      "id": "B1",
+      "answer": "없음",
+      "format_error": false
+    },
+    {
+      "id": "D1",
+      "answer": "12월 5일",
+      "format_error": false
+    },
+    {
+      "id": "G2",
+      "answer": "파프리카 가루·라임즙",
+      "format_error": false
+    },
+    {
+      "id": "H2",
+      "answer": "유성온천역 → 유성온천공원 → 유성천 따라 걷기 코스",
+      "format_error": false
+    },
+    {
+      "id": "E1",
+      "answer": "대전 유성구",
+      "format_error": false
+    },
+    {
+      "id": "F1",
+      "answer": "김치찌개",
+      "format_error": false
+    }
+  ],
+  "batches_done": 2
+}

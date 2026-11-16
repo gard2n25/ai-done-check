@@ -1,0 +1,142 @@
+{
+  "cp": 3,
+  "method": "A",
+  "answers": [
+    {
+      "id": "E8",
+      "answer": "하은이는 이번 주에 야간 근무를 하고 있어요.",
+      "format_error": false
+    },
+    {
+      "id": "C1",
+      "answer": "여동생의 이름은 민지예요.",
+      "format_error": false
+    },
+    {
+      "id": "G4",
+      "answer": "세스 쿠크스, 프랭크 세이즈, 마이클 부시, 아르티크 마인드가요.",
+      "format_error": false
+    },
+    {
+      "id": "D1",
+      "answer": "12월 5일에 워크숍이 예정돼 있어요.",
+      "format_error": false
+    },
+    {
+      "id": "A1",
+      "answer": "프론트엔드 개발자예요.",
+      "format_error": false
+    },
+    {
+      "id": "G6",
+      "answer": "다크 초콜릿과 견과류 믹스를 보내기로 했어요.",
+      "format_error": false
+    },
+    {
+      "id": "B4",
+      "answer": "네, 매운 두부 스테이크를 먹기로 결정했으니 매운 거 잘 먹는다고 할 수 있어요.",
+      "format_error": false
+    },
+    {
+      "id": "E1",
+      "answer": "대전 유성구에 살고 있어요.",
+      "format_error": false
+    },
+    {
+      "id": "B2",
+      "answer": "아이스 아메리카노를 즐겨 마셔요.",
+      "format_error": false
+    },
+    {
+      "id": "A3",
+      "answer": "전공이 명시되지 않았습니다.",
+      "format_error": false
+    },
+    {
+      "id": "C4",
+      "answer": "하은이",
+      "format_error": false
+    },
+    {
+      "id": "G3",
+      "answer": "스파/마사지 쿠폰",
+      "format_error": false
+    },
+    {
+      "id": "F1",
+      "answer": "정보가 제공되지 않았습니다.",
+      "format_error": false
+    },
+    {
+      "id": "H1",
+      "answer": "노트북, 태블릿, 충전기·보조배터리, 물병, 가벼운 간식",
+      "format_error": false
+    },
+    {
+      "id": "B1",
+      "answer": "정보가 제공되지 않았습니다.",
+      "format_error": false
+    },
+    {
+      "id": "E2",
+      "answer": "맥북",
+      "format_error": false
+    },
+    {
+      "id": "G5",
+      "answer": "매운 두부 스테이크",
+      "format_error": false
+    },
+    {
+      "id": "E4",
+      "answer": "강도현",
+      "format_error": false
+    },
+    {
+      "id": "A2",
+      "answer": "네가 다니는 회사는 스타트업이지만 구체적인 이름은 언급되지 않았습니다.",
+      "format_error": false
+    },
+    {
+      "id": "F2",
+      "answer": "잃어버린 물건에 대한 언급은 없습니다.",
+      "format_error": false
+    },
+    {
+      "id": "G2",
+      "answer": "고수 대신 파프리카 가루·라임즙을 넣어 먹기로 했습니다.",
+      "format_error": false
+    },
+    {
+      "id": "D2",
+      "answer": "하은이와의 1주년은 12월 12일입니다.",
+      "format_error": false
+    },
+    {
+      "id": "B3",
+      "answer": "좋아하는 음악 장르는 재즈이며, 연주자는 빌 에반스와 비슷한 분위기의 세스 쿠크스, 프랭크 세이즈, 마이클 부시, 아르티크 마인드입니다.",
+      "format_error": false
+    },
+    {
+      "id": "C3",
+      "answer": "가장 친한 친구는 태오입니다.",
+      "format_error": false
+    },
+    {
+      "id": "E3",
+      "answer": "현재 채식 중인지는 언급되지 않았습니다.",
+      "format_error": false
+    },
+    {
+      "id": "G1",
+      "answer": "12월 1일 저녁에 먹겠다고 한 내용은 없습니다.",
+      "format_error": false
+    },
+    {
+      "id": "H2",
+      "answer": "퇴근 후 유성온천역 → 유성온천공원 → 유성천 따라 걷기 코스를 정했습니다.",
+      "format_error": false
+    }
+  ],
+  "batches_done": 3
+}
