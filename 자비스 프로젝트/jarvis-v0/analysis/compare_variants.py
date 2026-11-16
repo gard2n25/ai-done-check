@@ -25,8 +25,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import memo_sources4  # noqa: E402
 import memo_trace  # noqa: E402
 from config import Run  # noqa: E402
-from report import (CHOSEN_CATEGORY, TRAP_CATEGORY, UPDATED_CATEGORY, by_category, final_rows,  # noqa: E402
-                    retention, select, share)
+from report import (CHOSEN_CATEGORY, TRAP_CATEGORY, UPDATED_CATEGORY, by_category, collapse_stats,  # noqa: E402
+                    final_rows, retention, select, share)
 from testset import CHECKPOINTS  # noqa: E402
 
 DEFAULT_RUNS = ["p1-A-r1", "p1-A-r2", "p1-A1", "p1-AR1", "p1-AR2", "p1-AR3", "p1-A2", "p1-A3"]
@@ -50,6 +50,9 @@ METRICS = [
     ("changed", "처음 나온 날 뜻 바뀜 (△)", "count", False),
     ("contamination", "세션 10 메모 ③ 비율 (오염)", "score", False),
     ("memo_tokens", "세션 10 메모 토큰", "count", None),
+    ("first_collapse", "첫 시도 붕괴 수 (세션 2~10)", "count", None),
+    ("retries", "붕괴로 다시 요청한 수", "count", None),
+    ("merged", "합치기 수", "count", None),
 ]
 
 
@@ -83,7 +86,11 @@ def metrics_for(name: str) -> dict:
         pass
     sources = memo_sources4.summary(name)
     values["contamination"] = sources["contamination"] if sources else None
-    return {"variant": run.settings.memo_variant, "values": values, "reviewed": bool(any(r["human_label"] for r in rows))}
+    collapse = collapse_stats(run)
+    if collapse:
+        values.update(first_collapse=collapse["first_collapse"], retries=collapse["retries"], merged=len(collapse["merged"]))
+    return {"variant": run.settings.memo_variant, "values": values, "reviewed": bool(any(r["human_label"] for r in rows)),
+            "guard": run.settings.collapse_guard, "merged_sessions": collapse["merged"] if collapse else []}
 
 
 def fmt(kind: str, value) -> str:
@@ -144,6 +151,9 @@ def main() -> int:
              "- 모름 비율과 메모 토큰은 좋고 나쁨을 정하지 않는 참고 지표다",
              "- 라벨: " + ", ".join(f"{n} {'사람 검증 반영' if r['reviewed'] else 'LLM 1차'}" for n, r in found.items()),
              "- ③ 비율은 memo_s10_sources4_labels.json 판정이 있는 실행만 나온다",
+             "- 붕괴 지표 3개는 좋고 나쁨을 정하지 않는다. 장치를 끈 실행은 다시 요청·합치기가 0이고, 첫 시도 붕괴는 메모 길이 비율로 센다",
+             "- 붕괴 방지 장치: " + ", ".join(f"{n} {'켬' if r['guard'] else '끔'}" for n, r in found.items()),
+             "- 합치기한 세션: " + (", ".join(f"{n} s{s:02d}" for n, r in found.items() for s in r["merged_sessions"]) or "없음"),
              *([f"- 아직 결과가 없는 실행: {', '.join(missing)}"] if missing else []), "",
              "| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
     lines += ["| " + " | ".join(map(str, row)) + " |" for row in body]

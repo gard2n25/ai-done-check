@@ -10,6 +10,10 @@
 """
 from __future__ import annotations
 
+import datetime as dt
+import json
+import re
+
 from config import Run, korean_date, read_json, write_json, write_text
 from groq_client import GroqClient
 
@@ -46,6 +50,30 @@ VARIANTS = {
 
 # 0단계 코드와 같은 이름 (기존 import 호환). memo_variant=A의 지시문이다.
 REWRITE_INSTRUCTIONS = f"{INSTRUCTION_HEAD}\n{INSTRUCTION_TAIL}"
+
+
+# 3-4절 메모 붕괴 방지 장치
+GUARD_ATTEMPTS = 3  # 처음 1번 + 같은 요청 최대 2번 더
+# 합치기 때 붙이지 않는 자리표시 문장 (붕괴 메모가 이전 내용을 대신해 적은 문장)
+PLACEHOLDER = re.compile(r"기존 메모|그대로 유지|여전히 유효|등은 .*유지")
+
+
+def is_collapse(old_note: str, new_note: str, ratio: float) -> bool:
+    """새 메모 글자 수 < 이전 메모 글자 수 × ratio 이면 붕괴. 이전 메모가 없으면 판단하지 않는다."""
+    return bool(old_note) and len(new_note) < len(old_note) * ratio
+
+
+def merge_memos(old_note: str, new_note: str) -> str:
+    """이전 메모 줄을 모두 남기고, 새 메모에서 이전에 없던 줄을 뒤에 붙인다. 자리표시 문장은 붙이지 않는다."""
+    old_lines = [line for line in old_note.splitlines() if line.strip()]
+    seen = {line.strip() for line in old_lines}
+    added = []
+    for line in new_note.splitlines():
+        text = line.strip()
+        if text and text not in seen and not PLACEHOLDER.search(text):
+            added.append(line.rstrip())
+            seen.add(text)
+    return "\n".join(old_lines + added)
 
 
 def instructions_for(variant: str) -> str:
@@ -88,22 +116,51 @@ class SummaryNoteMemory:
 
     def end_session(self, session: int, date: str, turns: list[dict]) -> None:
         settings = self._run.settings
-        completion = self._client.complete(
-            tag=f"memo {self.variant} s{session:02d}",
-            model=settings.jarvis_model,
-            messages=self.rewrite_messages(session, date, turns),
-            temperature=settings.jarvis_temperature,
-            max_tokens=MAX_TOKENS,
-            reasoning_effort=settings.reasoning_effort,
-        )
-        note = completion.content.strip()
+        messages = self.rewrite_messages(session, date, turns)
+        old_note = self._note_after(session - 1)
+        guarded = settings.collapse_guard and bool(old_note)  # 세션 1은 검사하지 않는다 (이전 메모 없음)
+        base_tag = f"memo {self.variant} s{session:02d}"
+        attempts = []
+        for attempt in range(1, (GUARD_ATTEMPTS if guarded else 1) + 1):
+            completion = self._client.complete(
+                tag=base_tag if attempt == 1 else f"{base_tag} try{attempt}",  # 같은 요청을 그대로 다시 보낸다
+                model=settings.jarvis_model,
+                messages=messages,
+                temperature=settings.jarvis_temperature,
+                max_tokens=MAX_TOKENS,
+                reasoning_effort=settings.reasoning_effort,
+            )
+            note = completion.content.strip()
+            if not guarded:
+                break
+            ratio = len(note) / len(old_note)
+            attempts.append({"try": attempt, "old_chars": len(old_note), "new_chars": len(note),
+                             "ratio": round(ratio, 3), "collapse": is_collapse(old_note, note, settings.collapse_ratio)})
+            self._log_guard(session, attempts[-1])
+            if not attempts[-1]["collapse"]:
+                break
         tokens, source = completion.answer_tokens
-        write_json(
-            self._snapshot_path(session),
-            {"session": session, "note": note, "tokens": tokens,
-             "tokens_source": source, "chars": len(note)},
-        )
+        record = {"session": session, "note": note, "tokens": tokens, "tokens_source": source, "chars": len(note)}
+        if guarded:
+            fallback = attempts[-1]["collapse"]
+            if fallback:  # 3번 다 붕괴: API 없이 이전 메모와 마지막 시도 메모를 합친다
+                note = merge_memos(old_note, note)
+                previous = read_json(self._snapshot_path(session - 1))
+                tokens = round(len(note) * previous["tokens"] / max(previous["chars"], 1))
+                record.update(note=note, tokens=tokens, tokens_source="estimated_merge", chars=len(note))
+                self._log_guard(session, {"try": "merge", "old_chars": len(old_note), "new_chars": len(note),
+                                          "ratio": round(len(note) / len(old_note), 3), "collapse_fallback": True})
+            record["collapse_guard"] = {"ratio_threshold": settings.collapse_ratio, "attempts": attempts,
+                                        "retries": len(attempts) - 1, "collapse_fallback": fallback}
+        write_json(self._snapshot_path(session), record)
         write_text(self._run.memory_dir / "a_note.md", note + "\n")
+
+    def _log_guard(self, session: int, entry: dict) -> None:
+        path = self._run.logs_dir / "collapse_guard.jsonl"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as log:
+            log.write(json.dumps({"time": dt.datetime.now().isoformat(timespec="seconds"),
+                                  "variant": self.variant, "session": session, **entry}, ensure_ascii=False) + "\n")
 
     def _note_after(self, session: int) -> str:
         path = self._snapshot_path(session)

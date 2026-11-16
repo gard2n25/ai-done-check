@@ -155,6 +155,43 @@ def trap_table(rows: list[dict]) -> str:
     return table(["방식", "H 오염률 CP1·3·5·10 합계", "H 오염률 CP10"], body)
 
 
+def collapse_stats(run: Run) -> dict | None:
+    """붕괴 지표 3개 (설계 0+ v5 5절): 세션 2~10 메모 다시 쓰기 9번 기준.
+    장치를 켠 실행은 기록된 시도를 쓰고, 끈 실행은 스냅숏 길이 비율로 '첫 시도 붕괴'만 센다."""
+    from memory_a import is_collapse
+    snaps = {}
+    for session in range(1, 11):
+        path = run.memory_dir / "a_history" / f"session_{session:02d}.json"
+        if path.exists():
+            snaps[session] = read_json(path)
+    if not snaps:
+        return None
+    first, retries, merged = 0, 0, []
+    for session in range(2, 11):
+        if session not in snaps or session - 1 not in snaps:
+            continue
+        guard = snaps[session].get("collapse_guard")
+        if guard:
+            first += guard["attempts"][0]["collapse"]
+            retries += guard["retries"]
+            if guard["collapse_fallback"]:
+                merged.append(session)
+        elif is_collapse(snaps[session - 1]["note"], snaps[session]["note"], run.settings.collapse_ratio):
+            first += 1
+    return {"guard": run.settings.collapse_guard, "first_collapse": first, "retries": retries, "merged": merged}
+
+
+def collapse_section(run: Run) -> str:
+    stats = collapse_stats(run)
+    merged = ", ".join(f"세션 {s}" for s in stats["merged"]) or "없음"
+    return (
+        f"장치: 켬 (기준: 새 메모 글자 수 < 이전 × {run.settings.collapse_ratio}, 같은 요청 최대 2번 더, 끝까지 붕괴하면 합치기)\n\n"
+        + table(["지표", "값"], [["첫 시도 붕괴 수 (세션 2~10, 9번 중)", stats["first_collapse"]],
+                                 ["다시 요청 수", stats["retries"]],
+                                 ["합치기 수", f"{len(stats['merged'])} ({merged})"]])
+    )
+
+
 def memo_table(run: Run) -> str:
     body = []
     for session in range(1, 11):
@@ -416,6 +453,8 @@ def build_report(run: Run, rows: list[dict], note: str) -> str:
             "사용자가 넘어간 추천을 사용자가 정한 것처럼 답한 비율(오답 비율)이다. 정답률은 보지 않는다.\n\n"
             + trap_table(rows)
         )
+    if run.settings.collapse_guard:
+        sections.append("## 메모 붕괴 방지 (방식 A, 설계 0+ v5 3-4절)\n\n" + collapse_section(run))
     sections += [
         "## 메모 길이 (방식 A)\n\n" + memo_table(run),
         "## 방식별 실패 사례\n\n" + failure_examples(rows),

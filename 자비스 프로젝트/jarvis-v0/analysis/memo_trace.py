@@ -140,7 +140,9 @@ def run_settings(run: str) -> tuple[str, str]:
 
 
 def read_memos(run: str, variant: str):
-    tag = re.compile(rf"memo {re.escape(variant)} s(\d\d)$")
+    """세션별 최종 메모 (본문, 토큰). 로그의 마지막 성공 응답(붕괴 방지로 다시 요청했으면 try2·try3)을 읽고,
+    memory 스냅숏과 같은지 확인한다. 3번 다 붕괴해 코드로 합친 메모는 로그에 없으므로 스냅숏을 쓴다."""
+    tag = re.compile(rf"memo {re.escape(variant)} s(\d\d)(?: try\d)?$")
     memos = {}
     for raw in (out_root() / "logs" / run / "api_calls.jsonl").read_text(encoding="utf-8").splitlines():
         record = json.loads(raw)
@@ -150,6 +152,10 @@ def read_memos(run: str, variant: str):
             reasoning = (usage.get("completion_tokens_details") or {}).get("reasoning_tokens") or 0
             text = record["response"]["choices"][0]["message"]["content"].strip()
             memos[int(match.group(1))] = (text, usage["completion_tokens"] - reasoning)
+    for s in list(memos):
+        snap = json.loads((out_root() / "memory" / run / "a_history" / f"session_{s:02d}.json").read_text(encoding="utf-8"))
+        if (snap.get("collapse_guard") or {}).get("collapse_fallback"):
+            memos[s] = (snap["note"], snap["tokens"])
     return memos
 
 

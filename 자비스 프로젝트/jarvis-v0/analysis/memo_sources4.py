@@ -44,14 +44,19 @@ def run_settings(run: str) -> dict:
 
 
 def read_memo(run: str, variant: str, session: int) -> str:
+    """최종 메모. 로그의 마지막 성공 응답(다시 요청했으면 try2·try3)이고, 코드로 합쳤으면 memory 스냅숏의 메모다."""
     tag = f"memo {variant} s{session:02d}"
     memo = None
     for raw in (out_root() / "logs" / run / "api_calls.jsonl").read_text(encoding="utf-8").splitlines():
         record = json.loads(raw)
-        if record["tag"] == tag and record["status"] == 200:
+        if record["tag"] in (tag, f"{tag} try2", f"{tag} try3") and record["status"] == 200:
             memo = record["response"]["choices"][0]["message"]["content"].strip()
     if memo is None:
         raise SystemExit(f"{tag} 응답이 logs/{run}에 없습니다")
+    snap = json.loads((out_root() / "memory" / run / "a_history" / f"session_{session:02d}.json").read_text(encoding="utf-8"))
+    if (snap.get("collapse_guard") or {}).get("collapse_fallback"):
+        return snap["note"]
+    assert snap["note"] == memo, f"{run} 세션 {session}: logs와 memory 스냅숏이 다름"
     return memo
 
 

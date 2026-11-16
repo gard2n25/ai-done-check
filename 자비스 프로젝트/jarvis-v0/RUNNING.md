@@ -138,6 +138,12 @@ python analysis/compare_variants.py
 
 `memo_sources4.py`의 최종 분류는 `results/<run>/memo_s10_sources4_labels.json`(줄 번호 → [분류, 이유])에 고정합니다.
 
+**메모 붕괴 방지 장치** (설계 0+ v5 3-4절, 기본 끄기). `run_sessions.py`에 `--collapse-guard`를 주면 켜집니다 (기준은 `--collapse-ratio`, 기본 0.7).
+
+- 새 메모 글자 수가 이전 메모 × 0.7보다 짧으면 붕괴로 보고, 같은 요청을 최대 2번 더 보냅니다 (로그 태그 `memo <방식> sNN try2`).
+- 3번 다 붕괴하면 API 없이 이전 메모 줄에 새 줄을 붙여 합칩니다. 자리표시 문장은 붙이지 않습니다.
+- 시도마다 비율은 `logs/<run>/collapse_guard.jsonl`, 요약은 `memory/<run>/a_history/session_NN.json`의 `collapse_guard`에 남습니다.
+
 **채점만 다른 테스트셋 버전으로 다시 하기** (예: v4로 채점한 실행을 v5 규칙으로). 문항이 같은 버전끼리만 됩니다.
 
 ```bash

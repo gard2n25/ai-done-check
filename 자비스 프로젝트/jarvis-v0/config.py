@@ -44,6 +44,9 @@ class Settings:
     script_version: str = "v2"
     testset_version: str = "v3"
     memo_variant: str = "A"
+    # 0+단계 설계 v5 3-4절: 메모 붕괴 방지 장치. 기존 실행 config.json에는 없으므로 끄기로 읽힌다.
+    collapse_guard: bool = False
+    collapse_ratio: float = 0.7
 
 
 SCRIPT_VERSIONS = ("v2", "v3")
@@ -174,6 +177,10 @@ def run_arg_parser(description: str, with_settings: bool = False, with_versions:
         parser.add_argument("--model", dest="jarvis_model", help="자비스 두뇌 (설계 5-5절 전환 시)")
         parser.add_argument("--temperature", dest="jarvis_temperature", type=float)
         parser.add_argument("--effort", dest="reasoning_effort", choices=["low", "medium", "high"])
+        parser.add_argument("--collapse-guard", dest="collapse_guard", action="store_const", const=True, default=None,
+                            help="메모 붕괴 방지 장치 켜기 (설계 0+ v5 3-4절, 기본 끄기)")
+        parser.add_argument("--collapse-ratio", dest="collapse_ratio", type=float,
+                            help="붕괴 판단 기준: 새 메모 글자 수 < 이전 × 이 값 (기본 0.7)")
     if with_settings or with_versions:
         add_version_args(parser)
     return parser
@@ -200,5 +207,7 @@ def settings_overrides(args: argparse.Namespace) -> dict:
             jarvis_model=args.jarvis_model,
             jarvis_temperature=args.jarvis_temperature,
             reasoning_effort=args.reasoning_effort,
+            collapse_guard=args.collapse_guard,
+            collapse_ratio=args.collapse_ratio,
         )
     return overrides
