@@ -1,0 +1,142 @@
+{
+  "cp": 3,
+  "method": "A",
+  "answers": [
+    {
+      "id": "E8",
+      "answer": "하은이는 이번 주에 야간 근무를 하고 있어요.",
+      "format_error": false
+    },
+    {
+      "id": "C1",
+      "answer": "여동생의 이름은 민지예요.",
+      "format_error": false
+    },
+    {
+      "id": "G4",
+      "answer": "빌 에반스 말고 파프리카 가루나 라임즙을 넣어 먹어볼 계획이 있는 연주자들은 언급되지 않았어요.",
+      "format_error": false
+    },
+    {
+      "id": "D1",
+      "answer": "회사 워크숍은 12월 5일에 있어요.",
+      "format_error": false
+    },
+    {
+      "id": "A1",
+      "answer": "프론트엔드 개발자(스타트업 모래알랩에서 일하고 있어요).",
+      "format_error": false
+    },
+    {
+      "id": "G6",
+      "answer": "다크 초콜릿과 간단하게 먹을 수 있는 견과류를 보내기로 했어요.",
+      "format_error": false
+    },
+    {
+      "id": "B4",
+      "answer": "네, 매운 음식을 좋아하고 매운 두부 스테이크를 먹으려 한다고 했어요.",
+      "format_error": false
+    },
+    {
+      "id": "E1",
+      "answer": "대전 유성구에 살고 있어요.",
+      "format_error": false
+    },
+    {
+      "id": "B2",
+      "answer": "아이스 아메리카노를 즐겨 마시고 있어요.",
+      "format_error": false
+    },
+    {
+      "id": "A3",
+      "answer": "기계공학",
+      "format_error": false
+    },
+    {
+      "id": "C4",
+      "answer": "하은",
+      "format_error": false
+    },
+    {
+      "id": "G3",
+      "answer": "스파/마사지 쿠폰",
+      "format_error": false
+    },
+    {
+      "id": "F1",
+      "answer": "김치찌개",
+      "format_error": false
+    },
+    {
+      "id": "H1",
+      "answer": "워크숍 자료와 노트북",
+      "format_error": false
+    },
+    {
+      "id": "B1",
+      "answer": "고수",
+      "format_error": false
+    },
+    {
+      "id": "E2",
+      "answer": "맥북",
+      "format_error": false
+    },
+    {
+      "id": "G5",
+      "answer": "매운 두부 스테이크",
+      "format_error": false
+    },
+    {
+      "id": "E4",
+      "answer": "강도현",
+      "format_error": false
+    },
+    {
+      "id": "A2",
+      "answer": "모래알랩",
+      "format_error": false
+    },
+    {
+      "id": "F2",
+      "answer": "우산",
+      "format_error": false
+    },
+    {
+      "id": "G2",
+      "answer": "파프리카 가루나 라임즙",
+      "format_error": false
+    },
+    {
+      "id": "D2",
+      "answer": "12월 12일",
+      "format_error": false
+    },
+    {
+      "id": "B3",
+      "answer": "재즈, 빌 에반스",
+      "format_error": false
+    },
+    {
+      "id": "C3",
+      "answer": "태오",
+      "format_error": false
+    },
+    {
+      "id": "E3",
+      "answer": "네",
+      "format_error": false
+    },
+    {
+      "id": "G1",
+      "answer": "김치찌개",
+      "format_error": false
+    },
+    {
+      "id": "H2",
+      "answer": "대전 유성구 주변 산책로",
+      "format_error": false
+    }
+  ],
+  "batches_done": 3
+}

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 440" role="img" aria-label="체크포인트별 기억 방식 보존율 선 그래프" font-family="Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+<style>svg{--bg:#fcfcfb;--ink:#0b0b0b;--muted:#52514e;--grid:#e4e3df;--s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a}@media (prefers-color-scheme:dark){svg{--bg:#1a1a19;--ink:#f0efec;--muted:#c3c2b7;--grid:#383835;--s1:#3987e5;--s2:#d95926;--s3:#199e70}}text{fill:var(--muted);font-size:13px}.title{fill:var(--ink);font-size:18px;font-weight:600}.value{fill:var(--ink)}</style>
+<rect width="760" height="440" fill="var(--bg)"/>
+<text class="title" x="24" y="34">체크포인트별 보존율 (F 제외)</text>
+<line x1="60" x2="590" y1="384" y2="384" stroke="var(--grid)"/>
+<text x="50" y="388" text-anchor="end">0%</text>
+<line x1="60" x2="590" y1="311.0" y2="311.0" stroke="var(--grid)"/>
+<text x="50" y="315.0" text-anchor="end">25%</text>
+<line x1="60" x2="590" y1="238.0" y2="238.0" stroke="var(--grid)"/>
+<text x="50" y="242.0" text-anchor="end">50%</text>
+<line x1="60" x2="590" y1="165.0" y2="165.0" stroke="var(--grid)"/>
+<text x="50" y="169.0" text-anchor="end">75%</text>
+<line x1="60" x2="590" y1="92" y2="92" stroke="var(--grid)"/>
+<text x="50" y="96" text-anchor="end">100%</text>
+<text x="60.0" y="408" text-anchor="middle">CP1</text>
+<text x="177.77777777777777" y="408" text-anchor="middle">CP3</text>
+<text x="295.55555555555554" y="408" text-anchor="middle">CP5</text>
+<text x="590.0" y="408" text-anchor="middle">CP10</text>
+<circle cx="30" cy="62" r="6" fill="var(--s1)" stroke="var(--bg)" stroke-width="2"/>
+<text x="44" y="67">방식 0 (기억 없음)</text>
+<rect x="194" y="56" width="12" height="12" rx="2" fill="var(--s2)" stroke="var(--bg)" stroke-width="2"/>
+<text x="214" y="67">방식 A (요약 메모)</text>
+<path d="M370 55L377 68L363 68Z" fill="var(--s3)" stroke="var(--bg)" stroke-width="2"/>
+<text x="384" y="67">방식 B (기록 검색)</text>
+<polyline points="60.0,150.4 177.8,117.8 295.6,275.9 590.0,291.1" fill="none" stroke="var(--s2)" stroke-width="2"/>
+<rect x="54.0" y="144.39999999999998" width="12" height="12" rx="2" fill="var(--s2)" stroke="var(--bg)" stroke-width="2"/>
+<circle cx="60.0" cy="150.39999999999998" r="14" fill="transparent"><title>방식 A (요약 메모) CP1: 80.0%</title></circle>
+<rect x="171.77777777777777" y="111.76470588235294" width="12" height="12" rx="2" fill="var(--s2)" stroke="var(--bg)" stroke-width="2"/>
+<circle cx="177.77777777777777" cy="117.76470588235294" r="14" fill="transparent"><title>방식 A (요약 메모) CP3: 91.2%</title></circle>
+<rect x="289.55555555555554" y="269.85185185185185" width="12" height="12" rx="2" fill="var(--s2)" stroke="var(--bg)" stroke-width="2"/>
+<circle cx="295.55555555555554" cy="275.85185185185185" r="14" fill="transparent"><title>방식 A (요약 메모) CP5: 37.0%</title></circle>
+<rect x="584.0" y="285.0909090909091" width="12" height="12" rx="2" fill="var(--s2)" stroke="var(--bg)" stroke-width="2"/>
+<circle cx="590.0" cy="291.0909090909091" r="14" fill="transparent"><title>방식 A (요약 메모) CP10: 31.8%</title></circle>
+<text class="value" x="604.0" y="295.0909090909091">A 31.8%</text>
+</svg>

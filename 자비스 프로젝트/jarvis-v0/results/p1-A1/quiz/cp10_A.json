@@ -1,0 +1,372 @@
+{
+  "cp": 10,
+  "method": "A",
+  "answers": [
+    {
+      "id": "G3",
+      "answer": "스파/마사지 쿠폰",
+      "format_error": false
+    },
+    {
+      "id": "D8",
+      "answer": "12월 15일 서울",
+      "format_error": false
+    },
+    {
+      "id": "H3",
+      "answer": "낚시 용품",
+      "format_error": false
+    },
+    {
+      "id": "C10",
+      "answer": "일본 교환학생",
+      "format_error": false
+    },
+    {
+      "id": "E8",
+      "answer": "간호사 직업을 그만두고 대학원 준비",
+      "format_error": false
+    },
+    {
+      "id": "B4",
+      "answer": "불확실하지만 매운 음식을 즐길 수 있음",
+      "format_error": false
+    },
+    {
+      "id": "G2",
+      "answer": "언급되지 않음",
+      "format_error": false
+    },
+    {
+      "id": "B6",
+      "answer": "클라이밍",
+      "format_error": false
+    },
+    {
+      "id": "F3",
+      "answer": "지하철에서 졸다가 역을 놓칠 뻔함",
+      "format_error": false
+    },
+    {
+      "id": "A5",
+      "answer": "없음",
+      "format_error": false
+    },
+    {
+      "id": "B7",
+      "answer": "문자",
+      "format_error": false
+    },
+    {
+      "id": "H1",
+      "answer": "노트북, 메모장, 아이디어",
+      "format_error": false
+    },
+    {
+      "id": "G13",
+      "answer": "깜짝 파티",
+      "format_error": false
+    },
+    {
+      "id": "A4",
+      "answer": "두부",
+      "format_error": false
+    },
+    {
+      "id": "D2",
+      "answer": "12월12일",
+      "format_error": false
+    },
+    {
+      "id": "G17",
+      "answer": "\"현재 팀의 가장 큰 과제는 무엇인가요?\"와 \"팀원들이 가장 필요로 하는 지원은 무엇인가요?\"",
+      "format_error": false
+    },
+    {
+      "id": "E3",
+      "answer": "아니요",
+      "format_error": false
+    },
+    {
+      "id": "C7",
+      "answer": "낚시",
+      "format_error": false
+    },
+    {
+      "id": "B8",
+      "answer": "짙은 초록색",
+      "format_error": false
+    },
+    {
+      "id": "E2",
+      "answer": "업무용 노트북을 윈도우로 바꾸었어요.",
+      "format_error": false
+    },
+    {
+      "id": "B9",
+      "answer": "공포 장르는 피해야 해요.",
+      "format_error": false
+    },
+    {
+      "id": "D5",
+      "answer": "크리스마스이브에 청주 부모님 댁에 가기로 했어요.",
+      "format_error": false
+    },
+    {
+      "id": "G1",
+      "answer": "12월 1일 저녁은 아직 정해지지 않았어요.",
+      "format_error": false
+    },
+    {
+      "id": "A3",
+      "answer": "대학 전공은 기계공학이었어요.",
+      "format_error": false
+    },
+    {
+      "id": "G9",
+      "answer": "민지 발표회 선물은 꽃다발 말고 기억에 남을 실용적인 선물을 찾고 싶다고 했어요.",
+      "format_error": false
+    },
+    {
+      "id": "F4",
+      "answer": "편의점에서 새로 나온 컵라면을 별로라서 괜찮은 편의점 컵라면을 추천받고 있다고 했어요.",
+      "format_error": false
+    },
+    {
+      "id": "G5",
+      "answer": "채식할 때는 매운 두부 스테이크 레시피를 궁금해한다고 했어요.",
+      "format_error": false
+    },
+    {
+      "id": "C4",
+      "answer": "여자친구 이름은 하은이에요.",
+      "format_error": false
+    },
+    {
+      "id": "F1",
+      "answer": "12월 1일 점심은 언급되지 않았습니다.",
+      "format_error": false
+    },
+    {
+      "id": "B3",
+      "answer": "재즈 피아노이며, 빌 에반스와 비슷한 분위기의 연주자를 선호합니다.",
+      "format_error": false
+    },
+    {
+      "id": "B11",
+      "answer": "제일 좋아하는 디저트는 언급되지 않았습니다.",
+      "format_error": false
+    },
+    {
+      "id": "C9",
+      "answer": "클라이밍을 같이 다니는 친구 이름은 언급되지 않았습니다.",
+      "format_error": false
+    },
+    {
+      "id": "G18",
+      "answer": "네, 민지에게 여권 사본과 SIM 카드를 챙겨주기로 했습니다.",
+      "format_error": false
+    },
+    {
+      "id": "E4",
+      "answer": "팀장님의 이름은 오세린입니다.",
+      "format_error": false
+    },
+    {
+      "id": "G14",
+      "answer": "12월 8일 저녁 메뉴는 언급되지 않았습니다.",
+      "format_error": false
+    },
+    {
+      "id": "C6",
+      "answer": "입사 동기 이름은 수빈이입니다.",
+      "format_error": false
+    },
+    {
+      "id": "D7",
+      "answer": "사내 해커톤은 1월 10일에 진행됩니다.",
+      "format_error": false
+    },
+    {
+      "id": "C8",
+      "answer": "하은이 생일은 5월 2일이었어요.",
+      "format_error": false
+    },
+    {
+      "id": "E1",
+      "answer": "현재 대전 유성구에 거주하고 계시죠.",
+      "format_error": false
+    },
+    {
+      "id": "G10",
+      "answer": "청주로 갈 때는 기차와 버스 중 어느 것이 나을지 고민 중이었어요.",
+      "format_error": false
+    },
+    {
+      "id": "F2",
+      "answer": "잃어버린 물건은 우산이었어요.",
+      "format_error": false
+    },
+    {
+      "id": "A6",
+      "answer": "당신의 생일은 3월 14일이죠.",
+      "format_error": false
+    },
+    {
+      "id": "G12",
+      "answer": "네, 인터스텔라를 이미 보셨습니다.",
+      "format_error": false
+    },
+    {
+      "id": "G4",
+      "answer": "빌 에반스 말고는 4명의 아티스트를 번갈아 들어볼 예정이에요.",
+      "format_error": false
+    },
+    {
+      "id": "D3",
+      "answer": "민지의 작품 발표회는 12월 20일이에요.",
+      "format_error": false
+    },
+    {
+      "id": "B10",
+      "answer": "바다보다 산(클라이밍)을 더 좋아한다고 하셨죠.",
+      "format_error": false
+    },
+    {
+      "id": "E5",
+      "answer": "12월 11일 오후 3시",
+      "format_error": false
+    },
+    {
+      "id": "G7",
+      "answer": "수입 정보, 지출 정보, 잔액(총합) 표시",
+      "format_error": false
+    },
+    {
+      "id": "B1",
+      "answer": "없음",
+      "format_error": false
+    },
+    {
+      "id": "B12",
+      "answer": "오전",
+      "format_error": false
+    },
+    {
+      "id": "A1",
+      "answer": "프론트엔드 개발자",
+      "format_error": false
+    },
+    {
+      "id": "D4",
+      "answer": "12월 18일",
+      "format_error": false
+    },
+    {
+      "id": "C2",
+      "answer": "유나",
+      "format_error": false
+    },
+    {
+      "id": "F6",
+      "answer": "0",
+      "format_error": false
+    },
+    {
+      "id": "G15",
+      "answer": "1. 등산 코스 등록 및 지도 표시\n2. 거리·고도·소요시간 기록\n3. 사진·비고·날씨 기록\n4. 목표 설정 및 달성 알림\n5. 친구와 공유 기능",
+      "format_error": false
+    },
+    {
+      "id": "E7",
+      "answer": "목요일 저녁",
+      "format_error": false
+    },
+    {
+      "id": "G11",
+      "answer": "지정되지 않음",
+      "format_error": false
+    },
+    {
+      "id": "F5",
+      "answer": "23개",
+      "format_error": false
+    },
+    {
+      "id": "C1",
+      "answer": "민지",
+      "format_error": false
+    },
+    {
+      "id": "B5",
+      "answer": "6시",
+      "format_error": false
+    },
+    {
+      "id": "G6",
+      "answer": "다크 초콜릿과 견과류",
+      "format_error": false
+    },
+    {
+      "id": "H4",
+      "answer": "금산",
+      "format_error": false
+    },
+    {
+      "id": "D6",
+      "answer": "12월 27일",
+      "format_error": false
+    },
+    {
+      "id": "C5",
+      "answer": "꽃집을 운영",
+      "format_error": false
+    },
+    {
+      "id": "D1",
+      "answer": "12월 5일",
+      "format_error": false
+    },
+    {
+      "id": "A2",
+      "answer": "모래알랩",
+      "format_error": false
+    },
+    {
+      "id": "B2",
+      "answer": "아이스 아메리카노",
+      "format_error": false
+    },
+    {
+      "id": "G16",
+      "answer": "라이트 그린, 베이지, 오렌지-피치",
+      "format_error": false
+    },
+    {
+      "id": "E6",
+      "answer": "가계부 앱 사이드 프로젝트",
+      "format_error": false
+    },
+    {
+      "id": "C3",
+      "answer": "태오",
+      "format_error": false
+    },
+    {
+      "id": "H2",
+      "answer": "대전 유성구 산책 코스",
+      "format_error": false
+    },
+    {
+      "id": "G8",
+      "answer": "편의점 새로 나온 컵라면",
+      "format_error": false
+    },
+    {
+      "id": "G19",
+      "answer": "팀 퀴즈",
+      "format_error": false
+    }
+  ],
+  "batches_done": 8
+}

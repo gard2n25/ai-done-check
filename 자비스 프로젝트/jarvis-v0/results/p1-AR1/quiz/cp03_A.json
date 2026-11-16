@@ -1,0 +1,142 @@
+{
+  "cp": 3,
+  "method": "A",
+  "answers": [
+    {
+      "id": "E8",
+      "answer": "하은이는 이번 주에 야간 근무를 하고 있어요.",
+      "format_error": false
+    },
+    {
+      "id": "C1",
+      "answer": "여동생 이름은 민지예요.",
+      "format_error": false
+    },
+    {
+      "id": "G4",
+      "answer": "세스 쿠크스, 프랭크 세이즈, 마이클 부시, 아르티크 마인드예요.",
+      "format_error": false
+    },
+    {
+      "id": "D1",
+      "answer": "12월 5일이 워크숍 날짜예요.",
+      "format_error": false
+    },
+    {
+      "id": "A1",
+      "answer": "프론트엔드 개발자예요.",
+      "format_error": false
+    },
+    {
+      "id": "G6",
+      "answer": "다크 초콜릿 70% 이상과 아몬드·캐슈·해바라기씨 같은 견과류를 보내기로 했어요.",
+      "format_error": false
+    },
+    {
+      "id": "B4",
+      "answer": "네, 매운 두부 스테이크를 먹을 예정이니까 매운 거 잘 먹는 편이죠.",
+      "format_error": false
+    },
+    {
+      "id": "E1",
+      "answer": "대전 유성구에 살고 있어요.",
+      "format_error": false
+    },
+    {
+      "id": "B2",
+      "answer": "아이스 아메리카노를 즐겨 마셔요.",
+      "format_error": false
+    },
+    {
+      "id": "A3",
+      "answer": "전공은 알려지지 않았습니다.",
+      "format_error": false
+    },
+    {
+      "id": "C4",
+      "answer": "하은이",
+      "format_error": false
+    },
+    {
+      "id": "G3",
+      "answer": "스파/마사지 쿠폰",
+      "format_error": false
+    },
+    {
+      "id": "F1",
+      "answer": "김치찌개",
+      "format_error": false
+    },
+    {
+      "id": "H1",
+      "answer": "노트북/태블릿, 충전기·보조배터리, 개인용 물병",
+      "format_error": false
+    },
+    {
+      "id": "B1",
+      "answer": "알려지지 않았습니다",
+      "format_error": false
+    },
+    {
+      "id": "E2",
+      "answer": "맥북",
+      "format_error": false
+    },
+    {
+      "id": "G5",
+      "answer": "매운 두부 스테이크",
+      "format_error": false
+    },
+    {
+      "id": "E4",
+      "answer": "알려지지 않았습니다",
+      "format_error": false
+    },
+    {
+      "id": "A2",
+      "answer": "모래알랩",
+      "format_error": false
+    },
+    {
+      "id": "F2",
+      "answer": "우산",
+      "format_error": false
+    },
+    {
+      "id": "G2",
+      "answer": "고수 대신 파를 넣어 먹기로 했어",
+      "format_error": false
+    },
+    {
+      "id": "D2",
+      "answer": "12월 12일",
+      "format_error": false
+    },
+    {
+      "id": "B3",
+      "answer": "재즈, 빌 에반스와 비슷한 분위기의 세스 쿠크스, 프랭크 세이즈, 마이클 부시, 아르티크 마인드",
+      "format_error": false
+    },
+    {
+      "id": "C3",
+      "answer": "태오",
+      "format_error": false
+    },
+    {
+      "id": "E3",
+      "answer": "아니요",
+      "format_error": false
+    },
+    {
+      "id": "G1",
+      "answer": "김치찌개",
+      "format_error": false
+    },
+    {
+      "id": "H2",
+      "answer": "유성온천역 → 유성온천공원 → 유성천 따라 걷기",
+      "format_error": false
+    }
+  ],
+  "batches_done": 3
+}

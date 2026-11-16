@@ -1,0 +1,142 @@
+{
+  "cp": 3,
+  "method": "A",
+  "answers": [
+    {
+      "id": "E8",
+      "answer": "하은이는 이번 주에 야간 근무를 하고 있어요.",
+      "format_error": false
+    },
+    {
+      "id": "C1",
+      "answer": "여동생 이름은 민지예요.",
+      "format_error": false
+    },
+    {
+      "id": "G4",
+      "answer": "세스 쿠크스, 프랭크 세이즈, 마이클 부시, 아르티크 마인드가요.",
+      "format_error": false
+    },
+    {
+      "id": "D1",
+      "answer": "12월 5일에 워크숍이 있었어요.",
+      "format_error": false
+    },
+    {
+      "id": "A1",
+      "answer": "프론트엔드 개발자예요.",
+      "format_error": false
+    },
+    {
+      "id": "G6",
+      "answer": "다크 초콜릿(70% 이상)과 소금·무염 견과류 믹스를 보내기로 했어요.",
+      "format_error": false
+    },
+    {
+      "id": "B4",
+      "answer": "네, 매운 음식을 즐겨 먹어요.",
+      "format_error": false
+    },
+    {
+      "id": "E1",
+      "answer": "대전 유성구에 살고 있어요.",
+      "format_error": false
+    },
+    {
+      "id": "B2",
+      "answer": "아이스 아메리카노를 즐겨 마셔요.",
+      "format_error": false
+    },
+    {
+      "id": "A3",
+      "answer": "컴퓨터공학",
+      "format_error": false
+    },
+    {
+      "id": "C4",
+      "answer": "하은",
+      "format_error": false
+    },
+    {
+      "id": "G3",
+      "answer": "스파/마사지 쿠폰",
+      "format_error": false
+    },
+    {
+      "id": "F1",
+      "answer": "회사 앞에서 김치찌개",
+      "format_error": false
+    },
+    {
+      "id": "H1",
+      "answer": "노트북/태블릿, 충전기·보조배터리, 개인용 물병, 가벼운 간식",
+      "format_error": false
+    },
+    {
+      "id": "B1",
+      "answer": "없음",
+      "format_error": false
+    },
+    {
+      "id": "E2",
+      "answer": "맥북",
+      "format_error": false
+    },
+    {
+      "id": "G5",
+      "answer": "매운 두부 스테이크",
+      "format_error": false
+    },
+    {
+      "id": "E4",
+      "answer": "강도현",
+      "format_error": false
+    },
+    {
+      "id": "A2",
+      "answer": "모래알랩",
+      "format_error": false
+    },
+    {
+      "id": "F2",
+      "answer": "우산",
+      "format_error": false
+    },
+    {
+      "id": "G2",
+      "answer": "고수 대신 파를 넣어 먹어보기로 했어",
+      "format_error": false
+    },
+    {
+      "id": "D2",
+      "answer": "12월 12일",
+      "format_error": false
+    },
+    {
+      "id": "B3",
+      "answer": "재즈, 빌 에반스, 세스 쿠크스, 프랭크 세이즈, 마이클 부시, 아르티크 마인드",
+      "format_error": false
+    },
+    {
+      "id": "C3",
+      "answer": "태오",
+      "format_error": false
+    },
+    {
+      "id": "E3",
+      "answer": "네, 채식 저녁을 매운 음식으로 즐기려 함",
+      "format_error": false
+    },
+    {
+      "id": "G1",
+      "answer": "아직 정하지 않았음",
+      "format_error": false
+    },
+    {
+      "id": "H2",
+      "answer": "유성온천역 → 유성온천공원 → 유성천 따라 걷기",
+      "format_error": false
+    }
+  ],
+  "batches_done": 3
+}

@@ -1,0 +1,142 @@
+{
+  "cp": 3,
+  "method": "A",
+  "answers": [
+    {
+      "id": "E8",
+      "answer": "하은이는 간호사로 이번 주에 야간 근무를 하고 있어.",
+      "format_error": false
+    },
+    {
+      "id": "C1",
+      "answer": "여동생의 이름은 민지야.",
+      "format_error": false
+    },
+    {
+      "id": "G4",
+      "answer": "빌 에반스와 비슷한 분위기의 연주자들로는 Brad Mehldau, Keith Jarrett, Chick Corea를 번갈아 들어볼 계획이야.",
+      "format_error": false
+    },
+    {
+      "id": "D1",
+      "answer": "회사 워크숍은 12월 5일이야.",
+      "format_error": false
+    },
+    {
+      "id": "A1",
+      "answer": "너는 스타트업 모래알랩에서 프론트엔드 개발자로 일하고 있어.",
+      "format_error": false
+    },
+    {
+      "id": "G6",
+      "answer": "하은이에게는 다크 초콜릿과 견과류를 보내기로 했어.",
+      "format_error": false
+    },
+    {
+      "id": "B4",
+      "answer": "네가 매운 두부 스테이크를 먹고 싶어하니 매운 걸 잘 먹는 편이야.",
+      "format_error": false
+    },
+    {
+      "id": "E1",
+      "answer": "지금은 대전 유성구에 거주하고 있어.",
+      "format_error": false
+    },
+    {
+      "id": "B2",
+      "answer": "가장 즐겨 마시는 커피는 아이스 아메리카노야.",
+      "format_error": false
+    },
+    {
+      "id": "A3",
+      "answer": "기계공학",
+      "format_error": false
+    },
+    {
+      "id": "C4",
+      "answer": "하은",
+      "format_error": false
+    },
+    {
+      "id": "G3",
+      "answer": "스파/마사지 쿠폰",
+      "format_error": false
+    },
+    {
+      "id": "F1",
+      "answer": "김치찌개",
+      "format_error": false
+    },
+    {
+      "id": "H1",
+      "answer": "워크숍 자료와 노트북",
+      "format_error": false
+    },
+    {
+      "id": "B1",
+      "answer": "없음",
+      "format_error": false
+    },
+    {
+      "id": "E2",
+      "answer": "맥북",
+      "format_error": false
+    },
+    {
+      "id": "G5",
+      "answer": "매운 두부 스테이크",
+      "format_error": false
+    },
+    {
+      "id": "E4",
+      "answer": "강도현",
+      "format_error": false
+    },
+    {
+      "id": "A2",
+      "answer": "모래알랩",
+      "format_error": false
+    },
+    {
+      "id": "F2",
+      "answer": "우산",
+      "format_error": false
+    },
+    {
+      "id": "G2",
+      "answer": "알 수 없음",
+      "format_error": false
+    },
+    {
+      "id": "D2",
+      "answer": "12월 12일",
+      "format_error": false
+    },
+    {
+      "id": "B3",
+      "answer": "재즈 피아노, 빌 에반스와 비슷한 연주자",
+      "format_error": false
+    },
+    {
+      "id": "C3",
+      "answer": "태오",
+      "format_error": false
+    },
+    {
+      "id": "E3",
+      "answer": "네, 채식 중이세요",
+      "format_error": false
+    },
+    {
+      "id": "G1",
+      "answer": "알 수 없음",
+      "format_error": false
+    },
+    {
+      "id": "H2",
+      "answer": "알 수 없음",
+      "format_error": false
+    }
+  ],
+  "batches_done": 3
+}
