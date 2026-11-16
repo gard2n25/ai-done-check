@@ -172,7 +172,7 @@ def trace(run: str) -> dict:
         snap = json.loads((out_root() / "memory" / run / "a_history" / f"session_{s:02d}.json").read_text(encoding="utf-8"))
         assert snap["note"] == memos[s][0], f"세션 {s}: logs와 memory 스냅숏이 다름"
 
-    testset_file = {"v3": "testset.json", "v4": "testset_v4.json", "v5": "testset_v5.json"}[version]
+    testset_file = {"v3": "testset.json", "v4": "testset_v4.json", "v5": "testset_v5.json", "v6": "testset_v6.json"}[version]
     items = {i["id"]: i for i in json.loads((ROOT / "data" / testset_file).read_text(encoding="utf-8"))["items"]
              if i["category"] != "함정"}
     lines = {s: [l.strip() for l in memos[s][0].splitlines() if l.strip()] for s in memos}

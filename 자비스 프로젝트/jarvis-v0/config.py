@@ -47,7 +47,7 @@ class Settings:
 
 
 SCRIPT_VERSIONS = ("v2", "v3")
-TESTSET_VERSIONS = ("v3", "v4", "v5")
+TESTSET_VERSIONS = ("v3", "v4", "v5", "v6")
 MEMO_VARIANTS = ("A", "A1", "A-R1", "A-R2", "A-R3", "A2", "A3")
 
 

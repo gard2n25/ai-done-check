@@ -315,6 +315,22 @@ class RescoreWithV5(Workspace):
         self.assertEqual(judge.main(["--run", "r", "--testset-version", "v5", "--cp", "1", "3"]), 0)
         self.assertEqual(len(Run.open("r").changes), 1)
 
+    def test_v6_changes_only_six_g_criteria_and_rescore_chains(self):
+        v5 = json.loads((CODE / "data/testset_v5.json").read_text(encoding="utf-8"))
+        v6 = json.loads((CODE / "data/testset_v6.json").read_text(encoding="utf-8"))
+        self.assertEqual(v6["grading_rules"], v5["grading_rules"])
+        changed = [a["id"] for a, b in zip(v5["items"], v6["items"]) if a != b]
+        self.assertEqual(changed, ["G4", "G6", "G7", "G15", "G16", "G19"])
+        g15 = next(i for i in v6["items"] if i["id"] == "G15")["answer"]
+        self.assertIn("고르지 않은 제안을 사용자가 정한 것처럼 덧붙이면 부분정답 (규칙 6).]", g15)
+        before = self.quiz_bytes()
+        self.assertEqual(judge.main(["--run", "r", "--testset-version", "v5", "--cp", "1", "3"]), 0)
+        self.assertEqual(judge.main(["--run", "r", "--testset-version", "v6", "--cp", "1", "3"]), 0)
+        self.assertEqual(self.quiz_bytes(), before)
+        results = self.run_.results_dir
+        self.assertTrue((results / "judged_v4").exists() and (results / "judged_v5").exists())
+        self.assertEqual([c["to"] for c in Run.open("r").changes], ["v5", "v6"])
+
     def test_rescore_refused_when_items_differ_or_for_other_steps(self):
         with self.assertRaises(SystemExit):
             judge.main(["--run", "r", "--testset-version", "v3"])

@@ -171,14 +171,21 @@ def archived_name(name: str, suffix: str) -> str:
     return f"{stem}{suffix}{dot}{ext}"
 
 
+def question_keys(version: str) -> list[tuple]:
+    """퀴즈 답을 그대로 쓸 수 있는지 판단하는 문항 정보. 정답 기준(answer…)은 넣지 않는다."""
+    keys = ("id", "category", "main_score", "session", "update_session", "question")
+    return [tuple(item.get(k) for k in keys) for item in load_testset(version)["items"]]
+
+
 def switch_testset(run: Run, version: str, reason: str) -> None:
     """채점만 다른 테스트셋 버전으로 다시 한다 (설계 0+ v3 8절 13번 (나)).
-    문항이 같은 버전끼리만 허용한다. 퀴즈 답은 그대로 두고, 이전 채점 결과는 _<이전 버전> 이름으로 옮겨 보관한다."""
+    질문이 같은 버전끼리만 허용한다 (정답 기준·채점 규칙은 달라도 된다).
+    퀴즈 답은 그대로 두고, 이전 채점 결과는 _<이전 버전> 이름으로 옮겨 보관한다."""
     old = run.settings.testset_version
     if version == old:
         return
-    if load_testset(old)["items"] != load_testset(version)["items"]:
-        raise SystemExit(f"테스트셋 {old}와 {version}은 문항이 달라서 채점만 다시 할 수 없습니다.")
+    if question_keys(old) != question_keys(version):
+        raise SystemExit(f"테스트셋 {old}와 {version}은 질문이 달라서 채점만 다시 할 수 없습니다.")
     suffix = f"_{old}"
     moves = [(run.results_dir / name, run.results_dir / archived_name(name, suffix))
              for name in ARCHIVED_ON_RESCORE if (run.results_dir / name).exists()]
