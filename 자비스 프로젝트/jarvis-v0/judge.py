@@ -8,7 +8,7 @@ import math
 
 from config import Run, read_json, run_arg_parser, settings_overrides, write_json
 from groq_client import ApiError, GroqClient
-from testset import CHECKPOINTS, Question, grading_rules, questions_for
+from testset import CHECKPOINTS, Question, grading_rules, load_testset, questions_for
 
 METHODS = ("0", "A", "B")
 JUDGE_ATTEMPTS = 3
@@ -163,14 +163,54 @@ def write_review_sheet(run: Run) -> int:
     return len(selected)
 
 
+ARCHIVED_ON_RESCORE = ("judged", "review.csv", "report.md", "retention.svg")
+
+
+def archived_name(name: str, suffix: str) -> str:
+    stem, dot, ext = name.partition(".")
+    return f"{stem}{suffix}{dot}{ext}"
+
+
+def switch_testset(run: Run, version: str, reason: str) -> None:
+    """채점만 다른 테스트셋 버전으로 다시 한다 (설계 0+ v3 8절 13번 (나)).
+    문항이 같은 버전끼리만 허용한다. 퀴즈 답은 그대로 두고, 이전 채점 결과는 _<이전 버전> 이름으로 옮겨 보관한다."""
+    old = run.settings.testset_version
+    if version == old:
+        return
+    if load_testset(old)["items"] != load_testset(version)["items"]:
+        raise SystemExit(f"테스트셋 {old}와 {version}은 문항이 달라서 채점만 다시 할 수 없습니다.")
+    suffix = f"_{old}"
+    moves = [(run.results_dir / name, run.results_dir / archived_name(name, suffix))
+             for name in ARCHIVED_ON_RESCORE if (run.results_dir / name).exists()]
+    taken = [str(dst) for _, dst in moves if dst.exists()]
+    if taken:
+        raise SystemExit(f"보관할 이름이 이미 있습니다: {taken}")
+    for src, dst in moves:
+        src.rename(dst)
+    archived_report = run.results_dir / archived_name("report.md", suffix)
+    if archived_report.exists():  # 보관한 리포트가 보관한 그래프를 가리키게 한다
+        text = archived_report.read_text(encoding="utf-8")
+        archived_report.write_text(text.replace("(retention.svg)", f"({archived_name('retention.svg', suffix)})"),
+                                   encoding="utf-8", newline="\n")
+    run.change_setting("testset_version", version, reason or f"채점만 테스트셋 {version}로 다시 함",
+                       archived=[dst.name for _, dst in moves])
+    print(f"테스트셋 {old} → {version}: 이전 채점 결과 보관 {[dst.name for _, dst in moves]}")
+
+
 def main(argv=None) -> int:
     parser = run_arg_parser(__doc__, with_versions=True)
     parser.add_argument("--cp", nargs="+", type=int, default=list(CHECKPOINTS), choices=CHECKPOINTS)
     parser.add_argument("--judge-model", help="이 실행의 채점 모델 교체 (채점 전에만 가능)")
-    parser.add_argument("--reason", default="", help="채점 모델을 바꾸는 이유 (config.json에 기록)")
+    parser.add_argument("--reason", default="", help="채점 모델·테스트셋을 바꾸는 이유 (config.json에 기록)")
     args = parser.parse_args(argv)
 
-    run = Run.open(args.run, settings_overrides(args))
+    overrides = settings_overrides(args)
+    rescore_with = None
+    if Run.exists(args.run):  # 이미 시작한 실행: 테스트셋 버전만은 채점을 다시 하는 방식으로 바꿀 수 있다
+        rescore_with = overrides.pop("testset_version")
+    run = Run.open(args.run, overrides)
+    if rescore_with:
+        switch_testset(run, rescore_with, args.reason)
     if args.judge_model:
         run.switch_judge(args.judge_model, args.reason)
     client = GroqClient(run)

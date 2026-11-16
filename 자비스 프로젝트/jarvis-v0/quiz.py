@@ -39,7 +39,8 @@ ANSWER_REVEALED_BY_V4 = {
     "E6": {"G7", "G15"},  # 가계부 (옛 값), 등산 기록 앱
     "F4": {"G8"},  # 컵라면
 }
-REVEALED_BY_TESTSET = {"v3": ANSWER_REVEALED_BY, "v4": ANSWER_REVEALED_BY_V4}
+# v5는 v4와 문항이 같고 채점 규칙만 다르다.
+REVEALED_BY_TESTSET = {"v3": ANSWER_REVEALED_BY, "v4": ANSWER_REVEALED_BY_V4, "v5": ANSWER_REVEALED_BY_V4}
 
 
 def conflicts(first: str, second: str, revealed: dict = ANSWER_REVEALED_BY) -> bool:

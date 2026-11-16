@@ -47,7 +47,7 @@ class Settings:
 
 
 SCRIPT_VERSIONS = ("v2", "v3")
-TESTSET_VERSIONS = ("v3", "v4")
+TESTSET_VERSIONS = ("v3", "v4", "v5")
 MEMO_VARIANTS = ("A", "A1", "A-R1", "A-R2", "A-R3", "A2", "A3")
 
 
@@ -99,14 +99,23 @@ class Run:
             )
         if not reason:
             raise SystemExit("채점 모델을 바꿀 때는 --reason 으로 이유를 적어주세요.")
+        self.change_setting("judge_model", model, reason)
+
+    def change_setting(self, field: str, value, reason: str, **extra) -> None:
+        """실행을 시작한 뒤 설정 하나를 바꾸고, 바꾼 시각·이전 값·이유를 config.json의 changes에 남긴다."""
         self.changes.append({
             "time": dt.datetime.now().isoformat(timespec="seconds"),
-            "field": "judge_model", "from": self.settings.judge_model, "to": model, "reason": reason,
+            "field": field, "from": getattr(self.settings, field), "to": value, "reason": reason, **extra,
         })
-        self.settings = replace(self.settings, judge_model=model)
+        self.settings = replace(self.settings, **{field: value})
         write_json(self.config_path, {
             "created_at": self.created_at, "settings": asdict(self.settings), "changes": self.changes,
         })
+
+    @staticmethod
+    def exists(name: str) -> bool:
+        base = Path(os.environ.get("JARVIS_DATA_ROOT", CODE_ROOT))
+        return (base / "results" / name / "config.json").exists()
 
     def conversation_path(self, method: str, session: int) -> Path:
         return self.results_dir / "conversations" / method / f"session_{session:02d}.json"

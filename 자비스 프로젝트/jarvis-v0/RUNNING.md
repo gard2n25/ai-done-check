@@ -138,6 +138,17 @@ python analysis/compare_variants.py
 
 `memo_sources4.py`의 최종 분류는 `results/<run>/memo_s10_sources4_labels.json`(줄 번호 → [분류, 이유])에 고정합니다.
 
+**채점만 다른 테스트셋 버전으로 다시 하기** (예: v4로 채점한 실행을 v5 규칙으로). 문항이 같은 버전끼리만 됩니다.
+
+```bash
+python judge.py --run p1-A-r1 --testset-version v5
+```
+
+- 대화·퀴즈 답은 그대로 두고 채점만 다시 합니다.
+- 이전 결과(`judged/`, `review.csv`, `report.md`, `retention.svg`)는 `_v4`를 붙인 이름으로 옮겨 보관합니다.
+- 바꾼 시각·이유·보관 파일은 `config.json`의 `changes`에 남습니다.
+- 그다음 `python report.py --run p1-A-r1`로 리포트를 다시 만듭니다.
+
 ## 결과 위치
 
 | 경로 | 내용 |

@@ -269,6 +269,60 @@ class FullV4Run(Workspace):
         self.assertIn("| 세션 10 메모 ③ 비율 (오염) | 50.0% |", table)
 
 
+class RescoreWithV5(Workspace):
+    """13번 (다): 테스트셋 v5로 채점만 다시 한다."""
+
+    def setUp(self):
+        super().setUp()
+        args = ["--run", "r", *V3_ARGS]
+        self.assertEqual(run_sessions.main([*args, "--methods", "A", "--until", "3"]), 0)
+        self.assertEqual(quiz.main([*args, "--methods", "A", "--cp", "1", "3"]), 0)
+        self.assertEqual(judge.main([*args, "--cp", "1", "3"]), 0)
+        self.assertEqual(report.main(["--run", "r"]), 0)
+        self.run_ = Run.open("r")
+
+    def quiz_bytes(self) -> dict:
+        return {p.name: p.read_bytes() for p in sorted((self.run_.results_dir / "quiz").iterdir())}
+
+    def test_v5_judge_prompt_has_rules_1_to_8_verbatim(self):
+        rules = json.loads((CODE / "data/testset_v5.json").read_text(encoding="utf-8"))["grading_rules"]
+        prompt = judge.system_prompt("v5")
+        self.assertEqual(len(rules), 8)
+        for n, rule in enumerate(rules, 1):
+            self.assertIn(f"{n}. {rule}", prompt)
+        self.assertIn("'메모에 없다', '언급된 적 없다'", prompt)
+        self.assertNotEqual(prompt, judge.system_prompt("v4"))
+
+    def test_rescore_keeps_quiz_answers_and_archives_v4(self):
+        before = self.quiz_bytes()
+        requests_before = len(self.groq.requests)
+        self.assertEqual(judge.main(["--run", "r", "--testset-version", "v5", "--cp", "1", "3"]), 0)
+        self.assertEqual(self.quiz_bytes(), before)
+        new_calls = self.groq.requests[requests_before:]
+        self.assertTrue(new_calls)
+        self.assertTrue(all(r["model"].startswith("qwen") for r in new_calls))  # 채점만 다시 함
+        self.assertTrue(all(r["messages"][0]["content"] == judge.system_prompt("v5") for r in new_calls))
+        results = self.run_.results_dir
+        for name in ("judged_v4", "review_v4.csv", "report_v4.md", "retention_v4.svg", "judged", "review.csv"):
+            self.assertTrue((results / name).exists(), name)
+        self.assertIn("(retention_v4.svg)", (results / "report_v4.md").read_text(encoding="utf-8"))
+        run = Run.open("r")
+        self.assertEqual(run.settings.testset_version, "v5")
+        change = run.changes[-1]
+        self.assertEqual((change["field"], change["from"], change["to"]), ("testset_version", "v4", "v5"))
+        self.assertEqual(sorted(change["archived"]), ["judged_v4", "report_v4.md", "retention_v4.svg", "review_v4.csv"])
+        # 같은 명령을 다시 실행하면 이어서 진행만 한다 (다시 보관하지 않음)
+        self.assertEqual(judge.main(["--run", "r", "--testset-version", "v5", "--cp", "1", "3"]), 0)
+        self.assertEqual(len(Run.open("r").changes), 1)
+
+    def test_rescore_refused_when_items_differ_or_for_other_steps(self):
+        with self.assertRaises(SystemExit):
+            judge.main(["--run", "r", "--testset-version", "v3"])
+        self.assertTrue((self.run_.results_dir / "judged").exists())
+        with self.assertRaises(SystemExit):
+            quiz.main(["--run", "r", "--testset-version", "v5", "--methods", "A"])
+
+
 class MainOutputsUnchanged(unittest.TestCase):
     """7·9번: main 결과를 다시 만들어도 내용이 같다 (파일은 쓰지 않고 비교만)."""
 
