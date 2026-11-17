@@ -114,18 +114,28 @@ def render(lines: list[dict], variant: str) -> str:
     return "\n".join([DISPLAY_TITLE, *parts]) if parts else ""
 
 
-def parse_ops(text: str) -> list | None:
-    """{"ops": [...]} 형식이면 작업 목록, 아니면 None (형식 오류)."""
-    start, end = text.find("{"), text.rfind("}")
-    if start < 0 or end <= start:
-        return None
-    try:
-        parsed = json.loads(text[start : end + 1])
-    except json.JSONDecodeError:
-        return None
-    if not isinstance(parsed, dict) or not isinstance(parsed.get("ops"), list):
-        return None
-    return parsed["ops"]
+def parse_ops(text: str) -> tuple[list | None, str | None]:
+    """(작업 목록, 받은 형식). 형식은 "object" ({"ops": [...]}) 또는 "array" (맨 바깥이 [...]).
+    점검 실행 m1-r1-attempt0에서 메모 AI가 바깥 객체 없이 배열만 내서, 배열도 작업 목록으로 받는다 (2026-11-18 혁준 결정).
+    둘 다 아니면 (None, None) = 형식 오류."""
+    stripped = text.strip()
+    candidates = []
+    starts = [i for i in (stripped.find("{"), stripped.find("[")) if i >= 0]
+    if starts and stripped[min(starts)] == "[":  # 맨 바깥이 배열
+        candidates.append(("array", stripped.find("["), stripped.rfind("]")))
+    candidates.append(("object", stripped.find("{"), stripped.rfind("}")))
+    for kind, start, end in candidates:
+        if start < 0 or end <= start:
+            continue
+        try:
+            parsed = json.loads(stripped[start : end + 1])
+        except json.JSONDecodeError:
+            continue
+        if kind == "array" and isinstance(parsed, list):
+            return parsed, "array"
+        if kind == "object" and isinstance(parsed, dict) and isinstance(parsed.get("ops"), list):
+            return parsed["ops"], "object"
+    return None, None
 
 
 def _turn_number(value) -> int | None:
@@ -274,7 +284,7 @@ class StructuredMemory:
         settings = self._run.settings
         messages = self.request_messages(session, date, turns)
         base_tag = f"memo {self.variant} s{session:02d}"
-        ops, attempts, completion = None, 0, None
+        ops, attempts, completion, received = None, 0, None, None
         for attempt in range(1, JSON_ATTEMPTS + 1):
             attempts = attempt
             completion = self._client.complete(
@@ -285,8 +295,8 @@ class StructuredMemory:
                 max_tokens=MAX_TOKENS,
                 reasoning_effort=settings.reasoning_effort,
             )
-            ops = parse_ops(completion.content)
-            self._log({"session": session, "event": "json", "try": attempt, "ok": ops is not None})
+            ops, received = parse_ops(completion.content)
+            self._log({"session": session, "event": "json", "try": attempt, "ok": ops is not None, "format": received})
             if ops is not None:
                 break
 
@@ -307,7 +317,7 @@ class StructuredMemory:
         tokens, source = completion.answer_tokens
         snapshot = {
             "session": session, "date": date, "variant": self.variant, "next_id": store.next_id, "lines": store.lines,
-            "json_attempts": attempts, "json_failed": ops is None, "ops_total": len(results),
+            "json_attempts": attempts, "json_failed": ops is None, "json_format": received, "ops_total": len(results),
             "ops_applied": sum(r["applied"] for r in results), "ops_dropped": dropped,
             "tokens": tokens, "tokens_source": source,
         }

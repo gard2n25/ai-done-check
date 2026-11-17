@@ -220,6 +220,13 @@ def m_stats(run: Run) -> dict | None:
                 price_in, price_out = PRICES.get(record["request"]["model"], (0.0, 0.0))
                 memo_cost += (completion.prompt_tokens * price_in + completion.completion_tokens * price_out) / 1_000_000
                 memo_calls += 1
+    formats = {"object": 0, "array": 0}  # 받은 형식 (성공한 응답 기준, logs/<run>/m_ops.jsonl)
+    ops_log = run.logs_dir / "m_ops.jsonl"
+    if ops_log.exists():
+        for line in ops_log.read_text(encoding="utf-8").splitlines():
+            entry = json.loads(line)
+            if entry["event"] == "json" and entry["ok"]:
+                formats[entry.get("format") or "object"] += 1
     per_session = {}
     for session, snap in snaps.items():
         current = [l for l in snap["lines"] if l["status"] == "current"]
@@ -235,7 +242,7 @@ def m_stats(run: Run) -> dict | None:
         "evidence_drop_rate": evidence_dropped / total if total else None,
         "json_retries": sum(s["json_attempts"] - 1 for s in snaps.values()),
         "json_failed_sessions": [s for s, snap in snaps.items() if snap["json_failed"]],
-        "shrink_sessions": shrink, "memo_cost": memo_cost, "memo_calls": memo_calls,
+        "shrink_sessions": shrink, "memo_cost": memo_cost, "memo_calls": memo_calls, "json_formats": formats,
     }
 
 
@@ -250,6 +257,7 @@ def m_section(run: Run) -> str:
         ["근거 검사에서 버림", f"{stats['evidence_dropped']} ({pct(rate)})"],
         [f"규칙 4 위반으로 버림 ({stats['variant']}, jarvis_only)", stats["policy_dropped"]],
         ["JSON 형식 오류로 다시 요청한 수", stats["json_retries"]],
+        ["받은 형식 (객체 {\"ops\": [...]} / 배열 [...])", f"객체 {stats['json_formats']['object']} / 배열 {stats['json_formats']['array']}"],
         ["JSON 3번 실패로 작업이 없던 세션", ", ".join(f"세션 {s}" for s in stats["json_failed_sessions"]) or "없음"],
         ["줄 수(current+past)가 줄어든 세션 (H16)", ", ".join(f"세션 {s}" for s in stats["shrink_sessions"]) or "없음 (0번)"],
         ["메모 AI 비용", f"${stats['memo_cost']:.4f} (호출 {stats['memo_calls']}번)"],

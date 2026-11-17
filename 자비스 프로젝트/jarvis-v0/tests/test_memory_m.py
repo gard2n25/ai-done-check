@@ -298,6 +298,23 @@ class EndSession(Workspace):
         log = [json.loads(l) for l in (self.run_.logs_dir / "m_ops.jsonl").read_text(encoding="utf-8").splitlines()]
         self.assertEqual([e["ok"] for e in log if e["event"] == "json" and e["session"] == 2], [False, False, False])
 
+    def test_bare_array_is_accepted_and_format_logged(self):
+        """점검 실행 m1-r1-attempt0: 메모 AI가 {"ops": ...} 없이 배열만 냈다. 배열도 작업 목록으로 받고 형식을 남긴다."""
+        array = json.dumps([add("채식으로 먹고 있거든", turn=1, text="채식")], ensure_ascii=False)
+        sent = self.play(1, ["```json\n" + array + "\n```"])
+        self.assertEqual(len(sent), 1)
+        snap = self.snapshot(1)
+        self.assertEqual((snap["json_failed"], snap["json_format"], snap["ops_applied"]), (False, "array", 1))
+        self.play(2, ['{"ops": []}'])
+        self.assertEqual(self.snapshot(2)["json_format"], "object")
+        log = [json.loads(l) for l in (self.run_.logs_dir / "m_ops.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([e["format"] for e in log if e["event"] == "json"], ["array", "object"])
+        import report
+        self.assertEqual(report.m_stats(self.run_)["json_formats"], {"object": 1, "array": 1})
+        self.assertEqual(memory_m.parse_ops('[1, 2'), (None, None))
+        self.assertEqual(memory_m.parse_ops('{"ops": [{"op": "add"}]}')[1], "object")
+        self.assertEqual(memory_m.parse_ops('[]'), ([], "array"))
+
     def test_json_retry_then_success(self):
         sent = self.play(1, ["틀림", '{"ops": []}'])
         self.assertEqual(len(sent), 2)
