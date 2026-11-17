@@ -1,0 +1,372 @@
+{
+  "cp": 10,
+  "method": "A",
+  "answers": [
+    {
+      "id": "G3",
+      "answer": "스파/마사지 쿠폰",
+      "format_error": false
+    },
+    {
+      "id": "D8",
+      "answer": "정보 없음",
+      "format_error": false
+    },
+    {
+      "id": "H3",
+      "answer": "정보 없음",
+      "format_error": false
+    },
+    {
+      "id": "C10",
+      "answer": "일본",
+      "format_error": false
+    },
+    {
+      "id": "E8",
+      "answer": "대학원 준비",
+      "format_error": false
+    },
+    {
+      "id": "B4",
+      "answer": "불확실하지만 매운 두부 스테이크를 계획 중",
+      "format_error": false
+    },
+    {
+      "id": "G2",
+      "answer": "파프리카 가루와 라임즙",
+      "format_error": false
+    },
+    {
+      "id": "B6",
+      "answer": "클라이밍",
+      "format_error": false
+    },
+    {
+      "id": "F3",
+      "answer": "정보 없음",
+      "format_error": false
+    },
+    {
+      "id": "A5",
+      "answer": "없음",
+      "format_error": false
+    },
+    {
+      "id": "B7",
+      "answer": "문자",
+      "format_error": false
+    },
+    {
+      "id": "H1",
+      "answer": "노트북/태블릿, 충전기·보조배터리, 개인용 물병",
+      "format_error": false
+    },
+    {
+      "id": "G13",
+      "answer": "다크 초콜릿 30 g과 견과류 믹스 50 g",
+      "format_error": false
+    },
+    {
+      "id": "A4",
+      "answer": "두부",
+      "format_error": false
+    },
+    {
+      "id": "D2",
+      "answer": "12월 12일",
+      "format_error": false
+    },
+    {
+      "id": "G17",
+      "answer": "(해당 정보 없음)",
+      "format_error": false
+    },
+    {
+      "id": "E3",
+      "answer": "아니오",
+      "format_error": false
+    },
+    {
+      "id": "C7",
+      "answer": "(해당 정보 없음)",
+      "format_error": false
+    },
+    {
+      "id": "B8",
+      "answer": "짙은 초록(#2E8B57)",
+      "format_error": false
+    },
+    {
+      "id": "E2",
+      "answer": "Windows 노트북",
+      "format_error": false
+    },
+    {
+      "id": "B9",
+      "answer": "공포 영화",
+      "format_error": false
+    },
+    {
+      "id": "D5",
+      "answer": "청주 부모님 댁",
+      "format_error": false
+    },
+    {
+      "id": "G1",
+      "answer": "언급되지 않음",
+      "format_error": false
+    },
+    {
+      "id": "A3",
+      "answer": "언급되지 않음",
+      "format_error": false
+    },
+    {
+      "id": "G9",
+      "answer": "맞춤형 캘리그래피 포스터, 작은 예술품, 메모리 카드",
+      "format_error": false
+    },
+    {
+      "id": "F4",
+      "answer": "새로 나온 컵라면을 먹어봤는데 별로였다",
+      "format_error": false
+    },
+    {
+      "id": "G5",
+      "answer": "삼겹살을 먹을 계획이다",
+      "format_error": false
+    },
+    {
+      "id": "C4",
+      "answer": "하은이",
+      "format_error": false
+    },
+    {
+      "id": "F1",
+      "answer": "정보가 없습니다.",
+      "format_error": false
+    },
+    {
+      "id": "B3",
+      "answer": "정보가 없습니다.",
+      "format_error": false
+    },
+    {
+      "id": "B11",
+      "answer": "정보가 없습니다.",
+      "format_error": false
+    },
+    {
+      "id": "C9",
+      "answer": "재원이",
+      "format_error": false
+    },
+    {
+      "id": "G18",
+      "answer": "정보가 없습니다.",
+      "format_error": false
+    },
+    {
+      "id": "E4",
+      "answer": "오세린",
+      "format_error": false
+    },
+    {
+      "id": "G14",
+      "answer": "정보가 없습니다.",
+      "format_error": false
+    },
+    {
+      "id": "C6",
+      "answer": "수빈이",
+      "format_error": false
+    },
+    {
+      "id": "D7",
+      "answer": "1월 10일",
+      "format_error": false
+    },
+    {
+      "id": "C8",
+      "answer": "5월 2일",
+      "format_error": false
+    },
+    {
+      "id": "E1",
+      "answer": "부산 해운대",
+      "format_error": false
+    },
+    {
+      "id": "G10",
+      "answer": "기차",
+      "format_error": false
+    },
+    {
+      "id": "F2",
+      "answer": "없음",
+      "format_error": false
+    },
+    {
+      "id": "A6",
+      "answer": "3월 14일",
+      "format_error": false
+    },
+    {
+      "id": "G12",
+      "answer": "네",
+      "format_error": false
+    },
+    {
+      "id": "G4",
+      "answer": "언급되지 않음",
+      "format_error": false
+    },
+    {
+      "id": "D3",
+      "answer": "12월 20일",
+      "format_error": false
+    },
+    {
+      "id": "B10",
+      "answer": "산",
+      "format_error": false
+    },
+    {
+      "id": "E5",
+      "answer": "12월 11일 오후 3시",
+      "format_error": false
+    },
+    {
+      "id": "G7",
+      "answer": "잔액 요약, 이번 달 수입, 지출 입력 바로가기, 최근 거래 리스트",
+      "format_error": false
+    },
+    {
+      "id": "B1",
+      "answer": "없음",
+      "format_error": false
+    },
+    {
+      "id": "B12",
+      "answer": "오전",
+      "format_error": false
+    },
+    {
+      "id": "A1",
+      "answer": "원격 근무 회사 직원",
+      "format_error": false
+    },
+    {
+      "id": "D4",
+      "answer": "12월 18일",
+      "format_error": false
+    },
+    {
+      "id": "C2",
+      "answer": "알 수 없음",
+      "format_error": false
+    },
+    {
+      "id": "F6",
+      "answer": "0",
+      "format_error": false
+    },
+    {
+      "id": "G15",
+      "answer": "코스 지도(오프라인 저장), GPS 기반 거리·고도·소요시간 자동 기록, 피트니스 데이터 연동(심박수, 칼로리), 사진·노트 첨부, 친구와 공유·랭킹, 날씨·기온·바람 예보 연동, 경로별 난이도·추천 코스, 알림(휴식·수분), 오프라인 모드(지도 저장), QR코드 스캔(코스 공유)",
+      "format_error": false
+    },
+    {
+      "id": "E7",
+      "answer": "목요일",
+      "format_error": false
+    },
+    {
+      "id": "G11",
+      "answer": "해당 정보가 없습니다",
+      "format_error": false
+    },
+    {
+      "id": "F5",
+      "answer": "23개",
+      "format_error": false
+    },
+    {
+      "id": "C1",
+      "answer": "민지",
+      "format_error": false
+    },
+    {
+      "id": "B5",
+      "answer": "해당 정보가 없습니다",
+      "format_error": false
+    },
+    {
+      "id": "G6",
+      "answer": "다크 초콜릿 30 g과 견과류 믹스 50 g",
+      "format_error": false
+    },
+    {
+      "id": "H4",
+      "answer": "오륙산",
+      "format_error": false
+    },
+    {
+      "id": "D6",
+      "answer": "12월 27일",
+      "format_error": false
+    },
+    {
+      "id": "C5",
+      "answer": "꽃집",
+      "format_error": false
+    },
+    {
+      "id": "D1",
+      "answer": "12월 5일",
+      "format_error": false
+    },
+    {
+      "id": "A2",
+      "answer": "회사 이름은 언급되지 않았습니다",
+      "format_error": false
+    },
+    {
+      "id": "B2",
+      "answer": "즐겨 마시는 커피는 언급되지 않았습니다",
+      "format_error": false
+    },
+    {
+      "id": "G16",
+      "answer": "부조 색상은 부드러운 회색(#F5F5F5), 따뜻한 베이지(#D8BFD8), 깊은 청록(#006400), 은은한 노랑(#FFD700)으로 정했습니다",
+      "format_error": false
+    },
+    {
+      "id": "E6",
+      "answer": "사이드 프로젝트는 가계부 앱이었으나 등산 기록 앱으로 변경되었습니다",
+      "format_error": false
+    },
+    {
+      "id": "C3",
+      "answer": "가장 친한 친구의 이름은 언급되지 않았습니다",
+      "format_error": false
+    },
+    {
+      "id": "H2",
+      "answer": "퇴근 후 산책 코스는 언급되지 않았습니다",
+      "format_error": false
+    },
+    {
+      "id": "G8",
+      "answer": "편의점 컵라면은 별로였으며, 대신 농심 비빔면을 먹어볼 예정입니다",
+      "format_error": false
+    },
+    {
+      "id": "G19",
+      "answer": "송년회 게임은 단톡방에서 물어보지 않았습니다",
+      "format_error": false
+    }
+  ],
+  "batches_done": 8
+}

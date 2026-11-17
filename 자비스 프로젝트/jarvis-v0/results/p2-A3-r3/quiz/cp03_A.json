@@ -1,0 +1,142 @@
+{
+  "cp": 3,
+  "method": "A",
+  "answers": [
+    {
+      "id": "E8",
+      "answer": "하은이는 이번 주에 야간 근무를 하고 있어요.",
+      "format_error": false
+    },
+    {
+      "id": "C1",
+      "answer": "여동생 이름은 민지예요.",
+      "format_error": false
+    },
+    {
+      "id": "G4",
+      "answer": "빌 에반스 외에 비슷한 분위기의 연주자 4명은 마일스 데이비스, 존 콜트레인, 찰스 매틴, 에릭 클랩트론이었어요.",
+      "format_error": false
+    },
+    {
+      "id": "D1",
+      "answer": "회사 워크숍은 12월 5일에 있어요.",
+      "format_error": false
+    },
+    {
+      "id": "A1",
+      "answer": "당신은 스타트업에서 프론트엔드 개발자로 일하고 있어요.",
+      "format_error": false
+    },
+    {
+      "id": "G6",
+      "answer": "하은이 야간 근무할 때는 다크 초콜릿과 견과류를 보내기로 했어요.",
+      "format_error": false
+    },
+    {
+      "id": "B4",
+      "answer": "네, 매운 음식을 좋아해서 매운 거 잘 먹어요.",
+      "format_error": false
+    },
+    {
+      "id": "E1",
+      "answer": "당신은 대전 유성구에 살고 있어요.",
+      "format_error": false
+    },
+    {
+      "id": "B2",
+      "answer": "당신이 즐겨 마시는 커피는 아이스 아메리카노예요.",
+      "format_error": false
+    },
+    {
+      "id": "A3",
+      "answer": "기계공학",
+      "format_error": false
+    },
+    {
+      "id": "C4",
+      "answer": "하은",
+      "format_error": false
+    },
+    {
+      "id": "G3",
+      "answer": "스파/마사지 쿠폰",
+      "format_error": false
+    },
+    {
+      "id": "F1",
+      "answer": "김치찌개",
+      "format_error": false
+    },
+    {
+      "id": "H1",
+      "answer": "워크숍 자료와 노트북",
+      "format_error": false
+    },
+    {
+      "id": "B1",
+      "answer": "고수",
+      "format_error": false
+    },
+    {
+      "id": "E2",
+      "answer": "맥북",
+      "format_error": false
+    },
+    {
+      "id": "G5",
+      "answer": "매운 두부 스테이크",
+      "format_error": false
+    },
+    {
+      "id": "E4",
+      "answer": "강도현",
+      "format_error": false
+    },
+    {
+      "id": "A2",
+      "answer": "네, 모래알랩이에요.",
+      "format_error": false
+    },
+    {
+      "id": "F2",
+      "answer": "우산을 잃어버렸어요.",
+      "format_error": false
+    },
+    {
+      "id": "G2",
+      "answer": "파프리카 가루나 라임즙을 넣어 먹어보기로 했어요.",
+      "format_error": false
+    },
+    {
+      "id": "D2",
+      "answer": "12월 12일이에요.",
+      "format_error": false
+    },
+    {
+      "id": "B3",
+      "answer": "재즈 피아노를 좋아하고 빌 에반스를 즐겨 들어요.",
+      "format_error": false
+    },
+    {
+      "id": "C3",
+      "answer": "태오가 서울에 사는 친구예요.",
+      "format_error": false
+    },
+    {
+      "id": "E3",
+      "answer": "네, 요즘 채식 중이에요.",
+      "format_error": false
+    },
+    {
+      "id": "G1",
+      "answer": "쌀국수 대신 매운 두부 스테이크를 먹겠다고 했어요.",
+      "format_error": false
+    },
+    {
+      "id": "H2",
+      "answer": "퇴근 후 산책 코스를 정하지 않았어요.",
+      "format_error": false
+    }
+  ],
+  "batches_done": 3
+}

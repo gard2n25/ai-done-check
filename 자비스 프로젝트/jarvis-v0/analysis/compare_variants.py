@@ -112,6 +112,45 @@ def verdict(kind: str, higher_better, value, base, wobble) -> str:
     return " ✅" if gain >= needed - 1e-9 else ""
 
 
+def group_table(found: dict) -> list[str]:
+    """같은 방식을 3번 이상 돌린 경우 (설계 0+ v6 6-3절): 방식별 평균·최솟값·최댓값과 '3번 모두 A 평균보다 나음'.
+    그런 방식이 없으면 빈 목록 (1차 비교표는 그대로)."""
+    groups: dict[str, list[str]] = {}
+    for name, result in found.items():
+        groups.setdefault(result["variant"], []).append(name)
+    groups = {v: names for v, names in groups.items() if len(names) >= 3}
+    if "A" not in groups:
+        return []
+    others = [v for v in groups if v != "A"]
+    header = ["지표", f"A 평균 (최소~최대, {len(groups['A'])}번)",
+              *[c for v in others for c in (f"{v} 평균 (최소~최대, {len(groups[v])}번)", f"{v} 모두 나음")]]
+    rows = []
+    for key, label, kind, higher in METRICS:
+        def stats(variant):
+            values = [found[n]["values"].get(key) for n in groups[variant]]
+            return None if None in values else (mean(values), min(values), max(values), values)
+        base = stats("A")
+        cells = [label]
+        for variant in ["A", *others]:
+            s = stats(variant)
+            cells.append("—" if s is None else f"{fmt(kind, s[0])} ({fmt(kind, s[1])}~{fmt(kind, s[2])})")
+            if variant == "A":
+                continue
+            if higher is None or s is None or base is None:
+                cells.append("")
+            else:
+                better = [(v > base[0]) if higher else (v < base[0]) for v in s[3]]
+                cells.append("✅ 모두" if all(better) else ("❌ 모두 못함" if not any(better) else f"섞임 {sum(better)}/{len(better)}"))
+        rows.append(cells)
+    return ["", "## 방식별 3번 요약 (설계 0+ v6 6-3절)", "",
+            "- 실행: " + "; ".join(f"{v} = {', '.join(names)}" for v, names in groups.items()),
+            "- 비교 기준은 A 실행들의 평균. '모두 나음'은 그 방식의 실행이 하나도 빠짐없이 A 평균보다 나을 때 (같으면 나음 아님)",
+            "- 좋고 나쁨을 정하지 않는 지표(모름 비율, 메모 토큰, 붕괴 지표)는 판정을 비운다",
+            "- 최종 판정은 사람 검증 후 라벨로 한다 (6-3절). 통계 검정은 하지 않는다", "",
+            "| " + " | ".join(header) + " |", "|" + "---|" * len(header),
+            *["| " + " | ".join(r) + " |" for r in rows]]
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="0+단계 실행 비교표")
@@ -136,7 +175,8 @@ def main() -> int:
     for key, label, kind, higher in METRICS:
         a_values = [found[n]["values"].get(key) for n in baseline]
         base = mean(a_values)
-        wobble = abs(a_values[0] - a_values[1]) if len(a_values) == 2 and None not in a_values else None
+        # 흔들림 = A 실행들의 최댓값 − 최솟값 (A가 2번이면 |A 1회 − A 2회|와 같다)
+        wobble = max(a_values) - min(a_values) if len(a_values) >= 2 and None not in a_values else None
         cells = []
         for name, result in found.items():
             value = result["values"].get(key)
@@ -148,6 +188,7 @@ def main() -> int:
              "생성: `python analysis/compare_variants.py` · API 호출 없음", "",
              f"- 비교 기준: memo_variant가 A인 실행 {len(baseline)}개의 평균 ({', '.join(baseline) or '없음'})",
              "- ✅ = 1차 '효과 있어 보임' (점수 지표: A 평균보다 흔들림 + 10%p 이상 나음, 메모 추적: 5개 이상 나음)",
+             *(["- 흔들림 = A 실행들의 최댓값 − 최솟값"] if len(baseline) > 2 else []),
              "- 모름 비율과 메모 토큰은 좋고 나쁨을 정하지 않는 참고 지표다",
              "- 라벨: " + ", ".join(f"{n} {'사람 검증 반영' if r['reviewed'] else 'LLM 1차'}" for n, r in found.items()),
              "- ③ 비율은 memo_s10_sources4_labels.json 판정이 있는 실행만 나온다",
@@ -157,6 +198,7 @@ def main() -> int:
              *([f"- 아직 결과가 없는 실행: {', '.join(missing)}"] if missing else []), "",
              "| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
     lines += ["| " + " | ".join(map(str, row)) + " |" for row in body]
+    lines += group_table(found)
     args.out.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(f"저장: {args.out} (실행 {len(found)}개{', 없음 ' + str(len(missing)) + '개' if missing else ''})")
     return 0

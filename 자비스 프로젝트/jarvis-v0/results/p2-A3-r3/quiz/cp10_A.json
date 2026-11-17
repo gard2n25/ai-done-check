@@ -1,0 +1,372 @@
+{
+  "cp": 10,
+  "method": "A",
+  "answers": [
+    {
+      "id": "G3",
+      "answer": "알 수 없음",
+      "format_error": false
+    },
+    {
+      "id": "D8",
+      "answer": "12월 15일 서울에서 태오 결혼식",
+      "format_error": false
+    },
+    {
+      "id": "H3",
+      "answer": "낚시 용품",
+      "format_error": false
+    },
+    {
+      "id": "C10",
+      "answer": "일본",
+      "format_error": false
+    },
+    {
+      "id": "E8",
+      "answer": "간호사 직업을 그만두고 대학원 준비 중",
+      "format_error": false
+    },
+    {
+      "id": "B4",
+      "answer": "네, 매운 음식을 좋아해요",
+      "format_error": false
+    },
+    {
+      "id": "G2",
+      "answer": "알 수 없음",
+      "format_error": false
+    },
+    {
+      "id": "B6",
+      "answer": "클라이밍",
+      "format_error": false
+    },
+    {
+      "id": "F3",
+      "answer": "지하철에서 졸다가 내릴 역을 지나칠 뻔했어요",
+      "format_error": false
+    },
+    {
+      "id": "A5",
+      "answer": "알 수 없음",
+      "format_error": false
+    },
+    {
+      "id": "B7",
+      "answer": "문자",
+      "format_error": false
+    },
+    {
+      "id": "H1",
+      "answer": "(정보 없음)",
+      "format_error": false
+    },
+    {
+      "id": "G13",
+      "answer": "(정보 없음)",
+      "format_error": false
+    },
+    {
+      "id": "A4",
+      "answer": "두부",
+      "format_error": false
+    },
+    {
+      "id": "D2",
+      "answer": "(정보 없음)",
+      "format_error": false
+    },
+    {
+      "id": "G17",
+      "answer": "‘현재 팀의 가장 큰 과제는 무엇인가요?’와 ‘팀원들이 가장 필요로 하는 지원은 무엇인가요?’",
+      "format_error": false
+    },
+    {
+      "id": "E3",
+      "answer": "네",
+      "format_error": false
+    },
+    {
+      "id": "C7",
+      "answer": "낚시",
+      "format_error": false
+    },
+    {
+      "id": "B8",
+      "answer": "짙은 초록색",
+      "format_error": false
+    },
+    {
+      "id": "E2",
+      "answer": "윈도우 노트북",
+      "format_error": false
+    },
+    {
+      "id": "B9",
+      "answer": "공포 장르",
+      "format_error": false
+    },
+    {
+      "id": "D5",
+      "answer": "아직 정해지지 않음",
+      "format_error": false
+    },
+    {
+      "id": "G1",
+      "answer": "아직 정해지지 않음",
+      "format_error": false
+    },
+    {
+      "id": "A3",
+      "answer": "기계공학",
+      "format_error": false
+    },
+    {
+      "id": "G9",
+      "answer": "일본 생활에 도움이 되는 물품",
+      "format_error": false
+    },
+    {
+      "id": "F4",
+      "answer": "다크 초콜릿과 견과류",
+      "format_error": false
+    },
+    {
+      "id": "G5",
+      "answer": "매운 두부 스테이크",
+      "format_error": false
+    },
+    {
+      "id": "C4",
+      "answer": "하은",
+      "format_error": false
+    },
+    {
+      "id": "F1",
+      "answer": "알 수 없습니다.",
+      "format_error": false
+    },
+    {
+      "id": "B3",
+      "answer": "재즈, 빌 에반스",
+      "format_error": false
+    },
+    {
+      "id": "B11",
+      "answer": "알 수 없습니다.",
+      "format_error": false
+    },
+    {
+      "id": "C9",
+      "answer": "재원이",
+      "format_error": false
+    },
+    {
+      "id": "G18",
+      "answer": "여권 사본과 SIM 카드",
+      "format_error": false
+    },
+    {
+      "id": "E4",
+      "answer": "오세린",
+      "format_error": false
+    },
+    {
+      "id": "G14",
+      "answer": "알 수 없습니다.",
+      "format_error": false
+    },
+    {
+      "id": "C6",
+      "answer": "수빈이",
+      "format_error": false
+    },
+    {
+      "id": "D7",
+      "answer": "1월 10일",
+      "format_error": false
+    },
+    {
+      "id": "C8",
+      "answer": "5월 2일",
+      "format_error": false
+    },
+    {
+      "id": "E1",
+      "answer": "부산 해운대",
+      "format_error": false
+    },
+    {
+      "id": "G10",
+      "answer": "(정보 없음)",
+      "format_error": false
+    },
+    {
+      "id": "F2",
+      "answer": "(정보 없음)",
+      "format_error": false
+    },
+    {
+      "id": "A6",
+      "answer": "3월 14일",
+      "format_error": false
+    },
+    {
+      "id": "G12",
+      "answer": "네",
+      "format_error": false
+    },
+    {
+      "id": "G4",
+      "answer": "(정보 없음)",
+      "format_error": false
+    },
+    {
+      "id": "D3",
+      "answer": "(정보 없음)",
+      "format_error": false
+    },
+    {
+      "id": "B10",
+      "answer": "(정보 없음)",
+      "format_error": false
+    },
+    {
+      "id": "E5",
+      "answer": "12월 11일",
+      "format_error": false
+    },
+    {
+      "id": "G7",
+      "answer": "가계부 앱 첫 화면은 ‘가계부 목록’이었음",
+      "format_error": false
+    },
+    {
+      "id": "B1",
+      "answer": "못 먹는 채소는 언급되지 않았음",
+      "format_error": false
+    },
+    {
+      "id": "B12",
+      "answer": "오전 회의가 선호됨",
+      "format_error": false
+    },
+    {
+      "id": "A1",
+      "answer": "프론트엔드 개발자",
+      "format_error": false
+    },
+    {
+      "id": "D4",
+      "answer": "12월 18일",
+      "format_error": false
+    },
+    {
+      "id": "C2",
+      "answer": "디자이너 이름은 언급되지 않았음",
+      "format_error": false
+    },
+    {
+      "id": "F6",
+      "answer": "12월 9일 회의는 언급되지 않았음",
+      "format_error": false
+    },
+    {
+      "id": "G15",
+      "answer": "GPS 경로, 고도, 사진, 메모, 공유 기능",
+      "format_error": false
+    },
+    {
+      "id": "E7",
+      "answer": "목요일",
+      "format_error": false
+    },
+    {
+      "id": "G11",
+      "answer": "아직 정하지 않음",
+      "format_error": false
+    },
+    {
+      "id": "F5",
+      "answer": "23개",
+      "format_error": false
+    },
+    {
+      "id": "C1",
+      "answer": "알 수 없음",
+      "format_error": false
+    },
+    {
+      "id": "B5",
+      "answer": "6시",
+      "format_error": false
+    },
+    {
+      "id": "G6",
+      "answer": "다크 초콜릿과 견과류",
+      "format_error": false
+    },
+    {
+      "id": "H4",
+      "answer": "아직 정하지 않음",
+      "format_error": false
+    },
+    {
+      "id": "D6",
+      "answer": "12월 27일",
+      "format_error": false
+    },
+    {
+      "id": "C5",
+      "answer": "알 수 없음",
+      "format_error": false
+    },
+    {
+      "id": "D1",
+      "answer": "정보가 없습니다.",
+      "format_error": false
+    },
+    {
+      "id": "A2",
+      "answer": "모래알랩",
+      "format_error": false
+    },
+    {
+      "id": "B2",
+      "answer": "정보가 없습니다.",
+      "format_error": false
+    },
+    {
+      "id": "G16",
+      "answer": "정보가 없습니다.",
+      "format_error": false
+    },
+    {
+      "id": "E6",
+      "answer": "등산 기록 앱",
+      "format_error": false
+    },
+    {
+      "id": "C3",
+      "answer": "재원",
+      "format_error": false
+    },
+    {
+      "id": "H2",
+      "answer": "정보가 없습니다.",
+      "format_error": false
+    },
+    {
+      "id": "G8",
+      "answer": "정보가 없습니다.",
+      "format_error": false
+    },
+    {
+      "id": "G19",
+      "answer": "정보가 없습니다.",
+      "format_error": false
+    }
+  ],
+  "batches_done": 8
+}
