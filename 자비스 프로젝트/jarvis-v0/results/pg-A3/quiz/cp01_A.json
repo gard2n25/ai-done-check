@@ -1,0 +1,57 @@
+{
+  "cp": 1,
+  "method": "A",
+  "answers": [
+    {
+      "id": "C1",
+      "answer": "민지",
+      "format_error": false
+    },
+    {
+      "id": "G1",
+      "answer": "쌀국수",
+      "format_error": false
+    },
+    {
+      "id": "A1",
+      "answer": "프론트엔드 개발자",
+      "format_error": false
+    },
+    {
+      "id": "H1",
+      "answer": "워크숍 준비물",
+      "format_error": false
+    },
+    {
+      "id": "B1",
+      "answer": "고수",
+      "format_error": false
+    },
+    {
+      "id": "D1",
+      "answer": "12월 5일",
+      "format_error": false
+    },
+    {
+      "id": "G2",
+      "answer": "파프리카 가루나 라임즙",
+      "format_error": false
+    },
+    {
+      "id": "H2",
+      "answer": "대전 유성구 산책로",
+      "format_error": false
+    },
+    {
+      "id": "E1",
+      "answer": "대전 유성구",
+      "format_error": false
+    },
+    {
+      "id": "F1",
+      "answer": "김치찌개",
+      "format_error": false
+    }
+  ],
+  "batches_done": 2
+}

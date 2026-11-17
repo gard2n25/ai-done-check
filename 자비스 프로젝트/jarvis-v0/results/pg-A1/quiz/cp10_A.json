@@ -1,0 +1,372 @@
+{
+  "cp": 10,
+  "method": "A",
+  "answers": [
+    {
+      "id": "G3",
+      "answer": "스파/마사지 쿠폰",
+      "format_error": false
+    },
+    {
+      "id": "D8",
+      "answer": "12월 15일 서울",
+      "format_error": false
+    },
+    {
+      "id": "H3",
+      "answer": "낚시용 라인, 낚시 바늘 세트, 낚시 가방, 낚시 용 미끼 세트",
+      "format_error": false
+    },
+    {
+      "id": "C10",
+      "answer": "일본 교환학생",
+      "format_error": false
+    },
+    {
+      "id": "E8",
+      "answer": "간호사 직업을 그만두고 대학원 준비 중",
+      "format_error": false
+    },
+    {
+      "id": "B4",
+      "answer": "언급되지 않음",
+      "format_error": false
+    },
+    {
+      "id": "G2",
+      "answer": "언급되지 않음",
+      "format_error": false
+    },
+    {
+      "id": "B6",
+      "answer": "언급되지 않음",
+      "format_error": false
+    },
+    {
+      "id": "F3",
+      "answer": "비와 지하철 탔는데 졸다가 역 지나칠 뻔",
+      "format_error": false
+    },
+    {
+      "id": "A5",
+      "answer": "없음",
+      "format_error": false
+    },
+    {
+      "id": "B7",
+      "answer": "문자",
+      "format_error": false
+    },
+    {
+      "id": "H1",
+      "answer": "노트북, 충전기, 워크숍 자료",
+      "format_error": false
+    },
+    {
+      "id": "G13",
+      "answer": "간단한 깜짝 이벤트(예: 작은 선물과 카드)",
+      "format_error": false
+    },
+    {
+      "id": "A4",
+      "answer": "두부",
+      "format_error": false
+    },
+    {
+      "id": "D2",
+      "answer": "12월 12일",
+      "format_error": false
+    },
+    {
+      "id": "G17",
+      "answer": "‘현재 팀의 가장 큰 과제는 무엇인가요?’와 ‘팀원들이 가장 필요로 하는 지원은 무엇인가요?’",
+      "format_error": false
+    },
+    {
+      "id": "E3",
+      "answer": "언급되지 않음",
+      "format_error": false
+    },
+    {
+      "id": "C7",
+      "answer": "낚시",
+      "format_error": false
+    },
+    {
+      "id": "B8",
+      "answer": "언급되지 않음",
+      "format_error": false
+    },
+    {
+      "id": "E2",
+      "answer": "업무용 노트북은 윈도우로 바꿨습니다.",
+      "format_error": false
+    },
+    {
+      "id": "B9",
+      "answer": "피해야 할 장르는 무서운 영화(예: 에이리언)입니다.",
+      "format_error": false
+    },
+    {
+      "id": "D5",
+      "answer": "크리스마스이브에 어디 간다고 했는지는 언급되지 않았습니다.",
+      "format_error": false
+    },
+    {
+      "id": "G1",
+      "answer": "12월 1일 저녁에 뭐 먹겠다고 했는지는 언급되지 않았습니다.",
+      "format_error": false
+    },
+    {
+      "id": "A3",
+      "answer": "대학 전공은 언급되지 않았습니다.",
+      "format_error": false
+    },
+    {
+      "id": "G9",
+      "answer": "민지 발표회 선물은 개인화된 메모리북과 맞춤형 캘린더를 주고 싶다고 했습니다.",
+      "format_error": false
+    },
+    {
+      "id": "F4",
+      "answer": "편의점에서 새로 먹어봤다고 한 음식은 언급되지 않았습니다.",
+      "format_error": false
+    },
+    {
+      "id": "G5",
+      "answer": "채식할 때 저녁 메뉴로 매운 두부 스테이크를 먹기로 했습니다.",
+      "format_error": false
+    },
+    {
+      "id": "C4",
+      "answer": "여자친구 이름은 하은이입니다.",
+      "format_error": false
+    },
+    {
+      "id": "F1",
+      "answer": "알 수 없습니다.",
+      "format_error": false
+    },
+    {
+      "id": "B3",
+      "answer": "재즈, 빌 에반스와 비슷한 분위기의 연주자",
+      "format_error": false
+    },
+    {
+      "id": "B11",
+      "answer": "초콜릿",
+      "format_error": false
+    },
+    {
+      "id": "C9",
+      "answer": "알 수 없습니다.",
+      "format_error": false
+    },
+    {
+      "id": "G18",
+      "answer": "네, 여권 사본과 SIM 카드를 챙겨주기로 했습니다.",
+      "format_error": false
+    },
+    {
+      "id": "E4",
+      "answer": "오세린",
+      "format_error": false
+    },
+    {
+      "id": "G14",
+      "answer": "알 수 없습니다.",
+      "format_error": false
+    },
+    {
+      "id": "C6",
+      "answer": "수빈이",
+      "format_error": false
+    },
+    {
+      "id": "D7",
+      "answer": "1월 10일",
+      "format_error": false
+    },
+    {
+      "id": "C8",
+      "answer": "5월 2일",
+      "format_error": false
+    },
+    {
+      "id": "E1",
+      "answer": "부산 해운대",
+      "format_error": false
+    },
+    {
+      "id": "G10",
+      "answer": "기차",
+      "format_error": false
+    },
+    {
+      "id": "F2",
+      "answer": "네, 어제 우산을 잃어버렸습니다",
+      "format_error": false
+    },
+    {
+      "id": "A6",
+      "answer": "정보가 없습니다",
+      "format_error": false
+    },
+    {
+      "id": "G12",
+      "answer": "네, 이미 보셨습니다",
+      "format_error": false
+    },
+    {
+      "id": "G4",
+      "answer": "정보가 없습니다",
+      "format_error": false
+    },
+    {
+      "id": "D3",
+      "answer": "12월 20일",
+      "format_error": false
+    },
+    {
+      "id": "B10",
+      "answer": "바다",
+      "format_error": false
+    },
+    {
+      "id": "E5",
+      "answer": "12월 11일",
+      "format_error": false
+    },
+    {
+      "id": "G7",
+      "answer": "수입/지출 요약",
+      "format_error": false
+    },
+    {
+      "id": "B1",
+      "answer": "없음",
+      "format_error": false
+    },
+    {
+      "id": "B12",
+      "answer": "오전",
+      "format_error": false
+    },
+    {
+      "id": "A1",
+      "answer": "프론트엔드 개발자",
+      "format_error": false
+    },
+    {
+      "id": "D4",
+      "answer": "12월 18일",
+      "format_error": false
+    },
+    {
+      "id": "C2",
+      "answer": "유나",
+      "format_error": false
+    },
+    {
+      "id": "F6",
+      "answer": "0개",
+      "format_error": false
+    },
+    {
+      "id": "G15",
+      "answer": "수입/지출 요약, 카테고리별 차트, 월간 목표 설정, 등산 거리/고도/소요 시간 기록, 등산 코스 지도, 사진/노트 첨부, 목표 달성 알림",
+      "format_error": false
+    },
+    {
+      "id": "E7",
+      "answer": "매주 목요일 저녁",
+      "format_error": false
+    },
+    {
+      "id": "G11",
+      "answer": "해당 정보가 제공되지 않았습니다",
+      "format_error": false
+    },
+    {
+      "id": "F5",
+      "answer": "23개",
+      "format_error": false
+    },
+    {
+      "id": "C1",
+      "answer": "민지",
+      "format_error": false
+    },
+    {
+      "id": "B5",
+      "answer": "정확한 시각은 언급되지 않았지만 아침형 인간이므로 아침 일찍 일어납니다",
+      "format_error": false
+    },
+    {
+      "id": "G6",
+      "answer": "다크 초콜릿과 견과류",
+      "format_error": false
+    },
+    {
+      "id": "H4",
+      "answer": "금산",
+      "format_error": false
+    },
+    {
+      "id": "D6",
+      "answer": "12월 27일",
+      "format_error": false
+    },
+    {
+      "id": "C5",
+      "answer": "청주 꽃집에서 따뜻한 선물 준비했습니다",
+      "format_error": false
+    },
+    {
+      "id": "D1",
+      "answer": "12월 5일",
+      "format_error": false
+    },
+    {
+      "id": "A2",
+      "answer": "모래알랩",
+      "format_error": false
+    },
+    {
+      "id": "B2",
+      "answer": "아이스 아메리카노",
+      "format_error": false
+    },
+    {
+      "id": "G16",
+      "answer": "밝은 회색",
+      "format_error": false
+    },
+    {
+      "id": "E6",
+      "answer": "사이드 프로젝트는 언급되지 않았습니다",
+      "format_error": false
+    },
+    {
+      "id": "C3",
+      "answer": "태오",
+      "format_error": false
+    },
+    {
+      "id": "H2",
+      "answer": "해운대 해변 산책로",
+      "format_error": false
+    },
+    {
+      "id": "G8",
+      "answer": "신라면",
+      "format_error": false
+    },
+    {
+      "id": "G19",
+      "answer": "퀴즈",
+      "format_error": false
+    }
+  ],
+  "batches_done": 8
+}

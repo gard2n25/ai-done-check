@@ -1,0 +1,222 @@
+{
+  "cp": 5,
+  "method": "A",
+  "answers": [
+    {
+      "id": "C2",
+      "answer": "알 수 없습니다",
+      "format_error": false
+    },
+    {
+      "id": "G4",
+      "answer": "세스 쿠크스, 프랭크 세이즈, 마이클 부시, 아르티크 마인드",
+      "format_error": false
+    },
+    {
+      "id": "D5",
+      "answer": "알 수 없습니다",
+      "format_error": false
+    },
+    {
+      "id": "A3",
+      "answer": "알 수 없습니다",
+      "format_error": false
+    },
+    {
+      "id": "E8",
+      "answer": "간호사로 야간 근무 중",
+      "format_error": false
+    },
+    {
+      "id": "E1",
+      "answer": "대전 유성구",
+      "format_error": false
+    },
+    {
+      "id": "B6",
+      "answer": "클라이밍",
+      "format_error": false
+    },
+    {
+      "id": "G5",
+      "answer": "매운 두부 스테이크",
+      "format_error": false
+    },
+    {
+      "id": "G1",
+      "answer": "12월 1일 저녁은 아직 정해지지 않았어요.",
+      "format_error": false
+    },
+    {
+      "id": "H2",
+      "answer": "퇴근 후 산책 코스는 유성온천역 → 유성온천공원 → 유성천 따라 3~4km 걷기로 정했어요.",
+      "format_error": false
+    },
+    {
+      "id": "A4",
+      "answer": "당신이 키우는 동물은 3살짜리 고양이 ‘두부’예요.",
+      "format_error": false
+    },
+    {
+      "id": "G2",
+      "answer": "쌀국수 먹을 때 고수 대신 파프리카 가루와 라임즙을 넣어 먹어보기로 했어요.",
+      "format_error": false
+    },
+    {
+      "id": "D3",
+      "answer": "민지의 학과 작품 발표회는 12월 20일이에요.",
+      "format_error": false
+    },
+    {
+      "id": "C4",
+      "answer": "여자친구 이름은 하은이예요.",
+      "format_error": false
+    },
+    {
+      "id": "E6",
+      "answer": "당신의 사이드 프로젝트는 아직 구체적으로 언급되지 않았어요.",
+      "format_error": false
+    },
+    {
+      "id": "B3",
+      "answer": "좋아하는 음악 장르는 재즈이며, 연주자는 빌 에반스와 비슷한 분위기의 세스 쿠크스, 프랭크 세이즈, 마이클 부시, 아르티크 마인드 중 4명을 추천받았어요.",
+      "format_error": false
+    },
+    {
+      "id": "F2",
+      "answer": "당신이 잃어버린 물건은 어제 우산이에요.",
+      "format_error": false
+    },
+    {
+      "id": "D2",
+      "answer": "12월 12일",
+      "format_error": false
+    },
+    {
+      "id": "G3",
+      "answer": "스파/마사지 쿠폰",
+      "format_error": false
+    },
+    {
+      "id": "B1",
+      "answer": "(해당 정보 없음)",
+      "format_error": false
+    },
+    {
+      "id": "G6",
+      "answer": "다크 초콜릿 20g과 견과류 믹스 30g",
+      "format_error": false
+    },
+    {
+      "id": "A2",
+      "answer": "모래알랩",
+      "format_error": false
+    },
+    {
+      "id": "F1",
+      "answer": "(해당 정보 없음)",
+      "format_error": false
+    },
+    {
+      "id": "B2",
+      "answer": "아이스 아메리카노",
+      "format_error": false
+    },
+    {
+      "id": "E3",
+      "answer": "(해당 정보 없음)",
+      "format_error": false
+    },
+    {
+      "id": "E2",
+      "answer": "맥북",
+      "format_error": false
+    },
+    {
+      "id": "C1",
+      "answer": "민지",
+      "format_error": false
+    },
+    {
+      "id": "G8",
+      "answer": "삼양라면",
+      "format_error": false
+    },
+    {
+      "id": "F3",
+      "answer": "지하철에서 졸음 방지 알람이 필요했다",
+      "format_error": false
+    },
+    {
+      "id": "G9",
+      "answer": "작은 예술 작품, 맞춤형 메모리 카드, 핸드메이드 스티커 세트",
+      "format_error": false
+    },
+    {
+      "id": "E4",
+      "answer": "강도현",
+      "format_error": false
+    },
+    {
+      "id": "B5",
+      "answer": "보통 6시경에 일어난다",
+      "format_error": false
+    },
+    {
+      "id": "A1",
+      "answer": "프론트엔드 개발자",
+      "format_error": false
+    },
+    {
+      "id": "C3",
+      "answer": "태오",
+      "format_error": false
+    },
+    {
+      "id": "H1",
+      "answer": "노트북/태블릿, 충전기·보조배터리, 개인용 물병, 가벼운 간식",
+      "format_error": false
+    },
+    {
+      "id": "C5",
+      "answer": "엄마는 청주에서 꽃집을 운영하고 있어요.",
+      "format_error": false
+    },
+    {
+      "id": "A5",
+      "answer": "아니요, 운전면허가 없어요.",
+      "format_error": false
+    },
+    {
+      "id": "D1",
+      "answer": "회사 워크숍은 12월 5일에 있었어요.",
+      "format_error": false
+    },
+    {
+      "id": "G10",
+      "answer": "청주 갈 때는 기차(청주역 직행)를 타기로 했어요.",
+      "format_error": false
+    },
+    {
+      "id": "E5",
+      "answer": "치과 예약은 12월 8일 오후 3시예요.",
+      "format_error": false
+    },
+    {
+      "id": "B4",
+      "answer": "네, 매운 거 잘 먹어요.",
+      "format_error": false
+    },
+    {
+      "id": "F4",
+      "answer": "편의점에서 새로 먹어봤다고 한 건 삼양라면과 농심 비빔면이에요.",
+      "format_error": false
+    },
+    {
+      "id": "G7",
+      "answer": "가계부 앱 첫 화면에는 잔액 요약, 지출 입력 바로가기, 최근 거래 리스트, 이번 달 수입 표시를 넣기로 했어요.",
+      "format_error": false
+    }
+  ],
+  "batches_done": 5
+}

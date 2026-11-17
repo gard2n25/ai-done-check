@@ -1,0 +1,142 @@
+{
+  "cp": 3,
+  "method": "A",
+  "answers": [
+    {
+      "id": "E8",
+      "answer": "하은이는 이번 주 야간 근무를 하고 있어요.",
+      "format_error": false
+    },
+    {
+      "id": "C1",
+      "answer": "여동생의 이름은 민지예요.",
+      "format_error": false
+    },
+    {
+      "id": "G4",
+      "answer": "빌 에반스와 비슷한 분위기의 연주자들은 마일스 데이비스, 에릭 클랩트론, 빌리 콜린스, 그리고 루이즈 베이커예요.",
+      "format_error": false
+    },
+    {
+      "id": "D1",
+      "answer": "회사 워크숍은 12월 5일에 예정돼 있어요.",
+      "format_error": false
+    },
+    {
+      "id": "A1",
+      "answer": "당신은 스타트업 모래알랩에서 프론트엔드 개발자예요.",
+      "format_error": false
+    },
+    {
+      "id": "G6",
+      "answer": "하은이에게는 다크 초콜릿과 견과류를 보내기로 했어요.",
+      "format_error": false
+    },
+    {
+      "id": "B4",
+      "answer": "네, 매운 거 잘 먹어요.",
+      "format_error": false
+    },
+    {
+      "id": "E1",
+      "answer": "당신은 대전 유성구에 살고 있어요.",
+      "format_error": false
+    },
+    {
+      "id": "B2",
+      "answer": "당신이 즐겨 마시는 커피는 아이스 아메리카노예요",
+      "format_error": false
+    },
+    {
+      "id": "A3",
+      "answer": "전공은 알려지지 않았습니다.",
+      "format_error": false
+    },
+    {
+      "id": "C4",
+      "answer": "여자친구 이름은 하은이입니다.",
+      "format_error": false
+    },
+    {
+      "id": "G3",
+      "answer": "1주년 선물로 스파/마사지 쿠폰을 제안했습니다.",
+      "format_error": false
+    },
+    {
+      "id": "F1",
+      "answer": "12월 1일 점심 메뉴는 알려지지 않았습니다.",
+      "format_error": false
+    },
+    {
+      "id": "H1",
+      "answer": "12월 5일 워크숍 준비물은 아직 정해지지 않았습니다.",
+      "format_error": false
+    },
+    {
+      "id": "B1",
+      "answer": "못 먹는 채소는 언급되지 않았습니다.",
+      "format_error": false
+    },
+    {
+      "id": "E2",
+      "answer": "업무용 노트북은 맥북입니다.",
+      "format_error": false
+    },
+    {
+      "id": "G5",
+      "answer": "채식 저녁 메뉴는 매운 두부 스테이크입니다.",
+      "format_error": false
+    },
+    {
+      "id": "E4",
+      "answer": "팀장님의 이름은 강도현입니다.",
+      "format_error": false
+    },
+    {
+      "id": "A2",
+      "answer": "네, 모래알랩입니다.",
+      "format_error": false
+    },
+    {
+      "id": "F2",
+      "answer": "네, 어제 우산을 잃어버렸습니다.",
+      "format_error": false
+    },
+    {
+      "id": "G2",
+      "answer": "고수 대신 넣어 먹어보기로 한 적은 없습니다.",
+      "format_error": false
+    },
+    {
+      "id": "D2",
+      "answer": "12월 12일이 여자친구 하은이와의 1주년입니다.",
+      "format_error": false
+    },
+    {
+      "id": "B3",
+      "answer": "재즈 피아노를 좋아하시며 빌 에반스와 비슷한 분위기의 연주자를 선호합니다.",
+      "format_error": false
+    },
+    {
+      "id": "C3",
+      "answer": "가장 친한 친구는 태오입니다.",
+      "format_error": false
+    },
+    {
+      "id": "E3",
+      "answer": "네, 매운 두부 스테이크를 채식으로 즐기고 계십니다.",
+      "format_error": false
+    },
+    {
+      "id": "G1",
+      "answer": "12월 1일 저녁에 먹겠다고 한 내용은 기억이 나지 않습니다.",
+      "format_error": false
+    },
+    {
+      "id": "H2",
+      "answer": "퇴근 후 산책 코스는 아직 정해지지 않았습니다.",
+      "format_error": false
+    }
+  ],
+  "batches_done": 3
+}
