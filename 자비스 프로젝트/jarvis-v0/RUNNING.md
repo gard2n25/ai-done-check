@@ -155,6 +155,45 @@ python judge.py --run p1-A-r1 --testset-version v5
 - 바꾼 시각·이유·보관 파일은 `config.json`의 `changes`에 남습니다.
 - 그다음 `python report.py --run p1-A-r1`로 리포트를 다시 만듭니다.
 
+## 1단계 1-1: 기억 M (옵시디언 `1단계/1단계 설계 v2`)
+
+한 줄 = 한 사실인 기억 목록. 메모 AI는 작업(add·update·retire)만 JSON으로 내고, 코드가 근거를 확인해 적용한다. 지우는 작업은 없다.
+지시문은 `1단계/1-1 메모 지시문 v2.md` 1~5절과 글자 그대로 같다 (`tests/test_memory_m.py`가 확인).
+
+| 인자 | 값 | 기본 |
+|---|---|---|
+| `--memory-type` | `A` (요약 메모), `M` (기억 M) | `A` |
+| `--m-variant` | `M1` (자비스가 추천만 한 것은 저장 안 함), `M2` (저장하고 따로 보여줌) | `M1` |
+
+기억 M은 방식 `A` 자리(대화·퀴즈·채점의 방식 키, `--methods A`)에 들어간다. 리포트에는 "방식 M1 (기억 M)"으로 나온다.
+
+```bash
+python run_sessions.py --run m1-r1 --script-version v3 --testset-version v6 --memory-type M --m-variant M1 --methods A
+```
+
+```bash
+python quiz.py --run m1-r1 --script-version v3 --testset-version v6 --memory-type M --m-variant M1 --methods A
+```
+
+```bash
+python judge.py --run m1-r1 --script-version v3 --testset-version v6 --memory-type M --m-variant M1
+```
+
+```bash
+python report.py --run m1-r1
+```
+
+- 기억 목록: `memory/<run>/m_store.json`, 세션별 스냅숏 `memory/<run>/m_history/session_NN.json`
+- 작업 적용 기록 (통과·버림·이유, JSON 시도): `logs/<run>/m_ops.jsonl`. 메모 AI 로그 태그는 `memo M1 s03` (JSON 형식 오류로 다시 보내면 `try2`·`try3`)
+- 근거 검사: `evidence.quote`가 그 턴 사용자 말에 있는가 (공백·문장부호 빼고 비교), `user_chose`의 `chosen_from`이 고른 사용자 턴보다 앞 자비스 턴인가, `update`·`retire`의 `target`이 current 줄인가
+- 대화 턴 번호: `[tN 사용자]` 다음 `[tN 자비스]`. 그래서 "사용자 tN보다 앞인 자비스 턴"은 번호가 N보다 작은 턴이다
+
+비교표 (A·A2·A3와 M1·M2, 사람 검증 라벨 기준):
+
+```bash
+python analysis/compare_variants.py --runs pg-A-r1 pg-A-r2 p2-A-r3 pg-A2 p2-A2-r2 p2-A2-r3 pg-A3 p2-A3-r2 p2-A3-r3 m1-r1 m1-r2 m1-r3 m2-r1 m2-r2 m2-r3 --labels results/review_p2_claude/final_all.csv --out results/compare_m.md
+```
+
 ## 결과 위치
 
 | 경로 | 내용 |

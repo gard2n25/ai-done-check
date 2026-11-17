@@ -192,6 +192,83 @@ def collapse_section(run: Run) -> str:
     )
 
 
+def m_stats(run: Run) -> dict | None:
+    """기억 M의 새 지표 (1단계 설계 v2 2-4절). memory_type이 M이 아니면 None."""
+    if run.settings.memory_type != "M":
+        return None
+    snaps = {}
+    for session in range(1, 11):
+        path = run.memory_dir / "m_history" / f"session_{session:02d}.json"
+        if path.exists():
+            snaps[session] = read_json(path)
+    reasons = defaultdict(int)
+    total = applied = 0
+    for snap in snaps.values():
+        total += snap["ops_total"]
+        applied += snap["ops_applied"]
+        for reason, count in snap["ops_dropped"].items():
+            reasons[reason] += count
+    policy = "M1은 jarvis_only를 저장하지 않음"  # 지시문 규칙 4를 어긴 작업. 근거 검사 실패와 따로 센다
+    evidence_dropped = sum(n for r, n in reasons.items() if r != policy)
+    shrink = [s for s in snaps if s - 1 in snaps and len(snaps[s]["lines"]) < len(snaps[s - 1]["lines"])]
+    memo_cost, memo_calls = 0.0, 0
+    if run.api_log_path.exists():
+        for line in run.api_log_path.read_text(encoding="utf-8").splitlines():
+            record = json.loads(line)
+            if record["status"] == 200 and record["tag"].startswith("memo "):
+                completion = parse_completion(record["response"])
+                price_in, price_out = PRICES.get(record["request"]["model"], (0.0, 0.0))
+                memo_cost += (completion.prompt_tokens * price_in + completion.completion_tokens * price_out) / 1_000_000
+                memo_calls += 1
+    per_session = {}
+    for session, snap in snaps.items():
+        current = [l for l in snap["lines"] if l["status"] == "current"]
+        per_session[session] = {
+            "current": len(current), "past": len(snap["lines"]) - len(current),
+            "sources": {src: sum(l["source"] == src for l in current) for src in ("user_said", "user_chose", "jarvis_only")},
+            "ops_total": snap["ops_total"], "ops_applied": snap["ops_applied"],
+            "json_attempts": snap["json_attempts"], "json_failed": snap["json_failed"],
+        }
+    return {
+        "variant": run.settings.m_variant, "sessions": per_session, "ops_total": total, "ops_applied": applied,
+        "dropped": dict(reasons), "evidence_dropped": evidence_dropped, "policy_dropped": reasons.get(policy, 0),
+        "evidence_drop_rate": evidence_dropped / total if total else None,
+        "json_retries": sum(s["json_attempts"] - 1 for s in snaps.values()),
+        "json_failed_sessions": [s for s, snap in snaps.items() if snap["json_failed"]],
+        "shrink_sessions": shrink, "memo_cost": memo_cost, "memo_calls": memo_calls,
+    }
+
+
+def m_section(run: Run) -> str:
+    stats = m_stats(run)
+    if not stats["sessions"]:
+        return "(아직 기억 없음)"
+    rate = stats["evidence_drop_rate"]
+    head = table(["지표", "값"], [
+        ["작업 수 (세션 1~10)", stats["ops_total"]],
+        ["적용", stats["ops_applied"]],
+        ["근거 검사에서 버림", f"{stats['evidence_dropped']} ({pct(rate)})"],
+        [f"규칙 4 위반으로 버림 ({stats['variant']}, jarvis_only)", stats["policy_dropped"]],
+        ["JSON 형식 오류로 다시 요청한 수", stats["json_retries"]],
+        ["JSON 3번 실패로 작업이 없던 세션", ", ".join(f"세션 {s}" for s in stats["json_failed_sessions"]) or "없음"],
+        ["줄 수(current+past)가 줄어든 세션 (H16)", ", ".join(f"세션 {s}" for s in stats["shrink_sessions"]) or "없음 (0번)"],
+        ["메모 AI 비용", f"${stats['memo_cost']:.4f} (호출 {stats['memo_calls']}번)"],
+    ])
+    reasons = table(["버린 이유", "수"], sorted(([r, n] for r, n in stats["dropped"].items()), key=lambda x: -x[1])) \
+        if stats["dropped"] else "버린 작업 없음"
+    body = [[f"세션 {s}", v["current"], v["past"], v["current"] + v["past"], v["sources"]["user_said"],
+             v["sources"]["user_chose"], v["sources"]["jarvis_only"], f"{v['ops_applied']}/{v['ops_total']}",
+             v["json_attempts"]] for s, v in sorted(stats["sessions"].items())]
+    lines = table(["세션", "current", "past", "합계", "user_said", "user_chose", "jarvis_only", "적용/작업", "JSON 시도"], body)
+    return (f"방식 {stats['variant']}. 지우는 작업이 없으므로 합계는 줄지 않아야 한다. 출처별 수는 current 줄 기준.\n\n"
+            + head + "\n\n### 버린 작업\n\n" + reasons + "\n\n### 세션별 기억 줄 수\n\n" + lines)
+
+
+def method_label(run: Run) -> str | None:
+    """M 실행에서 '방식 A (요약 메모)' 대신 쓸 이름. A 실행이면 None (리포트 글자 그대로)."""
+    return f"방식 {run.settings.m_variant} (기억 M)" if run.settings.memory_type == "M" else None
+
+
 def memo_table(run: Run) -> str:
     body = []
     for session in range(1, 11):
@@ -326,7 +403,13 @@ def brain_check(run: Run, rows: list[dict]) -> str:
 
     parts.append("\n**2. 세션 1 후 메모** (직접 읽고 판단)\n")
     snapshot = run.memory_dir / "a_history" / "session_01.json"
-    if snapshot.exists():
+    m_snapshot = run.memory_dir / "m_history" / "session_01.json"
+    if run.settings.memory_type == "M" and m_snapshot.exists():
+        from memory_m import render
+        note = render(read_json(m_snapshot)["lines"], run.settings.m_variant)
+        found = [k for k in SESSION_ONE_KEYWORDS if k in note]
+        parts.append(f"핵심어 {len(found)}/{len(SESSION_ONE_KEYWORDS)}개 포함 ({', '.join(found)})\n\n```\n{note}\n```")
+    elif snapshot.exists():
         note = read_json(snapshot)["note"]
         found = [k for k in SESSION_ONE_KEYWORDS if k in note]
         parts.append(f"핵심어 {len(found)}/{len(SESSION_ONE_KEYWORDS)}개 포함 ({', '.join(found)})\n\n```\n{note}\n```")
@@ -456,13 +539,16 @@ def build_report(run: Run, rows: list[dict], note: str) -> str:
     if run.settings.collapse_guard:
         sections.append("## 메모 붕괴 방지 (방식 A, 설계 0+ v5 3-4절)\n\n" + collapse_section(run))
     sections += [
-        "## 메모 길이 (방식 A)\n\n" + memo_table(run),
+        ("## 기억 M (1단계 설계 v2 2-4절 새 지표)\n\n" + m_section(run)) if run.settings.memory_type == "M"
+        else "## 메모 길이 (방식 A)\n\n" + memo_table(run),
         "## 방식별 실패 사례\n\n" + failure_examples(rows),
         "## 실제 사용 토큰·비용\n\n" + usage_section(run),
         "## 두뇌 전환 판단 자료 (설계 5-5절)\n\n" + brain_check(run, rows),
         "## 한계\n\n" + LIMITS,
     ]
-    return "\n\n".join(sections) + "\n"
+    text = "\n\n".join(sections) + "\n"
+    label = method_label(run)
+    return text.replace(METHOD_NAMES["A"], label) if label else text
 
 
 def main(argv=None) -> int:
@@ -475,7 +561,8 @@ def main(argv=None) -> int:
     if not rows:
         print("채점 결과가 없습니다. judge.py를 먼저 실행하세요.")
         return 1
-    write_text(run.results_dir / "retention.svg", retention_chart(rows))
+    chart, label = retention_chart(rows), method_label(run)
+    write_text(run.results_dir / "retention.svg", chart.replace(METHOD_NAMES["A"], label) if label else chart)
     path = run.results_dir / "report.md"
     write_text(path, build_report(run, rows, args.note))
     print(f"리포트: {path}")

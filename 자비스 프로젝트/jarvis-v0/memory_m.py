@@ -1,0 +1,333 @@
+"""기억 M (1단계 설계 v2 2-2절): 한 줄 = 한 사실. 메모를 통째로 다시 쓰지 않는다.
+
+세션이 끝나면 메모 AI는 작업 목록(add·update·retire)만 JSON으로 내고, 코드가 근거를 확인한 뒤 적용한다.
+지우는 작업은 없으므로 current + past 줄 수는 줄지 않는다.
+
+- 기억 목록: memory/<run>/m_store.json (최신), 세션별 스냅숏 memory/<run>/m_history/session_NN.json
+- 작업 적용 기록 (통과·버림·이유, JSON 시도): logs/<run>/m_ops.jsonl
+- 지시문은 옵시디언 `1단계/1-1 메모 지시문 v2.md` 1~5절과 글자 그대로 같아야 한다 (tests/test_memory_m.py가 확인).
+- 방식은 m_variant: M1 (jarvis_only 저장 안 함) / M2 (저장하고 따로 묶어 보여줌). 지시문은 규칙 4만 다르다.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import unicodedata
+
+from config import Run, korean_date, read_json, write_json
+from groq_client import GroqClient
+
+MAX_TOKENS = 4096
+JSON_ATTEMPTS = 3  # 처음 1번 + 같은 요청 최대 2번 더 (설계 2-2절 4번)
+
+# 1-1 메모 지시문 v2 · 1절
+SYSTEM = "너는 개인 비서의 장기 기억을 관리한다. 기억은 지우지 않고, 필요한 작업만 JSON으로 낸다."
+
+# 2절 요청 본문 틀. {…}만 코드가 채운다.
+REQUEST_HEAD = "오늘 대화를 보고, 사용자에 대한 기억 목록에 할 작업을 JSON으로만 출력해줘."
+
+# 3절 작업 종류와 규칙 (규칙 4만 M1·M2가 다름)
+RULES_HEAD = """작업 종류:
+- add: 새 사실을 더한다.
+- update: 지금 기억 중 바뀐 것을 새 내용으로 바꾼다. target에 바꿀 줄의 id를 쓴다.
+- retire: 더 이상 맞지 않는 기억을 '예전'으로 표시한다. 기록은 남고, 대화 때는 보이지 않는다. target에 그 줄의 id를 쓴다.
+기억을 지우는 작업은 없다.
+
+종류(kind): 프로필, 선호, 사람, 일정, 계획, 고름, 거절, 기타 중 하나.
+출처(source): user_said, user_chose, jarvis_only 중 하나.
+
+규칙:
+1. 사용자가 직접 말한 사실은 source "user_said"로 적는다. 부탁이나 질문 속에 섞여 말한 사실도 빠짐없이 적는다.
+2. 사용자가 자비스의 추천이나 제안 중에서 고르거나 받아들이면 kind "고름", source "user_chose"로 적는다. 무엇을 골랐는지 내용에 구체적으로 적는다. 사용자가 "그걸로", "너가 말한 것들"처럼 말하면 자비스 말을 보고 그게 무엇인지 풀어서 적는다. chosen_from에 그 추천을 한 자비스 턴 번호를 쓴다.
+3. 사용자가 자비스의 추천을 거절하면 kind "거절", source "user_said"로 적는다. 무엇을 거절했고, 대신 무엇을 원한다고 했는지 적는다."""
+RULE_4 = {
+    "M1": "4. 자비스가 추천만 하고 사용자가 고르지도 거절하지도 않은 것은 적지 않는다.",
+    "M2": '4. 자비스가 추천만 하고 사용자가 고르지도 거절하지도 않은 것은 kind "기타", source "jarvis_only"로 "자비스가 ~를 추천함 (사용자는 정하지 않음)"이라고 적는다. evidence에는 그 추천을 부탁한 사용자 턴을 쓴다.',
+}
+RULES_TAIL = """5. 모든 작업에는 evidence를 붙인다. evidence.turn은 근거가 되는 사용자 턴 번호이고, evidence.quote는 그 사용자 말에서 글자 그대로 옮긴 문구다. 자비스 말은 quote로 쓸 수 없다.
+6. 사용자가 "하겠다", "해볼게"처럼 앞으로 할 일로 말한 것은 kind "계획"으로 적는다. 이미 했다고 적지 않는다.
+7. 날짜·이름·장소·물건은 사용자가 쓴 표현을 살려 적는다. 다른 말로 바꾸거나 줄이지 않는다.
+8. 한 줄에는 사실 하나만 적는다. 지금 기억에 이미 같은 내용이 있으면 다시 적지 않는다.
+9. 사용자가 말하지 않은 내용과 자비스의 설명·조언은 적지 않는다.
+10. 오늘 새로 할 작업이 없으면 빈 목록을 낸다."""
+
+# 4절 출력 형식
+OUTPUT_FORMAT = """JSON만 출력한다. 설명은 쓰지 않는다.
+{"ops": [
+  {"op": "add", "kind": "...", "source": "...", "text": "...", "evidence": {"turn": 번호, "quote": "..."}, "chosen_from": {"turn": 번호}},
+  {"op": "update", "target": "id", "kind": "...", "source": "...", "text": "...", "evidence": {"turn": 번호, "quote": "..."}},
+  {"op": "retire", "target": "id", "evidence": {"turn": 번호, "quote": "..."}}
+]}
+chosen_from은 source가 user_chose일 때만 쓴다."""
+
+# 5절 보여주기
+DISPLAY_TITLE = "사용자에 대한 기억 (지금 기준):"
+KINDS = ("프로필", "선호", "사람", "일정", "계획", "고름", "거절", "기타")
+GROUP_TITLES = {"프로필": "[프로필]", "선호": "[선호]", "사람": "[사람]", "일정": "[일정]", "계획": "[계획]",
+                "고름": "[사용자가 고른 것]", "거절": "[사용자가 거절한 것]", "기타": "[기타]"}
+JARVIS_ONLY_TITLE = "[자비스가 추천했지만 사용자가 정하지 않은 것]"
+CHOSEN_MARK = " (사용자가 고름)"  # 설계 2-2절: user_chose 줄에 붙인다
+SOURCES = ("user_said", "user_chose", "jarvis_only")
+VARIANTS = ("M1", "M2")
+USER_ROLES = {"user", "사용자"}
+
+
+def rules_for(variant: str) -> str:
+    return "\n".join([RULES_HEAD, RULE_4[variant], RULES_TAIL])
+
+
+def dialogue_text(turns: list[dict]) -> str:
+    """설계 2-7절 3번: [t1 사용자] … / [t1 자비스] … (고정 답도 보통 답과 똑같이)."""
+    return "\n".join(f"[t{i} 사용자] {t['user']}\n[t{i} 자비스] {t['assistant']}" for i, t in enumerate(turns, 1))
+
+
+def current_lines(lines: list[dict]) -> list[dict]:
+    return [line for line in lines if line["status"] == "current"]
+
+
+def store_text(lines: list[dict]) -> str:
+    """[지금 기억 목록]: current 줄을 한 줄에 하나씩 id | 종류 | 출처 | 내용."""
+    rows = [f"{l['id']} | {l['kind']} | {l['source']} | {l['text']}" for l in current_lines(lines)]
+    return "\n".join(rows) or "(아직 없음)"
+
+
+def normalize(text: str) -> str:
+    """근거 비교용: 공백과 문장부호를 뺀 글자 (글자·숫자만 남긴다)."""
+    return "".join(ch for ch in unicodedata.normalize("NFC", str(text)) if unicodedata.category(ch)[0] in "LN")
+
+
+def render(lines: list[dict], variant: str) -> str:
+    """자비스에게 보여주는 기억. current 줄만 종류별로, 빈 묶음은 뺀다. 줄이 하나도 없으면 빈 문자열."""
+    groups: dict[str, list[str]] = {}
+    for line in current_lines(lines):
+        if line["source"] == "jarvis_only":
+            if variant == "M2":
+                groups.setdefault("jarvis_only", []).append(line["text"])
+            continue
+        text = line["text"] + (CHOSEN_MARK if line["source"] == "user_chose" else "")
+        groups.setdefault(line["kind"] if line["kind"] in KINDS else "기타", []).append(text)
+    parts = []
+    for key in (*KINDS, "jarvis_only"):
+        if groups.get(key):
+            parts.append(GROUP_TITLES.get(key, JARVIS_ONLY_TITLE))
+            parts += [f"- {text}" for text in groups[key]]
+    return "\n".join([DISPLAY_TITLE, *parts]) if parts else ""
+
+
+def parse_ops(text: str) -> list | None:
+    """{"ops": [...]} 형식이면 작업 목록, 아니면 None (형식 오류)."""
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end <= start:
+        return None
+    try:
+        parsed = json.loads(text[start : end + 1])
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(parsed, dict) or not isinstance(parsed.get("ops"), list):
+        return None
+    return parsed["ops"]
+
+
+def _turn_number(value) -> int | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str) and value.strip().lstrip("t").isdigit():
+        return int(value.strip().lstrip("t"))
+    return None
+
+
+class Store:
+    """작업을 하나씩 확인하고 적용한다. 통과 못 한 작업은 버리고 이유를 돌려준다."""
+
+    def __init__(self, lines: list[dict], next_id: int, variant: str, session: int, date: str, turns: list[dict]):
+        self.lines = lines
+        self.next_id = next_id
+        self.variant = variant
+        self.session = session
+        self.date = date
+        self.turns = turns
+
+    def _new_id(self) -> str:
+        self.next_id += 1
+        return f"m{self.next_id:03d}"
+
+    def _evidence(self, op: dict) -> tuple[dict | None, str]:
+        evidence = op.get("evidence")
+        if not isinstance(evidence, dict):
+            return None, "evidence 없음"
+        turn = _turn_number(evidence.get("turn"))
+        if turn is None or not 1 <= turn <= len(self.turns):
+            return None, "evidence.turn이 오늘 대화의 턴이 아님"
+        quote = evidence.get("quote")
+        if not isinstance(quote, str) or not normalize(quote):
+            return None, "evidence.quote 없음"
+        if normalize(quote) not in normalize(self.turns[turn - 1]["user"]):
+            in_jarvis = any(normalize(quote) in normalize(t["assistant"]) for t in self.turns)
+            return None, "근거 문구가 사용자 말에 없음" + (" (자비스 말에만 있음)" if in_jarvis else "")
+        return {"session": self.session, "turn": turn, "quote": quote}, ""
+
+    def _chosen_from(self, op: dict, evidence_turn: int) -> tuple[dict | None, str]:
+        chosen = op.get("chosen_from")
+        if not isinstance(chosen, dict):
+            return None, "user_chose인데 chosen_from 없음"
+        if str(chosen.get("role", chosen.get("speaker", ""))).strip().lower() in USER_ROLES:
+            return None, "chosen_from이 사용자 턴"
+        turn = _turn_number(chosen.get("turn"))
+        if turn is None or not 1 <= turn <= len(self.turns):
+            return None, "chosen_from.turn이 오늘 대화의 턴이 아님"
+        # 자비스 tN 답은 사용자 tN 말 뒤, 사용자 t(N+1) 말 앞에 온다. 그래서 사용자 턴보다 앞인 자비스 턴은 N < evidence.turn
+        if turn >= evidence_turn:
+            return None, "chosen_from이 고른 사용자 턴보다 앞이 아님"
+        if not str(self.turns[turn - 1].get("assistant", "")).strip():
+            return None, "chosen_from 턴에 자비스 말이 없음"
+        return {"session": self.session, "turn": turn}, ""
+
+    def _target(self, op: dict) -> tuple[dict | None, str]:
+        target = op.get("target")
+        line = next((l for l in self.lines if l["id"] == target), None)
+        if line is None:
+            return None, "target이 없는 줄"
+        if line["status"] != "current":
+            return None, "target이 current 줄이 아님"
+        return line, ""
+
+    def _content(self, op: dict, base: dict | None) -> tuple[dict | None, str]:
+        kind = op.get("kind", base["kind"] if base else None)
+        source = op.get("source", base["source"] if base else None)
+        text = op.get("text")
+        if kind not in KINDS:
+            return None, "kind가 목록에 없음"
+        if source not in SOURCES:
+            return None, "source가 목록에 없음"
+        if not isinstance(text, str) or not text.strip():
+            return None, "text 없음"
+        if source == "jarvis_only" and self.variant == "M1":
+            return None, "M1은 jarvis_only를 저장하지 않음"
+        return {"kind": kind, "source": source, "text": text.strip()}, ""
+
+    def apply(self, op) -> tuple[bool, str, list[str]]:
+        """(적용했는가, 버린 이유, 바뀐 줄 id들)"""
+        if not isinstance(op, dict) or op.get("op") not in ("add", "update", "retire"):
+            return False, "op가 add·update·retire가 아님", []
+        kind = op["op"]
+        target = None
+        if kind in ("update", "retire"):
+            target, why = self._target(op)
+            if target is None:
+                return False, why, []
+        evidence, why = self._evidence(op)
+        if evidence is None:
+            return False, why, []
+        if kind == "retire":
+            target["status"] = "past"
+            return True, "", [target["id"]]
+        content, why = self._content(op, target)
+        if content is None:
+            return False, why, []
+        chosen = None
+        if content["source"] == "user_chose":
+            chosen, why = self._chosen_from(op, evidence["turn"])
+            if chosen is None:
+                return False, why, []
+        line = {"id": self._new_id(), "text": content["text"], "kind": content["kind"], "source": content["source"],
+                "evidence": evidence, "chosen_from": chosen, "status": "current", "replaced_by": None, "date": self.date}
+        self.lines.append(line)
+        if target is not None:  # update: 옛 줄은 지우지 않고 '예전'으로 표시하고 새 줄로 잇는다
+            target["status"] = "past"
+            target["replaced_by"] = line["id"]
+            return True, "", [target["id"], line["id"]]
+        return True, "", [line["id"]]
+
+
+class StructuredMemory:
+    label = ""  # 보여주기 형식이 제목("사용자에 대한 기억 (지금 기준):")을 직접 갖는다
+
+    def __init__(self, run: Run, client: GroqClient):
+        self._run = run
+        self._client = client
+        self.variant = run.settings.m_variant
+
+    # --- 자비스에게 보여주기 ---
+    def context_for_turn(self, user_text: str, session: int) -> str:
+        return render(self._lines_after(session - 1), self.variant)
+
+    def context_for_quiz(self, questions: list[str], cp: int) -> str:
+        return render(self._lines_after(cp), self.variant)
+
+    def is_ready_for(self, cp: int) -> bool:
+        return self._snapshot_path(cp).exists()
+
+    # --- 메모 AI ---
+    def request_messages(self, session: int, date: str, turns: list[dict]) -> list[dict]:
+        prompt = (
+            f"{REQUEST_HEAD}\n\n오늘 날짜: {korean_date(date)}\n\n"
+            f"[지금 기억 목록]\n{store_text(self._lines_after(session - 1))}\n\n"
+            f"[오늘 대화]\n{dialogue_text(turns)}\n\n{rules_for(self.variant)}\n\n{OUTPUT_FORMAT}"
+        )
+        return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}]
+
+    def end_session(self, session: int, date: str, turns: list[dict]) -> None:
+        if self._snapshot_path(session).exists():  # 이미 적용한 세션 (이어서 실행)
+            return
+        settings = self._run.settings
+        messages = self.request_messages(session, date, turns)
+        base_tag = f"memo {self.variant} s{session:02d}"
+        ops, attempts, completion = None, 0, None
+        for attempt in range(1, JSON_ATTEMPTS + 1):
+            attempts = attempt
+            completion = self._client.complete(
+                tag=base_tag if attempt == 1 else f"{base_tag} try{attempt}",  # 같은 요청을 그대로 다시 보낸다
+                model=settings.jarvis_model,
+                messages=messages,
+                temperature=settings.jarvis_temperature,
+                max_tokens=MAX_TOKENS,
+                reasoning_effort=settings.reasoning_effort,
+            )
+            ops = parse_ops(completion.content)
+            self._log({"session": session, "event": "json", "try": attempt, "ok": ops is not None})
+            if ops is not None:
+                break
+
+        previous = self._snapshot(session - 1)
+        store = Store([dict(l) for l in previous["lines"]], previous["next_id"], self.variant, session, date, turns)
+        before = len(store.lines)
+        results = []
+        for index, op in enumerate(ops or []):
+            applied, reason, ids = store.apply(op)
+            results.append({"applied": applied, "reason": reason})
+            self._log({"session": session, "event": "op", "index": index, "op": op,
+                       "result": "applied" if applied else "dropped", "reason": reason, "ids": ids})
+        assert len(store.lines) >= before, "기억 줄 수가 줄었다 (지우는 길은 없어야 한다)"
+        dropped: dict[str, int] = {}
+        for r in results:
+            if not r["applied"]:
+                dropped[r["reason"]] = dropped.get(r["reason"], 0) + 1
+        tokens, source = completion.answer_tokens
+        snapshot = {
+            "session": session, "date": date, "variant": self.variant, "next_id": store.next_id, "lines": store.lines,
+            "json_attempts": attempts, "json_failed": ops is None, "ops_total": len(results),
+            "ops_applied": sum(r["applied"] for r in results), "ops_dropped": dropped,
+            "tokens": tokens, "tokens_source": source,
+        }
+        write_json(self._snapshot_path(session), snapshot)
+        write_json(self._run.memory_dir / "m_store.json", {"next_id": store.next_id, "lines": store.lines})
+
+    # --- 저장 ---
+    def _log(self, entry: dict) -> None:
+        path = self._run.logs_dir / "m_ops.jsonl"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as log:
+            log.write(json.dumps({"time": dt.datetime.now().isoformat(timespec="seconds"), "variant": self.variant,
+                                  **entry}, ensure_ascii=False) + "\n")
+
+    def _snapshot(self, session: int) -> dict:
+        path = self._snapshot_path(session)
+        return read_json(path) if path.exists() else {"lines": [], "next_id": 0}
+
+    def _lines_after(self, session: int) -> list[dict]:
+        return self._snapshot(session)["lines"]
+
+    def _snapshot_path(self, session: int):
+        return self._run.memory_dir / "m_history" / f"session_{session:02d}.json"

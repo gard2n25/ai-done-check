@@ -47,11 +47,17 @@ class Settings:
     # 0+단계 설계 v5 3-4절: 메모 붕괴 방지 장치. 기존 실행 config.json에는 없으므로 끄기로 읽힌다.
     collapse_guard: bool = False
     collapse_ratio: float = 0.7
+    # 1단계 설계 v2 2-7절 1번: 기억 구조. 기존 실행 config.json에는 없으므로 A로 읽힌다.
+    # M이면 방식 "A" 자리(대화·퀴즈·채점의 방식 키)를 기억 M이 맡는다.
+    memory_type: str = "A"
+    m_variant: str = "M1"
 
 
 SCRIPT_VERSIONS = ("v2", "v3")
 TESTSET_VERSIONS = ("v3", "v4", "v5", "v6")
 MEMO_VARIANTS = ("A", "A1", "A-R1", "A-R2", "A-R3", "A2", "A3")
+MEMORY_TYPES = ("A", "M")
+M_VARIANTS = ("M1", "M2")
 
 
 class Run:
@@ -194,6 +200,10 @@ def add_version_args(parser: argparse.ArgumentParser) -> None:
                         help="테스트셋 버전 (기본 v3)")
     parser.add_argument("--memo-variant", dest="memo_variant", choices=MEMO_VARIANTS,
                         help="방식 A의 메모 쓰는 방법 (기본 A)")
+    parser.add_argument("--memory-type", dest="memory_type", choices=MEMORY_TYPES,
+                        help="기억 구조: A = 요약 메모, M = 한 줄 한 사실 (1단계 설계 v2, 기본 A)")
+    parser.add_argument("--m-variant", dest="m_variant", choices=M_VARIANTS,
+                        help="기억 M의 방식: M1 = 자비스 추천만 한 것은 저장 안 함, M2 = 저장하고 따로 보여줌 (기본 M1)")
 
 
 def settings_overrides(args: argparse.Namespace) -> dict:
@@ -201,6 +211,8 @@ def settings_overrides(args: argparse.Namespace) -> dict:
         "script_version": args.script_version,
         "testset_version": args.testset_version,
         "memo_variant": args.memo_variant,
+        "memory_type": args.memory_type,
+        "m_variant": args.m_variant,
     }
     if hasattr(args, "jarvis_model"):
         overrides.update(

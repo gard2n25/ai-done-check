@@ -5,6 +5,7 @@ from config import Run, korean_date
 from groq_client import Completion, GroqClient
 from memory_a import SummaryNoteMemory
 from memory_b import TranscriptSearchMemory
+from memory_m import StructuredMemory
 
 CHAT_MAX_TOKENS = 2048
 
@@ -31,7 +32,8 @@ def make_memory(method: str, run: Run, client: GroqClient):
     if method == "0":
         return NoMemory()
     if method == "A":
-        return SummaryNoteMemory(run, client)
+        # 1단계: memory_type=M이면 방식 A 자리에 기억 M을 쓴다
+        return StructuredMemory(run, client) if run.settings.memory_type == "M" else SummaryNoteMemory(run, client)
     if method == "B":
         return TranscriptSearchMemory(run)
     raise ValueError(f"알 수 없는 기억 방식: {method}")
@@ -44,7 +46,8 @@ def system_prompt(date: str, memory_label: str, memory_text: str, style: str = "
     lines.append(f"오늘은 {korean_date(date)}이다.")
     prompt = "\n".join(lines)
     if memory_text:
-        prompt += f"\n\n[{memory_label}]\n{memory_text}"
+        # 기억 M은 제목을 보여주기 형식 안에 직접 갖는다 (label 없음)
+        prompt += f"\n\n[{memory_label}]\n{memory_text}" if memory_label else f"\n\n{memory_text}"
     return prompt
 
 

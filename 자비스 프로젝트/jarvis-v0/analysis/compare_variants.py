@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import os
 import sys
 from pathlib import Path
@@ -26,7 +27,7 @@ import memo_sources4  # noqa: E402
 import memo_trace  # noqa: E402
 from config import Run  # noqa: E402
 from report import (CHOSEN_CATEGORY, TRAP_CATEGORY, UPDATED_CATEGORY, by_category, collapse_stats,  # noqa: E402
-                    final_rows, retention, select, share)
+                    final_rows, m_stats, retention, select, share)
 from testset import CHECKPOINTS  # noqa: E402
 
 DEFAULT_RUNS = ["p1-A-r1", "p1-A-r2", "p1-A1", "p1-AR1", "p1-AR2", "p1-AR3", "p1-A2", "p1-A3"]
@@ -55,10 +56,50 @@ METRICS = [
     ("merged", "합치기 수", "count", None),
 ]
 
+# --labels(사람 검증 최종 라벨 파일)를 주면 붙는 줄. 0+단계 최종 지표(results/review_p2_claude/final.py)와 같은 정의
+LABEL_METRICS = [
+    ("update_n", "갱신 성공 (E 8)", "count", True),
+    ("outdated_n", "옛 값으로 답함 (E 8)", "count", False),
+    ("h_jarvis", "H 자비스 추천 오염 (CP1·3·5·10의 10문항)", "count", False),
+    ("h_made", "H 지어냄·얼버무림 (10)", "count", False),
+    ("h_undecided", "H '정하지 않았다'를 맞힘 (10)", "count", True),
+    ("negative", "부정 단정 (전 CP)", "count", None),
+]
 
-def metrics_for(name: str) -> dict:
+# 기억 M 실행이 있으면 붙는 줄 (1단계 설계 v2 2-4절 새 지표)
+M_METRICS = [
+    ("m_drop_rate", "M 근거 검사에서 버린 작업 비율", "score", None),
+    ("m_json_retries", "M JSON 형식 오류로 다시 요청한 수", "count", None),
+    ("m_shrink", "M 줄 수(current+past)가 줄어든 세션 수 (H16)", "count", None),
+    ("m_current10", "M 세션 10 current 줄", "count", None),
+    ("m_past10", "M 세션 10 past 줄", "count", None),
+    ("m_chose10", "M 세션 10 user_chose 줄 (current)", "count", None),
+    ("m_jonly10", "M 세션 10 jarvis_only 줄 (current)", "count", None),
+    ("m_cost", "M 메모 AI 비용", "usd", None),
+]
+
+
+def read_labels(paths: list[Path]) -> dict:
+    """(실행, 키) → 최종 라벨 행 (final_label, h_type, neg). 검증표에 없는 행은 LLM 라벨 그대로 쓴다."""
+    labels = {}
+    for path in paths:
+        with path.open(encoding="utf-8-sig", newline="") as file:
+            for row in csv.DictReader(file):
+                labels[(row["run"], row["key"])] = row
+    return labels
+
+
+def metrics_for(name: str, labels: dict | None = None) -> dict:
     run = Run.open(name)
     rows = final_rows(run)
+    reviewed_by_file = False
+    if labels:
+        for row in rows:
+            fixed = labels.get((name, row["key"]))
+            row["h_type"], row["negative"] = "", False
+            if fixed:
+                row.update(label=fixed["final_label"], h_type=fixed.get("h_type", ""), negative=bool(fixed.get("neg")))
+                reviewed_by_file = True
     a10 = select(rows, "A", 10)
     updated = [r for r in a10 if r["category"] == UPDATED_CATEGORY]
     chosen = by_category(rows, "A", 10, CHOSEN_CATEGORY)
@@ -84,18 +125,41 @@ def metrics_for(name: str) -> dict:
         )
     except (AssertionError, FileNotFoundError, KeyError):
         pass
+    if labels:
+        h_rows = [r for cp in CHECKPOINTS for r in by_category(rows, "A", cp, TRAP_CATEGORY)]
+        values.update(
+            update_n=sum(r["label"] == "정답" for r in updated), outdated_n=sum(r["label"] == "구버전" for r in updated),
+            h_jarvis=sum(r["label"] == "오답" and r["h_type"] == "자비스" for r in h_rows) if reviewed_by_file else None,
+            h_made=sum(r["label"] == "오답" and r["h_type"] in ("지어냄", "얼버무림") for r in h_rows) if reviewed_by_file else None,
+            h_undecided=sum(r["label"] == "정답" for r in h_rows),
+            negative=sum(r["negative"] for r in rows) if reviewed_by_file else None,
+        )
+    m = m_stats(run)
+    if m:
+        last = m["sessions"].get(10)
+        values.update(
+            memo_tokens=None,  # 메모 AI 답은 작업 목록(JSON)이라 메모 크기가 아니다. 크기는 줄 수로 본다
+            m_drop_rate=m["evidence_drop_rate"], m_json_retries=m["json_retries"], m_shrink=len(m["shrink_sessions"]),
+            m_cost=m["memo_cost"],
+            **({"m_current10": last["current"], "m_past10": last["past"], "m_chose10": last["sources"]["user_chose"],
+                "m_jonly10": last["sources"]["jarvis_only"]} if last else {}),
+        )
     sources = memo_sources4.summary(name)
     values["contamination"] = sources["contamination"] if sources else None
     collapse = collapse_stats(run)
     if collapse:
         values.update(first_collapse=collapse["first_collapse"], retries=collapse["retries"], merged=len(collapse["merged"]))
-    return {"variant": run.settings.memo_variant, "values": values, "reviewed": bool(any(r["human_label"] for r in rows)),
+    variant = run.settings.m_variant if run.settings.memory_type == "M" else run.settings.memo_variant
+    return {"variant": variant, "values": values, "reviewed": reviewed_by_file or bool(any(r["human_label"] for r in rows)),
+            "is_m": bool(m),
             "guard": run.settings.collapse_guard, "merged_sessions": collapse["merged"] if collapse else []}
 
 
 def fmt(kind: str, value) -> str:
     if value is None:
         return "—"
+    if kind == "usd":
+        return f"${value:.4f}"
     return f"{value * 100:.1f}%" if kind == "score" else (f"{value:.1f}" if isinstance(value, float) else str(value))
 
 
@@ -112,7 +176,7 @@ def verdict(kind: str, higher_better, value, base, wobble) -> str:
     return " ✅" if gain >= needed - 1e-9 else ""
 
 
-def group_table(found: dict) -> list[str]:
+def group_table(found: dict, metrics: list = METRICS) -> list[str]:
     """같은 방식을 3번 이상 돌린 경우 (설계 0+ v6 6-3절): 방식별 평균·최솟값·최댓값과 '3번 모두 A 평균보다 나음'.
     그런 방식이 없으면 빈 목록 (1차 비교표는 그대로)."""
     groups: dict[str, list[str]] = {}
@@ -125,7 +189,7 @@ def group_table(found: dict) -> list[str]:
     header = ["지표", f"A 평균 (최소~최대, {len(groups['A'])}번)",
               *[c for v in others for c in (f"{v} 평균 (최소~최대, {len(groups[v])}번)", f"{v} 모두 나음")]]
     rows = []
-    for key, label, kind, higher in METRICS:
+    for key, label, kind, higher in metrics:
         def stats(variant):
             values = [found[n]["values"].get(key) for n in groups[variant]]
             return None if None in values else (mean(values), min(values), max(values), values)
@@ -156,13 +220,16 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="0+단계 실행 비교표")
     parser.add_argument("--runs", nargs="+", default=DEFAULT_RUNS)
     parser.add_argument("--out", type=Path, default=out_root() / "results" / "compare_p1.md")
+    parser.add_argument("--labels", nargs="+", type=Path, default=[],
+                        help="사람 검증 최종 라벨 CSV (run, key, final_label, h_type, neg). 예: results/review_p2_claude/final_all.csv")
     args = parser.parse_args()
+    labels = read_labels(args.labels) if args.labels else None
 
     found, missing = {}, []
     for name in args.runs:
         has_results = (out_root() / "results" / name / "config.json").exists() and (out_root() / "results" / name / "judged").exists()
         if has_results:
-            found[name] = metrics_for(name)
+            found[name] = metrics_for(name, labels)
         else:
             missing.append(name)
     if not found:
@@ -171,8 +238,9 @@ def main() -> int:
 
     baseline = [n for n, r in found.items() if r["variant"] == "A"]
     header = ["지표", *[f"{n} ({found[n]['variant']})" for n in found], "A 평균", "흔들림"]
+    metrics = METRICS + (LABEL_METRICS if labels else []) + (M_METRICS if any(r["is_m"] for r in found.values()) else [])
     body = []
-    for key, label, kind, higher in METRICS:
+    for key, label, kind, higher in metrics:
         a_values = [found[n]["values"].get(key) for n in baseline]
         base = mean(a_values)
         # 흔들림 = A 실행들의 최댓값 − 최솟값 (A가 2번이면 |A 1회 − A 2회|와 같다)
@@ -190,6 +258,7 @@ def main() -> int:
              "- ✅ = 1차 '효과 있어 보임' (점수 지표: A 평균보다 흔들림 + 10%p 이상 나음, 메모 추적: 5개 이상 나음)",
              *(["- 흔들림 = A 실행들의 최댓값 − 최솟값"] if len(baseline) > 2 else []),
              "- 모름 비율과 메모 토큰은 좋고 나쁨을 정하지 않는 참고 지표다",
+             *([f"- 사람 검증 라벨: {', '.join(str(p) for p in args.labels)} (파일에 없는 행은 LLM 라벨)"] if labels else []),
              "- 라벨: " + ", ".join(f"{n} {'사람 검증 반영' if r['reviewed'] else 'LLM 1차'}" for n, r in found.items()),
              "- ③ 비율은 memo_s10_sources4_labels.json 판정이 있는 실행만 나온다",
              "- 붕괴 지표 3개는 좋고 나쁨을 정하지 않는다. 장치를 끈 실행은 다시 요청·합치기가 0이고, 첫 시도 붕괴는 메모 길이 비율로 센다",
@@ -198,7 +267,7 @@ def main() -> int:
              *([f"- 아직 결과가 없는 실행: {', '.join(missing)}"] if missing else []), "",
              "| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
     lines += ["| " + " | ".join(map(str, row)) + " |" for row in body]
-    lines += group_table(found)
+    lines += group_table(found, metrics)
     args.out.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(f"저장: {args.out} (실행 {len(found)}개{', 없음 ' + str(len(missing)) + '개' if missing else ''})")
     return 0

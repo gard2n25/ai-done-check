@@ -139,6 +139,26 @@ def run_settings(run: str) -> tuple[str, str]:
     return settings.get("memo_variant", "A"), settings.get("testset_version", "v3")
 
 
+def m_settings(run: str) -> str | None:
+    """기억 M 실행이면 m_variant (M1·M2), 아니면 None."""
+    path = out_root() / "results" / run / "config.json"
+    settings = json.loads(path.read_text(encoding="utf-8"))["settings"] if path.exists() else {}
+    return settings.get("m_variant", "M1") if settings.get("memory_type", "A") == "M" else None
+
+
+def read_m_memories(run: str, variant: str):
+    """기억 M의 세션별 스냅숏을 자비스에게 보여주는 형식으로 바꾼다 (본문, 메모 AI 답 토큰)."""
+    sys.path.insert(0, str(ROOT))
+    from memory_m import render
+    memos = {}
+    for s in range(1, 11):
+        path = out_root() / "memory" / run / "m_history" / f"session_{s:02d}.json"
+        if path.exists():
+            snap = json.loads(path.read_text(encoding="utf-8"))
+            memos[s] = (render(snap["lines"], variant), snap["tokens"])
+    return memos
+
+
 def read_memos(run: str, variant: str):
     """세션별 최종 메모 (본문, 토큰). 로그의 마지막 성공 응답(붕괴 방지로 다시 요청했으면 try2·try3)을 읽고,
     memory 스냅숏과 같은지 확인한다. 3번 다 붕괴해 코드로 합친 메모는 로그에 없으므로 스냅숏을 쓴다."""
@@ -172,9 +192,13 @@ def trace(run: str) -> dict:
     돌려주는 것: variant, testset_version, memos {세션: (본문, 토큰)}, lines, rows(표), evidence_rows,
     marks {ID 또는 IDu: (등장 세션, 카테고리, [S1..S10 기호])}"""
     variant, version = run_settings(run)
-    memos = read_memos(run, variant)
+    m_variant = m_settings(run)
+    if m_variant:  # 기억 M (1단계): 자비스가 보는 기억(current 줄을 묶은 글)을 메모 자리에 놓고 같은 기준으로 센다
+        variant, memos = m_variant, read_m_memories(run, m_variant)
+    else:
+        memos = read_memos(run, variant)
     assert sorted(memos) == list(range(1, 11)), f"메모가 세션 1~10 모두 있어야 합니다: {sorted(memos)}"
-    for s in memos:
+    for s in memos if not m_variant else ():
         snap = json.loads((out_root() / "memory" / run / "a_history" / f"session_{s:02d}.json").read_text(encoding="utf-8"))
         assert snap["note"] == memos[s][0], f"세션 {s}: logs와 memory 스냅숏이 다름"
 
