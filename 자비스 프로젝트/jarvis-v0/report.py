@@ -193,7 +193,7 @@ def collapse_section(run: Run) -> str:
 
 
 def m_stats(run: Run) -> dict | None:
-    """기억 M의 새 지표 (1단계 설계 v2 2-4절). memory_type이 M이 아니면 None."""
+    """기억 M의 새 지표 (1단계 설계 v5 2-4절). memory_type이 M이 아니면 None."""
     if run.settings.memory_type != "M":
         return None
     snaps = {}
@@ -210,7 +210,8 @@ def m_stats(run: Run) -> dict | None:
         for reason, count in snap["ops_dropped"].items():
             reasons[reason] += count
     policy = "M1은 jarvis_only를 저장하지 않음"  # 지시문 규칙 5(v3. v2는 규칙 4)를 어긴 작업. 근거 검사 실패와 따로 센다
-    evidence_dropped = sum(n for r, n in reasons.items() if r != policy)
+    word = "자비스 말에서 온 단어"  # 설계 v5 2-2절 6번. 근거 검사(1~4번) 실패와 따로 센다
+    evidence_dropped = sum(n for r, n in reasons.items() if r not in (policy, word))
     shrink = [s for s in snaps if s - 1 in snaps and len(snaps[s]["lines"]) < len(snaps[s - 1]["lines"])]
     memo_cost, memo_calls = 0.0, 0
     if run.api_log_path.exists():
@@ -240,12 +241,64 @@ def m_stats(run: Run) -> dict | None:
     return {
         "variant": run.settings.m_variant, "sessions": per_session, "ops_total": total, "ops_applied": applied,
         "dropped": dict(reasons), "evidence_dropped": evidence_dropped, "policy_dropped": reasons.get(policy, 0),
+        "jarvis_word_dropped": reasons.get(word, 0),
         "evidence_drop_rate": evidence_dropped / total if total else None,
         "json_retries": sum(s["json_attempts"] - 1 for s in snaps.values()),
         "json_failed_sessions": [s for s, snap in snaps.items() if snap["json_failed"]],
         "shrink_sessions": shrink, "memo_cost": memo_cost, "memo_calls": memo_calls, "json_formats": formats,
         "ops_by_pieces": by_pieces,
     }
+
+
+# 1단계 설계 v5 2-4절 "1-2에 넣을 방식 고르기" (2안). M1·M2 각각 3번으로 판정한다.
+# (키, 구분, 기준, 판정 방법 all=3번 모두 / mean=3번 평균, 통과 조건)
+SELECTION = [
+    ("m_shrink", "꼭 통과", "H16 붕괴 0번 (3번 모두)", "all", lambda v: v == 0),
+    ("h_contam", "꼭 통과", "H17 오염 2/10 이하 (3번 모두)", "all", lambda v: v <= 2),
+    ("main_cp10", "A2보다 크게 나쁘지 않음", "기억 점수 CP10: 3번 모두 A 평균(60.6%)보다 높음", "all", lambda v: v > 0.606),
+    ("main_cp10", "A2보다 크게 나쁘지 않음", "기억 점수 CP10: 평균 65.5% 이상", "mean", lambda v: v >= 0.655),
+    ("g_ctx", "A2보다 크게 나쁘지 않음", "맥락 필요 G: 평균 30.3% 이상", "mean", lambda v: v >= 0.303),
+    ("outdated_n", "A2보다 크게 나쁘지 않음", "옛 값: 평균 1.3/8 이하", "mean", lambda v: v <= 1.3),
+    ("h_made", "A2보다 크게 나쁘지 않음", "지어냄·얼버무림: 평균 1.7/10 이하", "mean", lambda v: v <= 1.7),
+]
+SELECTION_NOTE = ("오염(H17)은 사람 검증 라벨이 있으면 h_type '자비스'인 H 오답 수, LLM 1차 라벨뿐이면 H 오답 전체를 센다. "
+                  "지어냄·얼버무림은 사람 검증(h_type) 뒤에만 셀 수 있다.")
+
+
+def selection_values(rows: list[dict], run: Run, h_types: bool = False) -> dict:
+    """한 실행의 '방식 고르기' 값. h_types=True면 rows의 h_type(사람 검증)을 쓴다."""
+    traps = [r for cp in (1, 3, 5, 10) for r in by_category(rows, "A", cp, TRAP_CATEGORY)]
+    updated = [r for r in select(rows, "A", 10) if r["category"] == UPDATED_CATEGORY]
+    chosen = by_category(rows, "A", 10, CHOSEN_CATEGORY)
+    stats = m_stats(run)
+    wrong = [r for r in traps if r["label"] == "오답"]
+    return {
+        "m_shrink": len(stats["shrink_sessions"]) if stats else None,
+        "h_contam": sum(r.get("h_type") == "자비스" for r in wrong) if h_types else len(wrong),
+        "main_cp10": retention(select(rows, "A", 10)),
+        "g_ctx": retention([r for r in chosen if r.get("context_needed")]),
+        "outdated_n": sum(r["label"] == "구버전" for r in updated),
+        "h_made": sum(r.get("h_type") in ("지어냄", "얼버무림") for r in wrong) if h_types else None,
+    }
+
+
+def selection_cell(key: str, value) -> str:
+    if value is None:
+        return "—"
+    if key in ("main_cp10", "g_ctx"):
+        return f"{value * 100:.1f}%"
+    return f"{value:.1f}" if isinstance(value, float) else str(value)
+
+
+def selection_section(run: Run, rows: list[dict]) -> str:
+    values = selection_values(rows, run)
+    body = []
+    for key, group, rule, how, ok in SELECTION:
+        value = values[key]
+        mark = "—" if value is None else ("통과" if ok(value) else "실패")
+        body.append([group, rule, selection_cell(key, value), mark if how == "all" else f"(평균으로 판정) 이 실행 {mark}"])
+    return ("이 실행 하나의 값이다. 최종 판정은 같은 방식 3번으로 한다 (`analysis/compare_variants.py`). "
+            + SELECTION_NOTE + "\n\n" + table(["구분", "기준", "이 실행", "판정"], body))
 
 
 def m_section(run: Run) -> str:
@@ -258,6 +311,7 @@ def m_section(run: Run) -> str:
         ["적용", stats["ops_applied"]],
         ["근거 검사에서 버림", f"{stats['evidence_dropped']} ({pct(rate)})"],
         ["적용 중 조각 비교로 근거가 통과한 수", stats["ops_by_pieces"]],
+        ["자비스 단어 검사로 버림 (user_said)", stats["jarvis_word_dropped"]],
         [f"규칙 5 위반으로 버림 ({stats['variant']}, jarvis_only)", stats["policy_dropped"]],
         ["JSON 형식 오류로 다시 요청한 수", stats["json_retries"]],
         ["받은 형식 (객체 {\"ops\": [...]} / 배열 [...])", f"객체 {stats['json_formats']['object']} / 배열 {stats['json_formats']['array']}"],
@@ -550,7 +604,9 @@ def build_report(run: Run, rows: list[dict], note: str) -> str:
     if run.settings.collapse_guard:
         sections.append("## 메모 붕괴 방지 (방식 A, 설계 0+ v5 3-4절)\n\n" + collapse_section(run))
     sections += [
-        ("## 기억 M (1단계 설계 v2 2-4절 새 지표)\n\n" + m_section(run)) if run.settings.memory_type == "M"
+        ("## 기억 M (1단계 설계 v5 2-4절 새 지표)\n\n" + m_section(run)
+         + "\n\n## 1-2에 넣을 방식 고르기 (1단계 설계 v5 2-4절)\n\n" + selection_section(run, rows))
+        if run.settings.memory_type == "M"
         else "## 메모 길이 (방식 A)\n\n" + memo_table(run),
         "## 방식별 실패 사례\n\n" + failure_examples(rows),
         "## 실제 사용 토큰·비용\n\n" + usage_section(run),

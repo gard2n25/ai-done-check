@@ -26,8 +26,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import memo_sources4  # noqa: E402
 import memo_trace  # noqa: E402
 from config import Run  # noqa: E402
-from report import (CHOSEN_CATEGORY, TRAP_CATEGORY, UPDATED_CATEGORY, by_category, collapse_stats,  # noqa: E402
-                    final_rows, m_stats, retention, select, share)
+from report import (CHOSEN_CATEGORY, SELECTION, SELECTION_NOTE, TRAP_CATEGORY, UPDATED_CATEGORY,  # noqa: E402
+                    by_category, collapse_stats, final_rows, m_stats, retention, select, selection_cell,
+                    selection_values, share)
 from testset import CHECKPOINTS  # noqa: E402
 
 DEFAULT_RUNS = ["p1-A-r1", "p1-A-r2", "p1-A1", "p1-AR1", "p1-AR2", "p1-AR3", "p1-A2", "p1-A3"]
@@ -66,7 +67,7 @@ LABEL_METRICS = [
     ("negative", "부정 단정 (전 CP)", "count", None),
 ]
 
-# 기억 M 실행이 있으면 붙는 줄 (1단계 설계 v2 2-4절 새 지표)
+# 기억 M 실행이 있으면 붙는 줄 (1단계 설계 v5 2-4절 새 지표)
 M_METRICS = [
     ("m_drop_rate", "M 근거 검사에서 버린 작업 비율", "score", None),
     ("m_json_retries", "M JSON 형식 오류로 다시 요청한 수", "count", None),
@@ -150,7 +151,8 @@ def metrics_for(name: str, labels: dict | None = None) -> dict:
     if collapse:
         values.update(first_collapse=collapse["first_collapse"], retries=collapse["retries"], merged=len(collapse["merged"]))
     variant = run.settings.m_variant if run.settings.memory_type == "M" else run.settings.memo_variant
-    return {"variant": variant, "values": values, "reviewed": reviewed_by_file or bool(any(r["human_label"] for r in rows)),
+    selection = selection_values(rows, run, h_types=reviewed_by_file) if m else None
+    return {"variant": variant, "values": values, "selection": selection, "reviewed": reviewed_by_file or bool(any(r["human_label"] for r in rows)),
             "is_m": bool(m),
             "guard": run.settings.collapse_guard, "merged_sessions": collapse["merged"] if collapse else []}
 
@@ -215,6 +217,37 @@ def group_table(found: dict, metrics: list = METRICS) -> list[str]:
             *["| " + " | ".join(r) + " |" for r in rows]]
 
 
+def selection_table(found: dict) -> list[str]:
+    """1단계 설계 v5 2-4절 "1-2에 넣을 방식 고르기" 표. M 방식마다 실행 값, 평균, 판정. M 실행이 없으면 빈 목록."""
+    groups: dict[str, list[str]] = {}
+    for name, result in found.items():
+        if result["selection"] is not None:
+            groups.setdefault(result["variant"], []).append(name)
+    if not groups:
+        return []
+    header = ["구분", "기준", *[c for v, names in groups.items() for c in (f"{v} ({', '.join(names)})", f"{v} 판정")]]
+    rows = []
+    for key, group, rule, how, ok in SELECTION:
+        cells = [group, rule]
+        for names in groups.values():
+            values = [found[n]["selection"][key] for n in names]
+            if None in values:
+                cells += [" / ".join(selection_cell(key, v) for v in values), "—"]
+                continue
+            avg = mean(values)
+            passed = all(ok(v) for v in values) if how == "all" else ok(avg)
+            shown = " / ".join(selection_cell(key, v) for v in values) + (f" (평균 {selection_cell(key, avg)})" if how == "mean" else "")
+            note = "" if len(names) >= 3 else f" ({len(names)}번뿐)"
+            cells += [shown, ("통과" if passed else "실패") + note]
+        rows.append(cells)
+    return ["", "## 1-2에 넣을 방식 고르기 (1단계 설계 v5 2-4절, 2안)", "",
+            "- 꼭 통과 2개와 'A2보다 크게 나쁘지 않음' 4개(기억 점수는 2줄)를 모두 통과해야 한다",
+            "- 둘 다 통과하면 오염(H17)이 더 낮은 쪽, 같으면 기억 점수가 높은 쪽",
+            "- " + SELECTION_NOTE, "",
+            "| " + " | ".join(header) + " |", "|" + "---|" * len(header),
+            *["| " + " | ".join(r) + " |" for r in rows]]
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="0+단계 실행 비교표")
@@ -268,6 +301,7 @@ def main() -> int:
              "| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
     lines += ["| " + " | ".join(map(str, row)) + " |" for row in body]
     lines += group_table(found, metrics)
+    lines += selection_table(found)
     args.out.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(f"저장: {args.out} (실행 {len(found)}개{', 없음 ' + str(len(missing)) + '개' if missing else ''})")
     return 0

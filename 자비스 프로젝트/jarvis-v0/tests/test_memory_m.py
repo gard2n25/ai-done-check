@@ -176,6 +176,66 @@ class EvidencePieces(unittest.TestCase):
         self.assertTrue(s.apply(add("응\n정말? 그래서 C안으로 갈게~ B안은 별로야. A안 좋아!"))[0])
         self.assertEqual(s.match, "pieces")
 
+WALK_TURNS = [  # 점검 실행 m1-r1-attempt2 세션 1 m010처럼: 사용자는 고르라고만 했고 코스는 자비스가 냈다
+    {"user": "나 대전 유성구 사는데 퇴근하고 산책하고 싶어서 그런데 산책 코스 골라줘",
+     "assistant": "유성온천역 → 유성온천공원 → 유성천 따라 걷기를 추천해요."},
+    {"user": "고마워", "assistant": "즐거운 산책 되세요!"},
+]
+
+
+class JarvisWordCheck(unittest.TestCase):
+    """설계 v5 2-2절 코드 확인 6번 (자비스 단어 검사)과 2-7절 v5 추가의 테스트 4개."""
+
+    WALK = dict(quote="산책 코스 골라줘", turn=1, kind="계획", text="유성온천공원 코스를 산책할 계획")
+
+    def test_jarvis_course_as_user_said_is_dropped(self):
+        s = store(turns=WALK_TURNS)
+        applied, why, _ = s.apply(add(**self.WALK))
+        self.assertEqual((applied, why), (False, "자비스 말에서 온 단어"))
+        self.assertEqual(s.words, [{"word": "유성온천공원", "turns": [1]}])
+        self.assertEqual(s.lines, [])
+
+    def test_same_text_as_user_chose_passes(self):
+        s = store(turns=WALK_TURNS)
+        op = add(**{**self.WALK, "quote": "고마워", "turn": 2}, source="user_chose", chosen_from={"turn": 1})
+        applied, why, _ = s.apply(op)
+        self.assertTrue(applied, why)
+        self.assertEqual(s.words, [])
+
+    def test_text_with_only_user_words_passes(self):
+        s = store(turns=WALK_TURNS)
+        applied, why, _ = s.apply(add("나 대전 유성구 사는데", turn=1, kind="프로필", text="대전 유성구에 산다"))
+        self.assertTrue(applied, why)
+        applied, why, _ = s.apply(add("퇴근하고 산책하고 싶어서", turn=1, kind="계획", text="퇴근하고 산책하고 싶어 한다"))
+        self.assertTrue(applied, why)
+
+    def test_words_in_current_memory_pass(self):
+        known = {"id": "m001", "text": "주말마다 유성온천공원을 걷는다", "kind": "선호", "source": "user_said",
+                 "evidence": {"session": 1, "turn": 1, "quote": "x"}, "chosen_from": None, "status": "current",
+                 "replaced_by": None, "date": "2026-12-01"}
+        s = store(lines=[known], turns=WALK_TURNS)
+        applied, why, _ = s.apply(add(**self.WALK))
+        self.assertTrue(applied, why)
+        # '예전' 줄에만 있는 단어는 지금 기억이 아니므로 걸린다
+        s = store(lines=[{**known, "status": "past"}], turns=WALK_TURNS)
+        self.assertFalse(s.apply(add(**self.WALK))[0])
+
+    def test_particles_are_stripped_even_from_two_letter_words(self):
+        self.assertEqual(memory_m.text_words("역을 놓칠 뻔했다"), ["역", "놓칠", "뻔했다"])
+        self.assertEqual(memory_m.text_words("유성온천역 → 유성온천공원/유성천·걷기"), ["유성온천역", "유성온천공원", "유성천", "걷기"])
+        self.assertEqual(memory_m.text_words("하은이에게 민지랑 부산으로"), ["하은이", "민지", "부산"])
+        self.assertEqual(memory_m.text_words("이 가"), ["이", "가"])  # 조사만 남는 말은 그대로
+
+    def test_threshold_two_letter_words_need_two(self):
+        turns = [{"user": "저녁 메뉴 골라줘", "assistant": "두부 김밥 어때요? 국수도 좋아요."}]
+        s = store(turns=turns)
+        self.assertTrue(s.apply(add("저녁 메뉴 골라줘", text="저녁 메뉴로 두부"))[0])  # 2글자 1개는 통과
+        s = store(turns=turns)
+        applied, why, _ = s.apply(add("저녁 메뉴 골라줘", text="저녁 메뉴로 두부랑 김밥"))
+        self.assertEqual((applied, why), (False, "자비스 말에서 온 단어"))
+        self.assertEqual([w["word"] for w in s.words], ["두부", "김밥"])
+
+
 class ChosenFrom(unittest.TestCase):
     """(나) user_chose인데 chosen_from이 사용자 턴이거나 뒤 턴이면 버린다."""
 
@@ -367,6 +427,20 @@ class EndSession(Workspace):
         self.assertEqual([e["match"] for e in log if e["event"] == "op"], ["pieces", "whole", None])
         import report
         self.assertEqual(report.m_stats(self.run_)["ops_by_pieces"], 1)
+
+    def test_jarvis_words_logged_and_counted_apart_from_evidence(self):
+        reply = json.dumps({"ops": [add("산책 코스 골라줘", turn=1, kind="계획", text="유성온천공원 코스를 산책할 계획"),
+                                    add("나 대전 유성구 사는데", turn=1, kind="프로필", text="대전 유성구에 산다")]},
+                           ensure_ascii=False)
+        self.play(1, [reply], turns=WALK_TURNS)
+        snap = self.snapshot(1)
+        self.assertEqual((snap["ops_applied"], snap["ops_dropped"]), (1, {"자비스 말에서 온 단어": 1}))
+        log = [json.loads(l) for l in (self.run_.logs_dir / "m_ops.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([e["jarvis_words"] for e in log if e["event"] == "op"],
+                         [[{"word": "유성온천공원", "turns": [1]}], []])
+        import report
+        stats = report.m_stats(self.run_)
+        self.assertEqual((stats["jarvis_word_dropped"], stats["evidence_dropped"]), (1, 0))
 
     def test_json_retry_then_success(self):
         sent = self.play(1, ["틀림", '{"ops": []}'])

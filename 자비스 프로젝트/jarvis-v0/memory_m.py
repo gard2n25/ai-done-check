@@ -8,6 +8,7 @@
 - 지시문은 옵시디언 `1단계/1-1 메모 지시문 v3.md` 1~5절과 글자 그대로 같아야 한다 (tests/test_memory_m.py가 확인).
 - 방식은 m_variant: M1 (jarvis_only 저장 안 함) / M2 (저장하고 따로 묶어 보여줌). 지시문은 규칙 5만 다르다.
 - 근거 검사 (설계 v4 2-2절 코드 확인 1번): 인용이 통째로 없으면 문장 조각마다 같은 턴 사용자 말에 있는지 본다.
+- 자비스 단어 검사 (설계 v5 2-2절 코드 확인 6번): user_said 줄의 text에 자비스 말에서만 온 단어가 있으면 버린다.
 """
 from __future__ import annotations
 
@@ -81,6 +82,52 @@ VARIANTS = ("M1", "M2")
 USER_ROLES = {"user", "사용자"}
 # 설계 v4 2-2절 코드 확인 1번: 인용을 문장 단위(. ? ! ~ 줄바꿈)로 나눈다
 QUOTE_SPLIT = re.compile(r"[.?!~\n]")
+# 설계 v5 2-2절 코드 확인 6번 (자비스 단어 검사)
+WORD_SPLIT = re.compile(r"[^\w]|_")  # 공백·문장부호·→·/·· 등 글자와 숫자가 아닌 것에서 자른다
+PARTICLES = sorted("을 를 이 가 은 는 에 에서 으로 로 와 과 도 의 랑 이랑 하고 에게 한테 까지 부터".split(), key=len, reverse=True)
+JARVIS_WORD_REASON = "자비스 말에서 온 단어"
+# 기준: 자비스에게서 온 단어가 3글자 이상 1개 이상, 또는 2글자 2개 이상이면 버린다 (미리 돌려 보기에서만 한 번 조정 가능)
+JARVIS_WORD_LONG = 3
+JARVIS_WORD_SHORT_COUNT = 2
+
+
+def text_words(text: str) -> list[str]:
+    """text를 단어로 나누고 끝의 조사를 뗀다. 조사보다 긴 단어에서만 떼므로 "역을" → "역"."""
+    words = []
+    for raw in WORD_SPLIT.split(unicodedata.normalize("NFC", str(text))):
+        word = normalize(raw)
+        if not word:
+            continue
+        for particle in PARTICLES:
+            if len(word) > len(particle) and word.endswith(particle):
+                word = word[: -len(particle)]
+                break
+        words.append(word)
+    return words
+
+
+def jarvis_words(text: str, turns: list[dict], current: list[dict]) -> list[dict]:
+    """자비스에게서 온 단어: 오늘 사용자 말 어디에도 없고, 오늘 자비스 말에는 있고, 지금 기억 목록에도 없다.
+    돌려주는 값: [{"word", "turns": [자비스 턴 번호]}] (나온 순서, 중복 없음)"""
+    user = [normalize(t["user"]) for t in turns]
+    jarvis = [normalize(t["assistant"]) for t in turns]
+    memory = [normalize(l["text"]) for l in current]
+    found, seen = [], set()
+    for word in text_words(text):
+        if word in seen:
+            continue
+        seen.add(word)
+        if any(word in u for u in user) or any(word in m for m in memory):
+            continue
+        at = [i for i, j in enumerate(jarvis, 1) if word in j]
+        if at:
+            found.append({"word": word, "turns": at})
+    return found
+
+
+def jarvis_words_drop(found: list[dict]) -> bool:
+    lengths = [len(f["word"]) for f in found]
+    return any(n >= JARVIS_WORD_LONG for n in lengths) or sum(n == 2 for n in lengths) >= JARVIS_WORD_SHORT_COUNT
 
 
 def rules_for(variant: str) -> str:
@@ -170,6 +217,8 @@ class Store:
         self.date = date
         self.turns = turns
         self.match = None  # 마지막 apply의 근거 비교 결과: "whole" (통째로 있음) / "pieces" (조각마다 있음) / None
+        self.words = []  # 마지막 apply에서 버린 이유가 된 자비스 단어 (설계 v5 2-2절 6번)
+        self.word_check = True  # 미리 돌려 보기(analysis/replay_jarvis_word_check.py)만 끈다
 
     def _new_id(self) -> str:
         self.next_id += 1
@@ -238,6 +287,7 @@ class Store:
     def apply(self, op) -> tuple[bool, str, list[str]]:
         """(적용했는가, 버린 이유, 바뀐 줄 id들)"""
         self.match = None
+        self.words = []
         if not isinstance(op, dict) or op.get("op") not in ("add", "update", "retire"):
             return False, "op가 add·update·retire가 아님", []
         kind = op["op"]
@@ -255,6 +305,11 @@ class Store:
         content, why = self._content(op, target)
         if content is None:
             return False, why, []
+        if self.word_check and content["source"] == "user_said":  # add·update만 여기 온다. user_chose·jarvis_only는 제외
+            found = jarvis_words(content["text"], self.turns, current_lines(self.lines))
+            if jarvis_words_drop(found):
+                self.words = found
+                return False, JARVIS_WORD_REASON, []
         chosen = None
         if content["source"] == "user_chose":
             chosen, why = self._chosen_from(op, evidence["turn"])
@@ -328,7 +383,8 @@ class StructuredMemory:
             match = store.match if applied else None
             results.append({"applied": applied, "reason": reason, "match": match})
             self._log({"session": session, "event": "op", "index": index, "op": op,
-                       "result": "applied" if applied else "dropped", "reason": reason, "ids": ids, "match": match})
+                       "result": "applied" if applied else "dropped", "reason": reason, "ids": ids, "match": match,
+                       "jarvis_words": store.words})
         assert len(store.lines) >= before, "기억 줄 수가 줄었다 (지우는 길은 없어야 한다)"
         dropped: dict[str, int] = {}
         for r in results:
