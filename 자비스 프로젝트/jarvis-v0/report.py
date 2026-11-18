@@ -202,13 +202,14 @@ def m_stats(run: Run) -> dict | None:
         if path.exists():
             snaps[session] = read_json(path)
     reasons = defaultdict(int)
-    total = applied = 0
+    total = applied = by_pieces = 0
     for snap in snaps.values():
         total += snap["ops_total"]
         applied += snap["ops_applied"]
+        by_pieces += snap.get("ops_by_pieces", 0)  # 설계 v4 2-2절 코드 확인 1번 (이전 실행에는 없음)
         for reason, count in snap["ops_dropped"].items():
             reasons[reason] += count
-    policy = "M1은 jarvis_only를 저장하지 않음"  # 지시문 규칙 4를 어긴 작업. 근거 검사 실패와 따로 센다
+    policy = "M1은 jarvis_only를 저장하지 않음"  # 지시문 규칙 5(v3. v2는 규칙 4)를 어긴 작업. 근거 검사 실패와 따로 센다
     evidence_dropped = sum(n for r, n in reasons.items() if r != policy)
     shrink = [s for s in snaps if s - 1 in snaps and len(snaps[s]["lines"]) < len(snaps[s - 1]["lines"])]
     memo_cost, memo_calls = 0.0, 0
@@ -243,6 +244,7 @@ def m_stats(run: Run) -> dict | None:
         "json_retries": sum(s["json_attempts"] - 1 for s in snaps.values()),
         "json_failed_sessions": [s for s, snap in snaps.items() if snap["json_failed"]],
         "shrink_sessions": shrink, "memo_cost": memo_cost, "memo_calls": memo_calls, "json_formats": formats,
+        "ops_by_pieces": by_pieces,
     }
 
 
@@ -255,7 +257,8 @@ def m_section(run: Run) -> str:
         ["작업 수 (세션 1~10)", stats["ops_total"]],
         ["적용", stats["ops_applied"]],
         ["근거 검사에서 버림", f"{stats['evidence_dropped']} ({pct(rate)})"],
-        [f"규칙 4 위반으로 버림 ({stats['variant']}, jarvis_only)", stats["policy_dropped"]],
+        ["적용 중 조각 비교로 근거가 통과한 수", stats["ops_by_pieces"]],
+        [f"규칙 5 위반으로 버림 ({stats['variant']}, jarvis_only)", stats["policy_dropped"]],
         ["JSON 형식 오류로 다시 요청한 수", stats["json_retries"]],
         ["받은 형식 (객체 {\"ops\": [...]} / 배열 [...])", f"객체 {stats['json_formats']['object']} / 배열 {stats['json_formats']['array']}"],
         ["JSON 3번 실패로 작업이 없던 세션", ", ".join(f"세션 {s}" for s in stats["json_failed_sessions"]) or "없음"],

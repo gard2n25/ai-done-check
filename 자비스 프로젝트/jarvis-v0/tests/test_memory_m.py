@@ -1,6 +1,6 @@
-"""기억 M 오프라인 테스트 (1단계 설계 v2 2-7절 6번 (가)~(사)). API 호출 없음.
+"""기억 M 오프라인 테스트 (1단계 설계 v4 2-7절 6번 (가)~(사)와 v3·v4 추가). API 호출 없음.
 
-지시문 기준: 옵시디언 `1단계/1-1 메모 지시문 v2.md` 1~5절의 코드 블록을 글자 그대로 옮긴 DOC_* 상수.
+지시문 기준: 옵시디언 `1단계/1-1 메모 지시문 v3.md` 1~5절의 코드 블록을 글자 그대로 옮긴 DOC_* 상수.
 옵시디언 볼트가 이 컴퓨터에 있으면 문서와 DOC_*가 같은지도 확인한다.
 """
 import json
@@ -23,12 +23,12 @@ from memory_m import Store, StructuredMemory, normalize, render
 from test_offline import Workspace, ok
 from test_plus_stage import logged_request, main_turns
 
-DOC_PATH = Path("C:/[나의 뇌구조] obsidian/나의 뇌구조/01-PROJECTS/사업/자비스 프로젝트/1단계/1-1 메모 지시문 v2.md")
+DOC_PATH = Path("C:/[나의 뇌구조] obsidian/나의 뇌구조/01-PROJECTS/사업/자비스 프로젝트/1단계/1-1 메모 지시문 v3.md")
 
-# 1-1 메모 지시문 v2 1~5절 코드 블록 (글자 그대로)
+# 1-1 메모 지시문 v3 1~5절 코드 블록 (글자 그대로)
 DOC_SYSTEM = '너는 개인 비서의 장기 기억을 관리한다. 기억은 지우지 않고, 필요한 작업만 JSON으로 낸다.'
 DOC_REQUEST = '오늘 대화를 보고, 사용자에 대한 기억 목록에 할 작업을 JSON으로만 출력해줘.\n\n오늘 날짜: {오늘 날짜, 예: 2026년 12월 3일 목요일}\n\n[지금 기억 목록]\n{지금(current) 줄을 한 줄에 하나씩: id | 종류 | 출처 | 내용. 없으면 "(아직 없음)"}\n\n[오늘 대화]\n{[t1 사용자] … / [t1 자비스] … 형식으로 턴마다}\n\n{3절 작업 종류와 규칙}\n\n{4절 출력 형식}'
-DOC_RULES = '작업 종류:\n- add: 새 사실을 더한다.\n- update: 지금 기억 중 바뀐 것을 새 내용으로 바꾼다. target에 바꿀 줄의 id를 쓴다.\n- retire: 더 이상 맞지 않는 기억을 \'예전\'으로 표시한다. 기록은 남고, 대화 때는 보이지 않는다. target에 그 줄의 id를 쓴다.\n기억을 지우는 작업은 없다.\n\n종류(kind): 프로필, 선호, 사람, 일정, 계획, 고름, 거절, 기타 중 하나.\n출처(source): user_said, user_chose, jarvis_only 중 하나.\n\n규칙:\n1. 사용자가 직접 말한 사실은 source "user_said"로 적는다. 부탁이나 질문 속에 섞여 말한 사실도 빠짐없이 적는다.\n2. 사용자가 자비스의 추천이나 제안 중에서 고르거나 받아들이면 kind "고름", source "user_chose"로 적는다. 무엇을 골랐는지 내용에 구체적으로 적는다. 사용자가 "그걸로", "너가 말한 것들"처럼 말하면 자비스 말을 보고 그게 무엇인지 풀어서 적는다. chosen_from에 그 추천을 한 자비스 턴 번호를 쓴다.\n3. 사용자가 자비스의 추천을 거절하면 kind "거절", source "user_said"로 적는다. 무엇을 거절했고, 대신 무엇을 원한다고 했는지 적는다.\n{M1} 4. 자비스가 추천만 하고 사용자가 고르지도 거절하지도 않은 것은 적지 않는다.\n{M2} 4. 자비스가 추천만 하고 사용자가 고르지도 거절하지도 않은 것은 kind "기타", source "jarvis_only"로 "자비스가 ~를 추천함 (사용자는 정하지 않음)"이라고 적는다. evidence에는 그 추천을 부탁한 사용자 턴을 쓴다.\n5. 모든 작업에는 evidence를 붙인다. evidence.turn은 근거가 되는 사용자 턴 번호이고, evidence.quote는 그 사용자 말에서 글자 그대로 옮긴 문구다. 자비스 말은 quote로 쓸 수 없다.\n6. 사용자가 "하겠다", "해볼게"처럼 앞으로 할 일로 말한 것은 kind "계획"으로 적는다. 이미 했다고 적지 않는다.\n7. 날짜·이름·장소·물건은 사용자가 쓴 표현을 살려 적는다. 다른 말로 바꾸거나 줄이지 않는다.\n8. 한 줄에는 사실 하나만 적는다. 지금 기억에 이미 같은 내용이 있으면 다시 적지 않는다.\n9. 사용자가 말하지 않은 내용과 자비스의 설명·조언은 적지 않는다.\n10. 오늘 새로 할 작업이 없으면 빈 목록을 낸다.'
+DOC_RULES = '작업 종류:\n- add: 새 사실을 더한다.\n- update: 지금 기억 중 바뀐 것을 새 내용으로 바꾼다. target에 바꿀 줄의 id를 쓴다.\n- retire: 더 이상 맞지 않는 기억을 \'예전\'으로 표시한다. 기록은 남고, 대화 때는 보이지 않는다. target에 그 줄의 id를 쓴다.\n기억을 지우는 작업은 없다.\n\n종류(kind): 프로필, 선호, 사람, 일정, 계획, 고름, 거절, 기타 중 하나.\n출처(source): user_said, user_chose, jarvis_only 중 하나.\n\n가장 중요한 규칙:\n1. 사용자가 자기 자신, 주변 사람, 일정, 사는 곳, 하는 일, 취향, 바뀐 상황에 대해 말한 사실은 모두 적는다. 부탁이나 질문 속에 섞여 있어도 적고, 사용자가 아무것도 고르지 않았어도 적는다. source는 "user_said"다.\n   예: "나 인천 연수구 사는데 맛집 추천해줘" → add, kind "프로필", text "인천 연수구에 산다"\n   예: "4월 6일에 이모 댁에 가기로 했어. 뭐 사 가지?" → add, kind "일정", text "4월 6일에 이모 댁에 간다"\n2. 오늘 대화를 첫 턴부터 마지막 턴까지 모두 읽고, 턴마다 규칙 1에 맞는 사실이 있는지 본다. 마지막 턴만 보고 판단하지 않는다.\n\n그 밖의 규칙:\n3. 사용자가 자비스의 추천이나 제안 중에서 고르거나 받아들이면 kind "고름", source "user_chose"로 적는다. 무엇을 골랐는지 내용에 구체적으로 적는다. 사용자가 "그걸로", "너가 말한 것들"처럼 말하면 자비스 말을 보고 그게 무엇인지 풀어서 적는다. chosen_from에 그 추천을 한 자비스 턴 번호를 쓴다.\n4. 사용자가 자비스의 추천을 거절하면 kind "거절", source "user_said"로 적는다. 무엇을 거절했고, 대신 무엇을 원한다고 했는지 적는다.\n{M1} 5. 자비스가 추천만 하고 사용자가 고르지도 거절하지도 않은 추천 내용은 적지 않는다. 적지 않는 것은 자비스의 추천 내용뿐이다. 같은 턴에서 사용자가 말한 사실은 규칙 1대로 적는다.\n{M2} 5. 자비스가 추천만 하고 사용자가 고르지도 거절하지도 않은 추천 내용은 kind "기타", source "jarvis_only"로 "자비스가 ~를 추천함 (사용자는 정하지 않음)"이라고 적는다. evidence에는 그 추천을 부탁한 사용자 턴을 쓰고, 부탁 없이 자비스가 먼저 추천했으면 그 추천 바로 앞의 사용자 턴을 쓴다. 같은 턴에서 사용자가 말한 사실은 규칙 1대로 따로 적는다.\n6. 모든 작업에는 evidence를 붙인다. evidence.turn은 근거가 되는 사용자 턴 번호이고, evidence.quote는 그 사용자 말에서 글자 그대로 옮긴 문구다. 여러 문장을 옮길 때는 순서를 바꾸지 않는다. 자비스 말은 quote로 쓸 수 없다.\n7. 사용자가 "하겠다", "해볼게"처럼 앞으로 할 일로 말한 것은 kind "계획"으로 적는다. 이미 했다고 적지 않는다.\n8. text는 그 줄만 읽어도 뜻이 통하는 문장으로 쓴다. 날짜·이름·장소·물건은 사용자가 쓴 표현 그대로 쓴다. "오케이 한번 해볼게", "그걸로 할게"처럼 사용자 말을 그대로 베끼지 말고, 무엇을 하는지 풀어서 쓴다.\n   예: 자비스가 우쿨렐레와 칼림바를 추천했고 사용자가 "오케이 첫 번째 걸로 할게"라고 하면 → kind "고름", text "새 취미 악기로 우쿨렐레를 고름"\n9. 사용자의 질문이나 부탁 자체("어떻게 연습해야 할까?", "~ 알려줘")는 사실이 아니므로 적지 않는다. 그 안에 들어 있는 사실만 규칙 1대로 적는다.\n10. 한 줄에는 사실 하나만 적는다. 지금 기억에 이미 같은 내용이 있으면 다시 적지 않는다.\n11. 사용자가 말하지 않은 내용과 자비스의 설명·조언은 적지 않는다.\n12. 오늘 새로 할 작업이 없으면 빈 목록을 낸다.'
 DOC_FORMAT = 'JSON만 출력한다. 설명은 쓰지 않는다.\n{"ops": [\n  {"op": "add", "kind": "...", "source": "...", "text": "...", "evidence": {"turn": 번호, "quote": "..."}, "chosen_from": {"turn": 번호}},\n  {"op": "update", "target": "id", "kind": "...", "source": "...", "text": "...", "evidence": {"turn": 번호, "quote": "..."}},\n  {"op": "retire", "target": "id", "evidence": {"turn": 번호, "quote": "..."}}\n]}\nchosen_from은 source가 user_chose일 때만 쓴다.'
 DOC_DISPLAY = '사용자에 대한 기억 (지금 기준):\n[프로필]\n- {내용}\n[선호]\n- {내용}\n[사람]\n- {내용}\n[일정]\n- {내용}\n[계획]\n- {내용}\n[사용자가 고른 것]\n- {내용}\n[사용자가 거절한 것]\n- {내용}\n[기타]\n- {내용}\n{M2만} [자비스가 추천했지만 사용자가 정하지 않은 것]\n- {내용}'
 
@@ -135,6 +135,46 @@ class Evidence(unittest.TestCase):
                         ({"op": "delete", "target": "m001"}, "op가 add·update·retire가 아님")]:
             self.assertEqual(s.apply(op)[:2], (False, why))
 
+
+SPA_TURNS = [  # 점검 실행 m1-r1-attempt1 세션 2처럼: 사용자 턴이 두 문장, 인용은 두 문장 순서를 바꿈
+    {"user": "기념일 선물 고민 중이야", "assistant": "1. 향수 2. 스파/마사지 쿠폰"},
+    {"user": "스파/마사지 쿠폰 좋다 이걸로 해야겠다\n스파/마사지는 여자친구랑 같이 할 수 있지?",
+     "assistant": "네, 커플 코스도 있어요."},
+]
+
+
+class EvidencePieces(unittest.TestCase):
+    """설계 v4 2-2절 코드 확인 1번: 통째로 없으면 문장 조각(. ? ! ~ 줄바꿈)마다 같은 턴 사용자 말에 있는지 본다."""
+
+    def test_reordered_two_sentences_pass_by_pieces(self):
+        s = store(turns=SPA_TURNS)
+        quote = "스파/마사지는 여자친구랑 같이 할 수 있지? 스파/마사지 쿠폰 좋다 이걸로 해야겠다"
+        applied, why, _ = s.apply(add(quote, turn=2, source="user_chose", kind="고름",
+                                      text="기념일 선물로 스파/마사지 쿠폰을 고름", chosen_from={"turn": 1}))
+        self.assertTrue(applied, why)
+        self.assertEqual(s.match, "pieces")
+        self.assertEqual(s.lines[0]["evidence"], {"session": 3, "turn": 2, "quote": quote})  # 인용은 받은 그대로 남긴다
+
+    def test_whole_quote_is_counted_as_whole(self):
+        s = store(turns=SPA_TURNS)
+        self.assertTrue(s.apply(add("스파/마사지 쿠폰 좋다 이걸로 해야겠다", turn=2))[0])
+        self.assertEqual(s.match, "whole")
+
+    def test_one_missing_piece_drops(self):
+        s = store(turns=SPA_TURNS)
+        for quote in ["스파/마사지 쿠폰 좋다. 향수도 살래!",            # 둘째 조각이 사용자 말에 없음
+                      "향수 2. 스파/마사지 쿠폰 좋다 이걸로 해야겠다",  # 첫 조각이 자비스 말
+                      "스파/마사지는 여자친구랑 같이 할 수 있지? 기념일 선물 고민 중이야"]:  # 다른 턴의 사용자 말
+            applied, why, _ = s.apply(add(quote, turn=2))
+            self.assertFalse(applied, quote)
+            self.assertTrue(why.startswith("근거 문구가 사용자 말에 없음"), why)
+            self.assertIsNone(s.match)
+        self.assertEqual(s.lines, [])
+
+    def test_split_marks(self):
+        s = store(turns=[{"user": "A안 좋아~ B안은 별로야! 그래서 C안으로 갈게. 정말?\n응", "assistant": "네"}])
+        self.assertTrue(s.apply(add("응\n정말? 그래서 C안으로 갈게~ B안은 별로야. A안 좋아!"))[0])
+        self.assertEqual(s.match, "pieces")
 
 class ChosenFrom(unittest.TestCase):
     """(나) user_chose인데 chosen_from이 사용자 턴이거나 뒤 턴이면 버린다."""
@@ -314,6 +354,19 @@ class EndSession(Workspace):
         self.assertEqual(memory_m.parse_ops('[1, 2'), (None, None))
         self.assertEqual(memory_m.parse_ops('{"ops": [{"op": "add"}]}')[1], "object")
         self.assertEqual(memory_m.parse_ops('[]'), ([], "array"))
+
+    def test_pieces_count_in_log_snapshot_and_report(self):
+        quote = "스파/마사지는 여자친구랑 같이 할 수 있지? 스파/마사지 쿠폰 좋다 이걸로 해야겠다"
+        reply = json.dumps({"ops": [add(quote, turn=2, text="스파/마사지 쿠폰을 사기로 함"),
+                                    add("기념일 선물 고민 중이야", turn=1, text="기념일 선물을 고민 중"),
+                                    add("향수도 살래. 스파/마사지 쿠폰 좋다", turn=2, text="향수")]}, ensure_ascii=False)
+        self.play(1, [reply], turns=SPA_TURNS)
+        snap = self.snapshot(1)
+        self.assertEqual((snap["ops_applied"], snap["ops_by_pieces"]), (2, 1))
+        log = [json.loads(l) for l in (self.run_.logs_dir / "m_ops.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([e["match"] for e in log if e["event"] == "op"], ["pieces", "whole", None])
+        import report
+        self.assertEqual(report.m_stats(self.run_)["ops_by_pieces"], 1)
 
     def test_json_retry_then_success(self):
         sent = self.play(1, ["틀림", '{"ops": []}'])

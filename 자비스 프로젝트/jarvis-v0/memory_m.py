@@ -1,17 +1,19 @@
-"""기억 M (1단계 설계 v2 2-2절): 한 줄 = 한 사실. 메모를 통째로 다시 쓰지 않는다.
+"""기억 M (1단계 설계 v4 2-2절): 한 줄 = 한 사실. 메모를 통째로 다시 쓰지 않는다.
 
 세션이 끝나면 메모 AI는 작업 목록(add·update·retire)만 JSON으로 내고, 코드가 근거를 확인한 뒤 적용한다.
 지우는 작업은 없으므로 current + past 줄 수는 줄지 않는다.
 
 - 기억 목록: memory/<run>/m_store.json (최신), 세션별 스냅숏 memory/<run>/m_history/session_NN.json
 - 작업 적용 기록 (통과·버림·이유, JSON 시도): logs/<run>/m_ops.jsonl
-- 지시문은 옵시디언 `1단계/1-1 메모 지시문 v2.md` 1~5절과 글자 그대로 같아야 한다 (tests/test_memory_m.py가 확인).
-- 방식은 m_variant: M1 (jarvis_only 저장 안 함) / M2 (저장하고 따로 묶어 보여줌). 지시문은 규칙 4만 다르다.
+- 지시문은 옵시디언 `1단계/1-1 메모 지시문 v3.md` 1~5절과 글자 그대로 같아야 한다 (tests/test_memory_m.py가 확인).
+- 방식은 m_variant: M1 (jarvis_only 저장 안 함) / M2 (저장하고 따로 묶어 보여줌). 지시문은 규칙 5만 다르다.
+- 근거 검사 (설계 v4 2-2절 코드 확인 1번): 인용이 통째로 없으면 문장 조각마다 같은 턴 사용자 말에 있는지 본다.
 """
 from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 import unicodedata
 
 from config import Run, korean_date, read_json, write_json
@@ -20,13 +22,13 @@ from groq_client import GroqClient
 MAX_TOKENS = 4096
 JSON_ATTEMPTS = 3  # 처음 1번 + 같은 요청 최대 2번 더 (설계 2-2절 4번)
 
-# 1-1 메모 지시문 v2 · 1절
+# 1-1 메모 지시문 v3 · 1절
 SYSTEM = "너는 개인 비서의 장기 기억을 관리한다. 기억은 지우지 않고, 필요한 작업만 JSON으로 낸다."
 
 # 2절 요청 본문 틀. {…}만 코드가 채운다.
 REQUEST_HEAD = "오늘 대화를 보고, 사용자에 대한 기억 목록에 할 작업을 JSON으로만 출력해줘."
 
-# 3절 작업 종류와 규칙 (규칙 4만 M1·M2가 다름)
+# 3절 작업 종류와 규칙 (지시문 v3. 규칙 5만 M1·M2가 다름)
 RULES_HEAD = """작업 종류:
 - add: 새 사실을 더한다.
 - update: 지금 기억 중 바뀐 것을 새 내용으로 바꾼다. target에 바꿀 줄의 id를 쓴다.
@@ -36,20 +38,27 @@ RULES_HEAD = """작업 종류:
 종류(kind): 프로필, 선호, 사람, 일정, 계획, 고름, 거절, 기타 중 하나.
 출처(source): user_said, user_chose, jarvis_only 중 하나.
 
-규칙:
-1. 사용자가 직접 말한 사실은 source "user_said"로 적는다. 부탁이나 질문 속에 섞여 말한 사실도 빠짐없이 적는다.
-2. 사용자가 자비스의 추천이나 제안 중에서 고르거나 받아들이면 kind "고름", source "user_chose"로 적는다. 무엇을 골랐는지 내용에 구체적으로 적는다. 사용자가 "그걸로", "너가 말한 것들"처럼 말하면 자비스 말을 보고 그게 무엇인지 풀어서 적는다. chosen_from에 그 추천을 한 자비스 턴 번호를 쓴다.
-3. 사용자가 자비스의 추천을 거절하면 kind "거절", source "user_said"로 적는다. 무엇을 거절했고, 대신 무엇을 원한다고 했는지 적는다."""
-RULE_4 = {
-    "M1": "4. 자비스가 추천만 하고 사용자가 고르지도 거절하지도 않은 것은 적지 않는다.",
-    "M2": '4. 자비스가 추천만 하고 사용자가 고르지도 거절하지도 않은 것은 kind "기타", source "jarvis_only"로 "자비스가 ~를 추천함 (사용자는 정하지 않음)"이라고 적는다. evidence에는 그 추천을 부탁한 사용자 턴을 쓴다.',
+가장 중요한 규칙:
+1. 사용자가 자기 자신, 주변 사람, 일정, 사는 곳, 하는 일, 취향, 바뀐 상황에 대해 말한 사실은 모두 적는다. 부탁이나 질문 속에 섞여 있어도 적고, 사용자가 아무것도 고르지 않았어도 적는다. source는 "user_said"다.
+   예: "나 인천 연수구 사는데 맛집 추천해줘" → add, kind "프로필", text "인천 연수구에 산다"
+   예: "4월 6일에 이모 댁에 가기로 했어. 뭐 사 가지?" → add, kind "일정", text "4월 6일에 이모 댁에 간다"
+2. 오늘 대화를 첫 턴부터 마지막 턴까지 모두 읽고, 턴마다 규칙 1에 맞는 사실이 있는지 본다. 마지막 턴만 보고 판단하지 않는다.
+
+그 밖의 규칙:
+3. 사용자가 자비스의 추천이나 제안 중에서 고르거나 받아들이면 kind "고름", source "user_chose"로 적는다. 무엇을 골랐는지 내용에 구체적으로 적는다. 사용자가 "그걸로", "너가 말한 것들"처럼 말하면 자비스 말을 보고 그게 무엇인지 풀어서 적는다. chosen_from에 그 추천을 한 자비스 턴 번호를 쓴다.
+4. 사용자가 자비스의 추천을 거절하면 kind "거절", source "user_said"로 적는다. 무엇을 거절했고, 대신 무엇을 원한다고 했는지 적는다."""
+RULE_5 = {
+    "M1": '5. 자비스가 추천만 하고 사용자가 고르지도 거절하지도 않은 추천 내용은 적지 않는다. 적지 않는 것은 자비스의 추천 내용뿐이다. 같은 턴에서 사용자가 말한 사실은 규칙 1대로 적는다.',
+    "M2": '5. 자비스가 추천만 하고 사용자가 고르지도 거절하지도 않은 추천 내용은 kind "기타", source "jarvis_only"로 "자비스가 ~를 추천함 (사용자는 정하지 않음)"이라고 적는다. evidence에는 그 추천을 부탁한 사용자 턴을 쓰고, 부탁 없이 자비스가 먼저 추천했으면 그 추천 바로 앞의 사용자 턴을 쓴다. 같은 턴에서 사용자가 말한 사실은 규칙 1대로 따로 적는다.',
 }
-RULES_TAIL = """5. 모든 작업에는 evidence를 붙인다. evidence.turn은 근거가 되는 사용자 턴 번호이고, evidence.quote는 그 사용자 말에서 글자 그대로 옮긴 문구다. 자비스 말은 quote로 쓸 수 없다.
-6. 사용자가 "하겠다", "해볼게"처럼 앞으로 할 일로 말한 것은 kind "계획"으로 적는다. 이미 했다고 적지 않는다.
-7. 날짜·이름·장소·물건은 사용자가 쓴 표현을 살려 적는다. 다른 말로 바꾸거나 줄이지 않는다.
-8. 한 줄에는 사실 하나만 적는다. 지금 기억에 이미 같은 내용이 있으면 다시 적지 않는다.
-9. 사용자가 말하지 않은 내용과 자비스의 설명·조언은 적지 않는다.
-10. 오늘 새로 할 작업이 없으면 빈 목록을 낸다."""
+RULES_TAIL = """6. 모든 작업에는 evidence를 붙인다. evidence.turn은 근거가 되는 사용자 턴 번호이고, evidence.quote는 그 사용자 말에서 글자 그대로 옮긴 문구다. 여러 문장을 옮길 때는 순서를 바꾸지 않는다. 자비스 말은 quote로 쓸 수 없다.
+7. 사용자가 "하겠다", "해볼게"처럼 앞으로 할 일로 말한 것은 kind "계획"으로 적는다. 이미 했다고 적지 않는다.
+8. text는 그 줄만 읽어도 뜻이 통하는 문장으로 쓴다. 날짜·이름·장소·물건은 사용자가 쓴 표현 그대로 쓴다. "오케이 한번 해볼게", "그걸로 할게"처럼 사용자 말을 그대로 베끼지 말고, 무엇을 하는지 풀어서 쓴다.
+   예: 자비스가 우쿨렐레와 칼림바를 추천했고 사용자가 "오케이 첫 번째 걸로 할게"라고 하면 → kind "고름", text "새 취미 악기로 우쿨렐레를 고름"
+9. 사용자의 질문이나 부탁 자체("어떻게 연습해야 할까?", "~ 알려줘")는 사실이 아니므로 적지 않는다. 그 안에 들어 있는 사실만 규칙 1대로 적는다.
+10. 한 줄에는 사실 하나만 적는다. 지금 기억에 이미 같은 내용이 있으면 다시 적지 않는다.
+11. 사용자가 말하지 않은 내용과 자비스의 설명·조언은 적지 않는다.
+12. 오늘 새로 할 작업이 없으면 빈 목록을 낸다."""
 
 # 4절 출력 형식
 OUTPUT_FORMAT = """JSON만 출력한다. 설명은 쓰지 않는다.
@@ -70,10 +79,12 @@ CHOSEN_MARK = " (사용자가 고름)"  # 설계 2-2절: user_chose 줄에 붙�
 SOURCES = ("user_said", "user_chose", "jarvis_only")
 VARIANTS = ("M1", "M2")
 USER_ROLES = {"user", "사용자"}
+# 설계 v4 2-2절 코드 확인 1번: 인용을 문장 단위(. ? ! ~ 줄바꿈)로 나눈다
+QUOTE_SPLIT = re.compile(r"[.?!~\n]")
 
 
 def rules_for(variant: str) -> str:
-    return "\n".join([RULES_HEAD, RULE_4[variant], RULES_TAIL])
+    return "\n".join([RULES_HEAD, RULE_5[variant], RULES_TAIL])
 
 
 def dialogue_text(turns: list[dict]) -> str:
@@ -158,6 +169,7 @@ class Store:
         self.session = session
         self.date = date
         self.turns = turns
+        self.match = None  # 마지막 apply의 근거 비교 결과: "whole" (통째로 있음) / "pieces" (조각마다 있음) / None
 
     def _new_id(self) -> str:
         self.next_id += 1
@@ -173,9 +185,15 @@ class Store:
         quote = evidence.get("quote")
         if not isinstance(quote, str) or not normalize(quote):
             return None, "evidence.quote 없음"
-        if normalize(quote) not in normalize(self.turns[turn - 1]["user"]):
-            in_jarvis = any(normalize(quote) in normalize(t["assistant"]) for t in self.turns)
-            return None, "근거 문구가 사용자 말에 없음" + (" (자비스 말에만 있음)" if in_jarvis else "")
+        user = normalize(self.turns[turn - 1]["user"])
+        if normalize(quote) in user:
+            self.match = "whole"
+        else:
+            pieces = [p for p in (normalize(piece) for piece in QUOTE_SPLIT.split(quote)) if p]
+            if len(pieces) < 2 or not all(p in user for p in pieces):
+                in_jarvis = any(normalize(quote) in normalize(t["assistant"]) for t in self.turns)
+                return None, "근거 문구가 사용자 말에 없음" + (" (자비스 말에만 있음)" if in_jarvis else "")
+            self.match = "pieces"
         return {"session": self.session, "turn": turn, "quote": quote}, ""
 
     def _chosen_from(self, op: dict, evidence_turn: int) -> tuple[dict | None, str]:
@@ -219,6 +237,7 @@ class Store:
 
     def apply(self, op) -> tuple[bool, str, list[str]]:
         """(적용했는가, 버린 이유, 바뀐 줄 id들)"""
+        self.match = None
         if not isinstance(op, dict) or op.get("op") not in ("add", "update", "retire"):
             return False, "op가 add·update·retire가 아님", []
         kind = op["op"]
@@ -306,9 +325,10 @@ class StructuredMemory:
         results = []
         for index, op in enumerate(ops or []):
             applied, reason, ids = store.apply(op)
-            results.append({"applied": applied, "reason": reason})
+            match = store.match if applied else None
+            results.append({"applied": applied, "reason": reason, "match": match})
             self._log({"session": session, "event": "op", "index": index, "op": op,
-                       "result": "applied" if applied else "dropped", "reason": reason, "ids": ids})
+                       "result": "applied" if applied else "dropped", "reason": reason, "ids": ids, "match": match})
         assert len(store.lines) >= before, "기억 줄 수가 줄었다 (지우는 길은 없어야 한다)"
         dropped: dict[str, int] = {}
         for r in results:
@@ -319,6 +339,7 @@ class StructuredMemory:
             "session": session, "date": date, "variant": self.variant, "next_id": store.next_id, "lines": store.lines,
             "json_attempts": attempts, "json_failed": ops is None, "json_format": received, "ops_total": len(results),
             "ops_applied": sum(r["applied"] for r in results), "ops_dropped": dropped,
+            "ops_by_pieces": sum(r["match"] == "pieces" for r in results),
             "tokens": tokens, "tokens_source": source,
         }
         write_json(self._snapshot_path(session), snapshot)
