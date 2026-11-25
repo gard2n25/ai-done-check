@@ -51,6 +51,8 @@ class Settings:
     # M이면 방식 "A" 자리(대화·퀴즈·채점의 방식 키)를 기억 M이 맡는다.
     memory_type: str = "A"
     m_variant: str = "M1"
+    # 1단계 설계 v6 2-9-1절: 기억을 보여줄 때 줄마다 적은 날을 붙인다. 기존 실행 config.json에는 없으므로 끄기로 읽힌다.
+    m_show_date: bool = False
 
 
 SCRIPT_VERSIONS = ("v2", "v3")

@@ -154,15 +154,23 @@ def normalize(text: str) -> str:
     return "".join(ch for ch in unicodedata.normalize("NFC", str(text)) if unicodedata.category(ch)[0] in "LN")
 
 
-def render(lines: list[dict], variant: str) -> str:
-    """자비스에게 보여주는 기억. current 줄만 종류별로, 빈 묶음은 뺀다. 줄이 하나도 없으면 빈 문자열."""
+def date_prefix(date: str) -> str:
+    """설계 v6 2-9-1절: 적은 날 date 기준 "(N월 N일) " 접두어."""
+    day = dt.date.fromisoformat(date)
+    return f"({day.month}월 {day.day}일) "
+
+
+def render(lines: list[dict], variant: str, show_date: bool = False) -> str:
+    """자비스에게 보여주는 기억. current 줄만 종류별로, 빈 묶음은 뺀다. 줄이 하나도 없으면 빈 문자열.
+    show_date(설정 m_show_date)가 참이면 줄마다 적은 날을 붙인다. jarvis_only 묶음도 같다."""
     groups: dict[str, list[str]] = {}
     for line in current_lines(lines):
+        prefix = date_prefix(line["date"]) if show_date else ""
         if line["source"] == "jarvis_only":
             if variant == "M2":
-                groups.setdefault("jarvis_only", []).append(line["text"])
+                groups.setdefault("jarvis_only", []).append(prefix + line["text"])
             continue
-        text = line["text"] + (CHOSEN_MARK if line["source"] == "user_chose" else "")
+        text = prefix + line["text"] + (CHOSEN_MARK if line["source"] == "user_chose" else "")
         groups.setdefault(line["kind"] if line["kind"] in KINDS else "기타", []).append(text)
     parts = []
     for key in (*KINDS, "jarvis_only"):
@@ -335,10 +343,10 @@ class StructuredMemory:
 
     # --- 자비스에게 보여주기 ---
     def context_for_turn(self, user_text: str, session: int) -> str:
-        return render(self._lines_after(session - 1), self.variant)
+        return render(self._lines_after(session - 1), self.variant, self._run.settings.m_show_date)
 
     def context_for_quiz(self, questions: list[str], cp: int) -> str:
-        return render(self._lines_after(cp), self.variant)
+        return render(self._lines_after(cp), self.variant, self._run.settings.m_show_date)
 
     def is_ready_for(self, cp: int) -> bool:
         return self._snapshot_path(cp).exists()

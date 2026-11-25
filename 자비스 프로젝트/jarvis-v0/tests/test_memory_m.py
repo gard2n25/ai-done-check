@@ -448,6 +448,93 @@ class EndSession(Workspace):
         self.assertEqual((self.snapshot(1)["json_attempts"], self.snapshot(1)["json_failed"]), (2, False))
 
 
+def dated_line(id_, text, kind="선호", source="user_said", status="current", date="2026-12-08"):
+    return {"id": id_, "text": text, "kind": kind, "source": source, "evidence": {"session": 1, "turn": 1, "quote": "x"},
+            "chosen_from": {"session": 1, "turn": 1} if source == "user_chose" else None, "status": status,
+            "replaced_by": None, "date": date}
+
+
+DATED = [
+    dated_line("m001", "대전 유성구에 산다", kind="프로필", date="2026-12-01"),
+    dated_line("m002", "채식 저녁을 먹는다", status="past", date="2026-12-03"),
+    dated_line("m003", "삼겹살을 먹고 싶다"),
+    dated_line("m004", "스파/마사지 쿠폰을 고름", kind="고름", source="user_chose", date="2026-12-02"),
+    dated_line("m005", "자비스가 유성천 따라 걷기를 추천함 (사용자는 정하지 않음)", kind="기타", source="jarvis_only",
+               date="2026-12-01"),
+]
+
+
+class ShowDate(unittest.TestCase):
+    """1단계 설계 v6 2-9-1절 ①: m_show_date가 참이면 줄마다 적은 날 "(N월 N일) "을 붙인다."""
+
+    def test_default_false_is_unchanged(self):
+        from config import Settings
+        self.assertFalse(Settings().m_show_date)
+        for variant in ("M1", "M2"):
+            self.assertEqual(render(DATED, variant, False), render(DATED, variant))
+        self.assertEqual(render(DATED, "M2"), "\n".join([
+            "사용자에 대한 기억 (지금 기준):", "[프로필]", "- 대전 유성구에 산다", "[선호]", "- 삼겹살을 먹고 싶다",
+            "[사용자가 고른 것]", "- 스파/마사지 쿠폰을 고름 (사용자가 고름)",
+            "[자비스가 추천했지만 사용자가 정하지 않은 것]", "- 자비스가 유성천 따라 걷기를 추천함 (사용자는 정하지 않음)"]))
+
+    def test_true_adds_prefix_including_jarvis_only_and_hides_past(self):
+        self.assertEqual(render(DATED, "M2", True), "\n".join([
+            "사용자에 대한 기억 (지금 기준):", "[프로필]", "- (12월 1일) 대전 유성구에 산다", "[선호]", "- (12월 8일) 삼겹살을 먹고 싶다",
+            "[사용자가 고른 것]", "- (12월 2일) 스파/마사지 쿠폰을 고름 (사용자가 고름)",
+            "[자비스가 추천했지만 사용자가 정하지 않은 것]",
+            "- (12월 1일) 자비스가 유성천 따라 걷기를 추천함 (사용자는 정하지 않음)"]))
+        self.assertNotIn("채식", render(DATED, "M2", True))  # past 줄은 여전히 보이지 않는다
+        self.assertNotIn("유성천", render(DATED, "M1", True))  # M1은 jarvis_only 묶음이 없다
+        self.assertEqual(render([], "M1", True), "")
+
+    def test_setting_reaches_chat_and_quiz(self):
+        from config import Settings
+
+        class FakeRun:
+            memory_dir = Path("unused")
+            settings = Settings(memory_type="M", m_variant="M2", m_show_date=True)
+
+        memory = StructuredMemory(FakeRun, GroqClient.__new__(GroqClient))
+        with mock.patch.object(memory, "_lines_after", return_value=DATED):
+            self.assertEqual(memory.context_for_quiz([], 10), render(DATED, "M2", True))
+            self.assertEqual(memory.context_for_turn("", 2), render(DATED, "M2", True))
+
+    @unittest.skipUnless((CODE / "logs" / "m2-r3" / "api_calls.jsonl").exists(), "본 실행 기록 없음")
+    def test_default_matches_prompts_sent_in_main_runs(self):
+        """기본값(false)으로 다시 만든 대화·퀴즈 시스템 프롬프트가 본 실행(m1-r1, m2-r3)에서 실제로 보낸 것과 글자까지 같다."""
+        from config import Settings
+        from quiz import session_date
+        style = "답은 자연스럽고 간결하게, 보통 세 문장 이내로 한다."
+        for name, variant in (("m1-r1", "M1"), ("m2-r3", "M2")):
+            class FakeRun:
+                memory_dir = CODE / "memory" / name
+                settings = Settings(memory_type="M", m_variant=variant)
+
+            memory = StructuredMemory(FakeRun, GroqClient.__new__(GroqClient))
+            sent = {}
+            for line in (CODE / "logs" / name / "api_calls.jsonl").read_text(encoding="utf-8").splitlines():
+                record = json.loads(line)
+                if record["attempt"] == 1:
+                    sent.setdefault(record["tag"], record["request"]["messages"][0]["content"])
+            checked = 0
+            for cp in (1, 3, 5, 10):
+                expected = system_prompt(session_date(cp), memory.label, memory.context_for_quiz([], cp))
+                for tag in [t for t in sent if t.startswith(f"quiz A cp{cp:02d} ")]:
+                    self.assertEqual(sent[tag], expected, f"{name} {tag}")
+                    checked += 1
+            for session in range(2, 11):
+                date = json.loads((CODE / "results" / name / "conversations" / "A" / f"session_{session:02d}.json")
+                                  .read_text(encoding="utf-8"))["date"]
+                expected = system_prompt(date, memory.label, memory.context_for_turn("", session), style=style)
+                # 고정 답 턴은 API를 부르지 않으므로 그 세션의 대화 호출 전부를 본다 (세션 안에서 기억은 같다)
+                tags = [t for t in sent if t.startswith(f"chat A s{session:02d} t")]
+                self.assertTrue(tags, f"{name} s{session}")
+                for tag in tags:
+                    self.assertEqual(sent[tag], expected, f"{name} {tag}")
+                    checked += 1
+            self.assertGreater(checked, 30)
+
+
 class TypeAUnchanged(Workspace):
     """(사) memory_type=A로 돌리면 기존 동작과 글자까지 같다."""
 
