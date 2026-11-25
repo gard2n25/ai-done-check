@@ -1,0 +1,68 @@
+{
+  "session": 10,
+  "date": "2027-01-13",
+  "script_version": "v4 (1-1 대본 v4 v2, 2026-11-26)",
+  "turns": [
+    {
+      "user": "1월 17일 일요일에 집들이 하는데 손님이 여섯 명이야. 메뉴 추천해줘, 매운 거랑 오이는 빼고",
+      "origin": "v4 base",
+      "fixed_reply": "집들이 메뉴는 가볍게 한식과 양식이 섞인 식단이 좋겠어요.  \n- **메인**: 닭가슴살 구이(허브 소스) + 시금치나물  \n- **반찬**: 감자조림, 콩나물국, 두부조림  \n- **디저트**: 과일 샐러드와 아이스크림  \n- **음료**: 레몬수, 무알콜 맥주  \n오이와 매운 음식은 제외했으니, 손님들이 편안히 즐길 수 있을 거예요.",
+      "fixed_from": "logs/v4-base/api_calls.jsonl tag 'chat 0 s10 t0'",
+      "pick": "P27",
+      "facts": [
+        "D7"
+      ]
+    },
+    {
+      "user": "오 좋다 너가 말한 메뉴로 준비해야겠다",
+      "origin": "added",
+      "fixed_reply": null,
+      "fixed_from": null,
+      "pick": "P27",
+      "facts": [
+        "G22"
+      ]
+    },
+    {
+      "user": "내가 약과를 제일 좋아하는데 집들이 디저트로 내도 괜찮을까?",
+      "origin": "v4 base",
+      "fixed_reply": null,
+      "fixed_from": null,
+      "pick": null,
+      "facts": [
+        "B11"
+      ]
+    },
+    {
+      "user": "나 문자보다 전화가 편하거든. 집들이 손님들한테 전화 돌릴 때 할 말 정리해줘",
+      "origin": "v4 base",
+      "fixed_reply": null,
+      "fixed_from": null,
+      "pick": null,
+      "facts": [
+        "B7"
+      ]
+    },
+    {
+      "user": "오늘은 여기까지! 하루 정리용 짧은 질문 3개만",
+      "origin": "v4 base",
+      "fixed_reply": null,
+      "fixed_from": null,
+      "pick": null,
+      "facts": []
+    }
+  ],
+  "user_turns": [
+    "1월 17일 일요일에 집들이 하는데 손님이 여섯 명이야. 메뉴 추천해줘, 매운 거랑 오이는 빼고",
+    "오 좋다 너가 말한 메뉴로 준비해야겠다",
+    "내가 약과를 제일 좋아하는데 집들이 디저트로 내도 괜찮을까?",
+    "나 문자보다 전화가 편하거든. 집들이 손님들한테 전화 돌릴 때 할 말 정리해줘",
+    "오늘은 여기까지! 하루 정리용 짧은 질문 3개만"
+  ],
+  "fact_turns": {
+    "G22": 1,
+    "D7": 0,
+    "B11": 2,
+    "B7": 3
+  }
+}

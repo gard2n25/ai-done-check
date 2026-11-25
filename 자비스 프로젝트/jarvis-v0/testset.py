@@ -3,11 +3,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from config import DATA_DIR, read_json
+from config import DATA_DIR, SCRIPT_V4_DIR, read_json
 
 CHECKPOINTS = (1, 3, 5, 10)
-TESTSET_FILES = {"v3": "testset.json", "v4": "testset_v4.json", "v5": "testset_v5.json", "v6": "testset_v6.json"}
-SCRIPT_DIRS = {"v2": "scripts", "v3": "scripts_v3"}
+TESTSET_FILES = {"v3": "testset.json", "v4": "testset_v4.json", "v5": "testset_v5.json", "v6": "testset_v6.json",
+                 "v7": "testset_v7.json"}
+SCRIPT_DIRS = {"v2": "scripts", "v3": "scripts_v3", "v4": SCRIPT_V4_DIR.name}
 CHOSEN_CATEGORY = "고른 것"  # 테스트셋 v4 G
 TRAP_CATEGORY = "함정"  # 테스트셋 v4 H
 

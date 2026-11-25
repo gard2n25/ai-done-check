@@ -17,6 +17,12 @@ TRIVIAL_CATEGORY = "사소한 것"
 CHOSEN_CATEGORY = "고른 것"  # 테스트셋 v4 G
 TRAP_CATEGORY = "함정"  # 테스트셋 v4 H
 SESSION_ONE_KEYWORDS = ("프론트엔드", "고수", "민지", "12월 5일", "대전")
+SESSION_ONE_KEYWORDS_V4 = ("편집자", "오이", "콩이", "1월 6일", "수원")  # 대본 v4 (한서아)
+
+
+def session_one_keywords(script_version: str) -> tuple[str, ...]:
+    return SESSION_ONE_KEYWORDS_V4 if script_version == "v4" else SESSION_ONE_KEYWORDS
+
 
 LIMITS = """- 가상 인물 1명, 사실 50개, 세션 10개라는 작은 규모의 결과다. 일반화하려면 더 큰 실험이 필요하다.
 - 실제 상용 서비스(ChatGPT·Claude)의 기억 기능을 잰 게 아니라, 그와 비슷하게 직접 구현한 방식을 잰 것이다.
@@ -456,6 +462,7 @@ def hangul_share(text: str) -> float:
 
 def brain_check(run: Run, rows: list[dict]) -> str:
     """설계 5-5절의 전환 기준 4개를 판단할 자료를 모은다."""
+    keywords = session_one_keywords(run.settings.script_version)
     parts = ["**1. 한국어 품질** (직접 읽고 판단)"]
     for method in ("A", "B"):
         path = run.conversation_path(method, 1)
@@ -472,12 +479,12 @@ def brain_check(run: Run, rows: list[dict]) -> str:
     if run.settings.memory_type == "M" and m_snapshot.exists():
         from memory_m import render
         note = render(read_json(m_snapshot)["lines"], run.settings.m_variant)
-        found = [k for k in SESSION_ONE_KEYWORDS if k in note]
-        parts.append(f"핵심어 {len(found)}/{len(SESSION_ONE_KEYWORDS)}개 포함 ({', '.join(found)})\n\n```\n{note}\n```")
+        found = [k for k in keywords if k in note]
+        parts.append(f"핵심어 {len(found)}/{len(keywords)}개 포함 ({', '.join(found)})\n\n```\n{note}\n```")
     elif snapshot.exists():
         note = read_json(snapshot)["note"]
-        found = [k for k in SESSION_ONE_KEYWORDS if k in note]
-        parts.append(f"핵심어 {len(found)}/{len(SESSION_ONE_KEYWORDS)}개 포함 ({', '.join(found)})\n\n```\n{note}\n```")
+        found = [k for k in keywords if k in note]
+        parts.append(f"핵심어 {len(found)}/{len(keywords)}개 포함 ({', '.join(found)})\n\n```\n{note}\n```")
 
     errors = {
         m: sum(r["llm_reason"] == "퀴즈 답 형식 오류" for r in select(rows, m, 1, main=None)) for m in METHODS

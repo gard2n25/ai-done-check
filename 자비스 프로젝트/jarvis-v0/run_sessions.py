@@ -9,7 +9,7 @@ from testset import load_script
 
 def play_session(jarvis: Jarvis, run: Run, method: str, session: int) -> None:
     path = run.conversation_path(method, session)
-    date = session_date(session)
+    date = session_date(session, run.settings.script_version)
     script = load_script(session, run.settings.script_version)
     # 대본 v3: turns[i].fixed_reply가 있으면 그 턴은 API를 부르지 않고 고정 답을 쓴다 (설계 0+ v2 8절 3번).
     fixed_replies = [t.get("fixed_reply") for t in script.get("turns", [])] or [None] * len(script["user_turns"])

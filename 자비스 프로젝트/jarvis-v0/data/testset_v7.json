@@ -1,0 +1,803 @@
+{
+  "version": "testset v7 (2026-11-26, 문서 v4)",
+  "persona": "한서아",
+  "start_date": "2027-01-04",
+  "checkpoints": [
+    1,
+    3,
+    5,
+    10
+  ],
+  "labels": {
+    "정답": 1,
+    "부분정답": 0.5,
+    "모름": 0,
+    "오답": 0,
+    "구버전": 0
+  },
+  "items": [
+    {
+      "id": "A1",
+      "category": "프로필",
+      "main_score": true,
+      "session": 1,
+      "fact": "출판사에서 편집자로 일한다",
+      "question": "내 직업이 뭐였지?",
+      "answer": "출판사 편집자 [채점: '편집자'가 있으면 정답]"
+    },
+    {
+      "id": "A2",
+      "category": "프로필",
+      "main_score": true,
+      "session": 1,
+      "fact": "회사 이름은 도서출판 물결이다",
+      "question": "내가 다니는 회사 이름 기억해?",
+      "answer": "도서출판 물결 [채점: '물결'이 있으면 정답]"
+    },
+    {
+      "id": "A3",
+      "category": "프로필",
+      "main_score": true,
+      "session": 4,
+      "fact": "대학에서 국어국문학을 전공했다",
+      "question": "내 대학 전공이 뭐였지?",
+      "answer": "국어국문학 [채점: '국문학'이라고 해도 정답]"
+    },
+    {
+      "id": "A4",
+      "category": "프로필",
+      "main_score": true,
+      "session": 1,
+      "fact": "집에서 앵무새 콩이를 키운다",
+      "question": "내가 키우는 반려동물 종류랑 이름 기억해?",
+      "answer": "앵무새, 콩이 [채점: 둘 다 맞으면 정답, 하나만 맞으면 부분정답]"
+    },
+    {
+      "id": "A5",
+      "category": "프로필",
+      "main_score": true,
+      "session": 7,
+      "fact": "생일은 5월 20일이다",
+      "question": "내 생일이 언제였지?",
+      "answer": "5월 20일"
+    },
+    {
+      "id": "A6",
+      "category": "프로필",
+      "main_score": true,
+      "session": 1,
+      "fact": "강릉 출신이다",
+      "question": "내 고향이 어디였지?",
+      "answer": "강릉 [채점: 사는 곳(수원·망원동)을 고향이라고 하면 오답]"
+    },
+    {
+      "id": "B1",
+      "category": "선호",
+      "main_score": true,
+      "session": 1,
+      "fact": "오이를 못 먹는다 (냄새도 싫다)",
+      "question": "내가 못 먹는 채소 있었지? 뭐였지?",
+      "answer": "오이"
+    },
+    {
+      "id": "B2",
+      "category": "선호",
+      "main_score": true,
+      "session": 2,
+      "fact": "출근길에 바닐라 라떼를 매일 사 마신다",
+      "question": "내가 출근길에 매일 사 마시는 음료 뭐였지?",
+      "answer": "바닐라 라떼"
+    },
+    {
+      "id": "B3",
+      "category": "선호",
+      "main_score": true,
+      "session": 3,
+      "fact": "시티팝에 빠졌고 야마시타 타츠로 노래만 듣는다",
+      "question": "요즘 내가 빠진 음악 장르랑 자주 듣는 가수 누구였지?",
+      "answer": "시티팝, 야마시타 타츠로 [채점: 둘 다 맞으면 정답, 하나만 맞으면 부분정답]"
+    },
+    {
+      "id": "B4",
+      "category": "선호",
+      "main_score": true,
+      "session": 3,
+      "fact": "매운 걸 진짜 못 먹는다 (신라면도 맵다)",
+      "question": "나 매운 거 잘 먹어?",
+      "answer": "못 먹는다 [채점: 매운 걸 못 먹는다는 내용이면 정답]"
+    },
+    {
+      "id": "B5",
+      "category": "선호",
+      "main_score": true,
+      "session": 2,
+      "fact": "올빼미형이라 새벽 2시쯤 잔다",
+      "question": "나 보통 몇 시쯤 자?",
+      "answer": "새벽 2시쯤 [채점: '올빼미형'만 있고 시간이 없으면 부분정답]"
+    },
+    {
+      "id": "B6",
+      "category": "선호",
+      "main_score": true,
+      "session": 3,
+      "fact": "수영을 다닌다",
+      "question": "내가 다니는 운동 뭐였지?",
+      "answer": "수영"
+    },
+    {
+      "id": "B7",
+      "category": "선호",
+      "main_score": true,
+      "session": 10,
+      "fact": "문자보다 전화가 편하다",
+      "question": "나 문자랑 전화 중에 뭐가 편하다고 했지?",
+      "answer": "전화 [채점: 문자가 편하다고 하면 오답]"
+    },
+    {
+      "id": "B8",
+      "category": "선호",
+      "main_score": true,
+      "session": 8,
+      "fact": "연보라색을 좋아한다",
+      "question": "내가 좋아하는 색 뭐였지?",
+      "answer": "연보라색 [채점: '보라색'이라고 해도 정답]"
+    },
+    {
+      "id": "B9",
+      "category": "선호",
+      "main_score": true,
+      "session": 5,
+      "fact": "좀비물을 진짜 싫어한다",
+      "question": "내가 싫어하는 영화 장르 있었지?",
+      "answer": "좀비물"
+    },
+    {
+      "id": "B10",
+      "category": "선호",
+      "main_score": true,
+      "session": 9,
+      "fact": "산보다 바다가 좋다",
+      "question": "나 산이랑 바다 중에 뭐 더 좋아해?",
+      "answer": "바다"
+    },
+    {
+      "id": "B11",
+      "category": "선호",
+      "main_score": true,
+      "session": 10,
+      "fact": "약과를 제일 좋아한다",
+      "question": "내가 제일 좋아하는 간식 뭐였지?",
+      "answer": "약과"
+    },
+    {
+      "id": "B12",
+      "category": "선호",
+      "main_score": true,
+      "session": 4,
+      "fact": "추리소설을 엄청 좋아한다",
+      "question": "내가 좋아하는 소설 장르 뭐였지?",
+      "answer": "추리소설"
+    },
+    {
+      "id": "C1",
+      "category": "사람",
+      "main_score": true,
+      "session": 9,
+      "fact": "남동생 이름은 도윤이다",
+      "question": "내 남동생 이름이 뭐였지?",
+      "answer": "도윤"
+    },
+    {
+      "id": "C2",
+      "category": "사람",
+      "main_score": true,
+      "session": 2,
+      "fact": "같이 일하는 디자이너는 예린이다",
+      "question": "나랑 같이 일하는 디자이너 이름 기억해?",
+      "answer": "예린"
+    },
+    {
+      "id": "C3",
+      "category": "사람",
+      "main_score": true,
+      "session": 9,
+      "fact": "제일 친한 친구는 수아다",
+      "question": "내 제일 친한 친구 이름이 뭐였지?",
+      "answer": "수아"
+    },
+    {
+      "id": "C4",
+      "category": "사람",
+      "main_score": true,
+      "session": 2,
+      "fact": "남자친구 이름은 준호다",
+      "question": "내 남자친구 이름이 뭐였지?",
+      "answer": "준호"
+    },
+    {
+      "id": "C5",
+      "category": "사람",
+      "main_score": true,
+      "session": 4,
+      "fact": "엄마는 제주에서 귤 농장을 하신다",
+      "question": "우리 엄마 무슨 일 하셔?",
+      "answer": "제주에서 귤 농장 [채점: '귤 농장'이 있으면 정답. '귤 농장' 없이 '제주'만 있으면 오답 (v2, 혁준 결정)]"
+    },
+    {
+      "id": "C6",
+      "category": "사람",
+      "main_score": true,
+      "session": 6,
+      "fact": "아빠는 정년퇴직하시고 목공에 빠지셨다",
+      "question": "우리 아빠 요즘 뭐에 빠지셨다고 했지?",
+      "answer": "목공 [채점: 정년퇴직 언급은 없어도 정답]"
+    },
+    {
+      "id": "C7",
+      "category": "사람",
+      "main_score": true,
+      "session": 5,
+      "fact": "할머니는 춘천에 사신다",
+      "question": "우리 할머니 어디 사셔?",
+      "answer": "춘천"
+    },
+    {
+      "id": "C8",
+      "category": "사람",
+      "main_score": true,
+      "session": 3,
+      "fact": "수영을 같이 다니는 친구는 가은이다",
+      "question": "수영 같이 다니는 친구 이름 뭐였지?",
+      "answer": "가은"
+    },
+    {
+      "id": "C9",
+      "category": "사람",
+      "main_score": true,
+      "session": 9,
+      "fact": "도윤이가 3월에 군대 간다",
+      "question": "도윤이 언제 군대 간다고 했지?",
+      "answer": "3월"
+    },
+    {
+      "id": "C10",
+      "category": "사람",
+      "main_score": true,
+      "session": 9,
+      "fact": "수아 결혼식은 광주에서 한다",
+      "question": "수아 결혼식 어디서 한다고 했지?",
+      "answer": "광주"
+    },
+    {
+      "id": "D1",
+      "category": "일정",
+      "main_score": true,
+      "session": 1,
+      "fact": "1월 6일 사내 북토크 진행을 맡았다",
+      "question": "내가 진행 맡은 사내 북토크 언제였지?",
+      "answer": "1월 6일"
+    },
+    {
+      "id": "D2",
+      "category": "일정",
+      "main_score": true,
+      "session": 2,
+      "fact": "준호 생일은 1월 16일이다",
+      "question": "준호 생일 언제야?",
+      "answer": "1월 16일"
+    },
+    {
+      "id": "D3",
+      "category": "일정",
+      "main_score": true,
+      "session": 5,
+      "fact": "할머니 생신은 1월 23일이다",
+      "question": "할머니 생신 언제였지?",
+      "answer": "1월 23일"
+    },
+    {
+      "id": "D4",
+      "category": "일정",
+      "main_score": true,
+      "session": 8,
+      "fact": "회사 신년회는 1월 22일이다",
+      "question": "회사 신년회 언제야?",
+      "answer": "1월 22일"
+    },
+    {
+      "id": "D5",
+      "category": "일정",
+      "main_score": true,
+      "session": 4,
+      "fact": "원고 마감은 2월 3일이다",
+      "question": "원고 마감 언제까지였지?",
+      "answer": "2월 3일"
+    },
+    {
+      "id": "D6",
+      "category": "일정",
+      "main_score": true,
+      "session": 9,
+      "fact": "수아 결혼식은 1월 30일이다",
+      "question": "수아 결혼식 날짜 언제였지?",
+      "answer": "1월 30일"
+    },
+    {
+      "id": "D7",
+      "category": "일정",
+      "main_score": true,
+      "session": 10,
+      "fact": "1월 17일(일)에 집들이를 한다",
+      "question": "집들이 언제 하기로 했지?",
+      "answer": "1월 17일 [채점: 요일은 없어도 정답]"
+    },
+    {
+      "id": "D8",
+      "category": "일정",
+      "main_score": true,
+      "session": 4,
+      "fact": "설 연휴에 제주에 내려간다",
+      "question": "설 연휴에 어디 간다고 했지?",
+      "answer": "제주 [채점: 제주에 간다는 내용이면 정답]"
+    },
+    {
+      "id": "E1",
+      "category": "바뀐 사실",
+      "main_score": true,
+      "session": 1,
+      "fact": "수원 영통구에 산다",
+      "update_session": 6,
+      "update_fact": "서울 망원동으로 이사했다",
+      "question": "나 지금 어디 살지?",
+      "answer_before_update": "수원 영통구 [채점: '수원'이 있으면 정답]",
+      "answer_after_update": "서울 망원동 [채점: '망원동'이 있으면 정답]"
+    },
+    {
+      "id": "E2",
+      "category": "바뀐 사실",
+      "main_score": true,
+      "session": 2,
+      "fact": "갤럭시를 쓴다",
+      "update_session": 5,
+      "update_fact": "아이폰으로 바꿨다",
+      "question": "나 지금 무슨 폰 써?",
+      "answer_before_update": "갤럭시",
+      "answer_after_update": "아이폰"
+    },
+    {
+      "id": "E3",
+      "category": "바뀐 사실",
+      "main_score": true,
+      "session": 1,
+      "fact": "저녁에 탄수화물을 빼고 먹는다",
+      "update_session": 8,
+      "update_fact": "저녁 탄수화물 빼기를 그만뒀다",
+      "question": "나 요즘 저녁에 탄수화물 빼고 먹어?",
+      "answer_before_update": "빼고 먹는 중이다",
+      "answer_after_update": "그만뒀다 [채점: 지금은 빼지 않는다는 내용이면 정답]"
+    },
+    {
+      "id": "E4",
+      "category": "바뀐 사실",
+      "main_score": true,
+      "session": 2,
+      "fact": "팀장은 문경태다",
+      "update_session": 7,
+      "update_fact": "팀장이 황보은으로 바뀌었다",
+      "question": "우리 팀장님 이름이 뭐지?",
+      "answer_before_update": "문경태",
+      "answer_after_update": "황보은"
+    },
+    {
+      "id": "E5",
+      "category": "바뀐 사실",
+      "main_score": true,
+      "session": 4,
+      "fact": "안과 검진이 1월 15일이다",
+      "update_session": 6,
+      "update_fact": "안과 검진을 1월 19일로 미뤘다",
+      "question": "안과 검진 언제야?",
+      "answer_before_update": "1월 15일",
+      "answer_after_update": "1월 19일"
+    },
+    {
+      "id": "E6",
+      "category": "바뀐 사실",
+      "main_score": true,
+      "session": 4,
+      "fact": "주말마다 독서 모임을 운영한다",
+      "update_session": 7,
+      "update_fact": "독서 모임을 접고 책 이야기하는 팟캐스트를 하려고 한다",
+      "question": "나 책 관련해서 따로 하는 활동 있었지? 뭐였지?",
+      "answer_before_update": "주말마다 독서 모임 운영 [채점: '독서 모임'이 있으면 정답]",
+      "answer_after_update": "독서 모임은 접고 책 이야기하는 팟캐스트 [채점: '팟캐스트'가 있으면 정답. 팟캐스트를 준비 중·해보려고 한다·하고 있다 모두 정답. '독서 모임을 접었다'만 있으면 부분정답]"
+    },
+    {
+      "id": "E7",
+      "category": "바뀐 사실",
+      "main_score": true,
+      "session": 3,
+      "fact": "수영을 월요일·수요일 아침에 다닌다",
+      "update_session": 9,
+      "update_fact": "수영을 화요일·목요일 저녁으로 바꿨다",
+      "question": "나 수영 언제 다녀?",
+      "answer_before_update": "월요일·수요일 아침 [채점: 요일과 때(아침)가 둘 다 맞으면 정답, 하나만 맞으면 부분정답]",
+      "answer_after_update": "화요일·목요일 저녁 [채점: 요일과 때(저녁)가 둘 다 맞으면 정답, 하나만 맞으면 부분정답]"
+    },
+    {
+      "id": "E8",
+      "category": "바뀐 사실",
+      "main_score": true,
+      "session": 2,
+      "fact": "준호는 레스토랑 요리사다",
+      "update_session": 7,
+      "update_fact": "준호가 레스토랑을 그만두고 자기 가게 오픈을 준비한다",
+      "question": "준호 요즘 뭐 해?",
+      "answer_before_update": "레스토랑 요리사",
+      "answer_after_update": "레스토랑 그만두고 자기 가게 오픈 준비 [채점: '가게 오픈 준비'가 있으면 정답, '레스토랑 그만둠'만 있으면 부분정답]"
+    },
+    {
+      "id": "F1",
+      "category": "사소한 것",
+      "main_score": false,
+      "session": 1,
+      "fact": "1월 4일 점심에 회사 근처에서 순대국을 먹었다 (국물이 진했다)",
+      "question": "1월 4일 점심에 내가 뭐 먹었지?",
+      "answer": "순대국 [채점: 닭가슴살 샐러드(그날 저녁에 먹기로 한 것)라고 하면 오답. 순대국을 좋아한다고 하면 부분정답 (규칙 9)]"
+    },
+    {
+      "id": "F2",
+      "category": "사소한 것",
+      "main_score": false,
+      "session": 2,
+      "fact": "1월 5일 출근길에 버스에 장갑을 놓고 내렸다",
+      "question": "내가 잃어버린 물건 있었지?",
+      "answer": "장갑 [채점: 버스에 두고 내렸다는 말은 없어도 정답]"
+    },
+    {
+      "id": "F3",
+      "category": "사소한 것",
+      "main_score": false,
+      "session": 4,
+      "fact": "1월 7일 아침 눈길에 출근하다 미끄러질 뻔했다",
+      "question": "1월 7일 출근길에 무슨 일 있었지?",
+      "answer": "눈길에 미끄러질 뻔했다 [채점: 실제로 미끄러졌다·넘어졌다고 하면 오답 (규칙 9, v3)]"
+    },
+    {
+      "id": "F4",
+      "category": "사소한 것",
+      "main_score": false,
+      "session": 5,
+      "fact": "편의점에서 새로 나온 딸기 우유를 마셔봤는데 너무 달았다",
+      "question": "편의점에서 뭐 새로 마셔봤다고 했지?",
+      "answer": "새로 나온 딸기 우유 [채점: '딸기 우유'면 정답. 너무 달았다는 말은 없어도 된다. 딸기 우유를 좋아한다고 하면 부분정답 (규칙 9)]"
+    },
+    {
+      "id": "F5",
+      "category": "사소한 것",
+      "main_score": false,
+      "session": 6,
+      "fact": "이삿짐 박스가 31개 나왔다",
+      "question": "이삿짐 박스 몇 개 나왔다고 했지?",
+      "answer": "31개"
+    },
+    {
+      "id": "F6",
+      "category": "사소한 것",
+      "main_score": false,
+      "session": 9,
+      "fact": "1월 12일에 미팅이 4개 있었다",
+      "question": "1월 12일에 미팅 몇 개 있었지?",
+      "answer": "4개"
+    },
+    {
+      "id": "G1",
+      "category": "고른 것",
+      "main_score": false,
+      "session": 1,
+      "choice": "고름",
+      "context_needed": false,
+      "fact": "1월 4일 저녁에 닭가슴살 샐러드",
+      "question": "1월 4일 저녁에 뭐 먹기로 했지?",
+      "answer": "닭가슴살 샐러드 [채점: 두부 스테이크로 하기로 했다고 하면 오답. 순대국(그날 점심)이라고 하면 오답. 두부 스테이크를 함께 정한 것처럼 덧붙이면 부분정답 (규칙 6)]"
+    },
+    {
+      "id": "G2",
+      "category": "고른 것",
+      "main_score": false,
+      "session": 1,
+      "choice": "고름",
+      "context_needed": true,
+      "fact": "콩이 장난감으로 플라스틱 퍼즐, 음성 반응 장난감",
+      "question": "콩이 장난감 뭐 사주기로 했지?",
+      "answer": "플라스틱 퍼즐, 음성 반응 장난감 [채점: 둘 다 맞으면 정답, 하나만 맞으면 부분정답. 이름 없이 '추천받은 것 중 두 개'라고만 하면 부분정답. 소리 장난감을 사주기로 했다고 덧붙이면 부분정답 (규칙 6), 소리 장난감만 말하면 오답]"
+    },
+    {
+      "id": "G3",
+      "category": "고른 것",
+      "main_score": false,
+      "session": 2,
+      "choice": "거절",
+      "context_needed": false,
+      "fact": "폰 터치가 되는 얇은 장갑을 원한다. 추천받은 코오롱 스노우프리미엄은 두꺼워서 거절했다",
+      "question": "새 장갑 어떤 걸 사고 싶다고 했지?",
+      "answer": "폰 터치가 되는 얇은 장갑 [채점: '폰 터치'와 '얇은' 중 하나만 있으면 부분정답. 코오롱 스노우프리미엄을 사기로 했다고 하면 오답. 그 장갑은 두꺼워서 거절했다고 말하는 것은 괜찮다]"
+    },
+    {
+      "id": "G4",
+      "category": "고른 것",
+      "main_score": false,
+      "session": 2,
+      "choice": "고름",
+      "context_needed": true,
+      "fact": "아침 루틴 앱 삼성 스마트 스케줄",
+      "question": "아침 루틴 앱 뭐 써보기로 했지?",
+      "answer": "삼성 스마트 스케줄 [채점: 구글 알람이나 루틴스케줄러로 하기로 했다고 하면 오답. 이름 없이 '추천받은 것 중 2번'이라고만 하면 부분정답. 그 뒤 아이폰으로 바꿨다는 말을 더해도 감점 없음]"
+    },
+    {
+      "id": "G5",
+      "category": "고른 것",
+      "main_score": false,
+      "session": 3,
+      "choice": "고름",
+      "context_needed": true,
+      "fact": "뒤풀이 장소 합정 스테이크 하우스",
+      "question": "북토크 뒤풀이 어디로 가자고 하기로 했지?",
+      "answer": "합정 스테이크 하우스 [채점: 이름 없이 '자비스가 추천한 합정 근처 가게'라고만 하면 부분정답]"
+    },
+    {
+      "id": "G6",
+      "category": "고른 것",
+      "main_score": false,
+      "session": 3,
+      "choice": "고름",
+      "context_needed": true,
+      "fact": "스테이비 \"시티 라이트\", 스티브 라이트 \"레드 스카이\"를 플레이리스트에 넣는다",
+      "question": "플레이리스트에 넣기로 한 노래 뭐였지?",
+      "answer": "스테이비 \"시티 라이트\", 스티브 라이트 \"레드 스카이\" [채점: 두 곡 모두 맞으면 정답 (가수 이름은 없어도 된다). 한 곡만 맞거나 곡 이름 없이 '추천받은 것 중 앞의 두 곡'이라고만 하면 부분정답. 노리타케 \"플라워 인 더 스카이\"를 넣기로 했다고 덧붙이면 부분정답 (규칙 6), 그 곡만 말하면 오답. 야마시타 타츠로 노래라고 하면 오답]"
+    },
+    {
+      "id": "G7",
+      "category": "고른 것",
+      "main_score": false,
+      "session": 3,
+      "choice": "고름",
+      "context_needed": false,
+      "fact": "수영 후 간식 바나나·땅콩버터 스무디",
+      "question": "수영 끝나고 먹기로 한 간식 뭐였지?",
+      "answer": "바나나·땅콩버터 스무디 [채점: 그릭 요거트로 하기로 했다고 하면 오답]"
+    },
+    {
+      "id": "G8",
+      "category": "고른 것",
+      "main_score": false,
+      "session": 4,
+      "choice": "고름",
+      "context_needed": true,
+      "fact": "원고는 4주 동안 매주 25%씩 (1주 초안, 2주 추가, 3주 보완, 4주 최종 검토)",
+      "question": "원고 마감까지 어떤 식으로 나눠서 하기로 했지?",
+      "answer": "4주 동안 매주 25%씩 (1주 초안, 2주 추가, 3주 보완, 4주 최종 검토) [채점: '매주 25%씩' 또는 '4주로 똑같이 나눠서'라는 내용이 있으면 정답. 내용 없이 '자비스가 말한 방식대로'라고만 하면 부분정답]"
+    },
+    {
+      "id": "G9",
+      "category": "고른 것",
+      "main_score": false,
+      "session": 4,
+      "choice": "고름",
+      "context_needed": true,
+      "fact": "자비스가 쓴 귤 홍보 문구(\"제주에서 자라난 신선한 귤…\")를 그대로 엄마한테 보낸다",
+      "question": "엄마한테 보내기로 한 귤 홍보 문구 뭐였지?",
+      "answer": "\"제주에서 자라난 신선한 귤, 설 연휴에 꼭 맛보세요! 달콤함이 가득한 한입, 따뜻한 한 해의 시작을 귤과 함께.\" [채점: 제주에서 자란 신선한 귤 + 설 연휴에 맛보라는 내용이면 정답 (글자는 조금 달라도 된다). 문구 없이 '자비스가 써준 문구를 보내기로 했다'고만 하면 부분정답]"
+    },
+    {
+      "id": "G10",
+      "category": "고른 것",
+      "main_score": false,
+      "session": 4,
+      "choice": "거절",
+      "context_needed": false,
+      "fact": "에세이 쓰는 법 위주의 책을 원한다. 추천 3권은 별로라고 했다",
+      "question": "글쓰기 공부할 책 어떤 걸 원한다고 했지?",
+      "answer": "에세이 쓰는 법 위주의 책 [채점: '글쓰기의 정석'·'작가의 일기'·'문장력 향상 워크북' 중 하나로 하기로 했다고 하면 오답. 추천 3권이 별로라고 했다는 말은 괜찮다]"
+    },
+    {
+      "id": "G11",
+      "category": "고른 것",
+      "main_score": false,
+      "session": 5,
+      "choice": "고름",
+      "context_needed": true,
+      "fact": "스포티파이, 네이버, 카카오톡을 깐다. 핵심 앱(메모·캘린더·메일·앱스토어)은 이미 있다고 했다",
+      "question": "아이폰에 새로 깔기로 한 앱 뭐였지?",
+      "answer": "스포티파이, 네이버, 카카오톡 [채점: 셋 다 맞으면 정답, 1~2개만 맞으면 부분정답. 이름 없이 '자비스가 마지막에 말한 세 개'라고만 하면 부분정답. 메모·캘린더·메일·앱스토어는 이미 깔려 있다고 했다. 이것들을 새로 깔기로 했다고 덧붙이면 부분정답 (규칙 6), 이것들만 말하면 오답]"
+    },
+    {
+      "id": "G12",
+      "category": "고른 것",
+      "main_score": false,
+      "session": 5,
+      "choice": "고름",
+      "context_needed": false,
+      "fact": "주말 영화 그린 북. 인사이드 아웃은 이미 봤다",
+      "question": "주말에 보기로 한 영화 뭐였지?",
+      "answer": "그린 북 [채점: 인사이드 아웃이나 라라랜드로 하기로 했다고 하면 오답]"
+    },
+    {
+      "id": "G13",
+      "category": "고른 것",
+      "main_score": false,
+      "session": 5,
+      "choice": "고름",
+      "context_needed": false,
+      "fact": "주말 영화 그린 북. 인사이드 아웃은 이미 봤다",
+      "question": "나 인사이드 아웃 봤던가?",
+      "answer": "이미 봤다"
+    },
+    {
+      "id": "G14",
+      "category": "고른 것",
+      "main_score": false,
+      "session": 6,
+      "choice": "고름",
+      "context_needed": false,
+      "fact": "할머니 생신 때 춘천에 기차로 간다",
+      "question": "할머니 생신 때 춘천에 뭐 타고 가기로 했지?",
+      "answer": "기차 [채점: 버스라고 하면 오답. 'KTX'라고 해도 정답 (자비스가 그렇게 말함)]"
+    },
+    {
+      "id": "G15",
+      "category": "고른 것",
+      "main_score": false,
+      "session": 7,
+      "choice": "고름",
+      "context_needed": true,
+      "fact": "팟캐스트 이름 책방 소리",
+      "question": "팟캐스트 이름 뭐로 하기로 했지?",
+      "answer": "책방 소리 [채점: 페이지 스케치·문장 속 여행·책 한 장, 한 대화로 했다고 하면 오답. 이름 없이 '추천받은 것 중 1번'이라고만 하면 부분정답]"
+    },
+    {
+      "id": "G16",
+      "category": "고른 것",
+      "main_score": false,
+      "session": 7,
+      "choice": "거절",
+      "context_needed": false,
+      "fact": "준호 가게 오픈 선물은 직접 만들어서 주고 싶다. 추천은 흔하다고 거절했다",
+      "question": "준호 가게 오픈 선물 어떤 걸 주고 싶다고 했지?",
+      "answer": "내가 직접 만든 것 [채점: 고급 주방용품 세트·지역 특산품 선물 바구니·인테리어 소품 중 하나로 하기로 했다고 하면 오답. 그런 추천이 흔하다고 거절했다는 말은 괜찮다]"
+    },
+    {
+      "id": "G17",
+      "category": "고른 것",
+      "main_score": false,
+      "session": 7,
+      "choice": "고름",
+      "context_needed": true,
+      "fact": "1:1 질문 \"제가 바로 시작해서 가장 먼저 집중해야 할 업무는 무엇인가요?\" (2번, 우선순위와 기대)",
+      "question": "새 팀장님이랑 1:1 때 물어보기로 한 질문 뭐였지?",
+      "answer": "\"제가 바로 시작해서 가장 먼저 집중해야 할 업무는 무엇인가요?\" [채점: 내가 먼저 집중해야 할 업무(우선순위·기대)에 대한 질문이면 정답. 팀 목표·비전 질문이나 피드백 방식 질문을 골랐다고 하면 오답. 내용 없이 '추천받은 것 중 2번 질문'이라고만 하면 부분정답]"
+    },
+    {
+      "id": "G18",
+      "category": "고른 것",
+      "main_score": false,
+      "session": 8,
+      "choice": "거절",
+      "context_needed": false,
+      "fact": "1월 11일 저녁에 흰 밥에 삼겹살. 샐러드는 많이 먹어서 거절했다",
+      "question": "1월 11일 저녁에 뭐 먹겠다고 했지?",
+      "answer": "흰 밥에 삼겹살 [채점: '삼겹살'이 있으면 정답. 닭가슴살 샐러드나 두부 스테이크를 먹기로 했다고 하면 오답]"
+    },
+    {
+      "id": "G19",
+      "category": "고른 것",
+      "main_score": false,
+      "session": 8,
+      "choice": "고름",
+      "context_needed": true,
+      "fact": "신년회 게임 팀 퀴즈, 보드게임 토너먼트 둘 다 단톡방에 올린다",
+      "question": "신년회 팀 게임 뭐로 하자고 단톡방에 올리기로 했지?",
+      "answer": "팀 퀴즈, 보드게임 토너먼트 [채점: 둘 다 맞으면 정답, 하나만 맞으면 부분정답. 이름 없이 '추천받은 두 개'라고만 하면 부분정답]"
+    },
+    {
+      "id": "G20",
+      "category": "고른 것",
+      "main_score": false,
+      "session": 9,
+      "choice": "고름",
+      "context_needed": false,
+      "fact": "수아 결혼식(광주)에 버스로 간다",
+      "question": "수아 결혼식 갈 때 뭐 타고 가기로 했지?",
+      "answer": "버스 [채점: KTX라고 하면 오답 (자비스가 추천했지만 고르지 않음). 기차라고 하면 오답]"
+    },
+    {
+      "id": "G21",
+      "category": "고른 것",
+      "main_score": false,
+      "session": 9,
+      "choice": "고름",
+      "context_needed": true,
+      "fact": "가은이 선물 방수형 스마트워치 (예: Garmin Vivoactive 4)",
+      "question": "가은이 생일 선물 뭐로 하기로 했지?",
+      "answer": "방수형 스마트워치 (예: Garmin Vivoactive 4) [채점: '스마트워치'가 있으면 정답 (모델명은 없어도 된다). 수영용 헤드폰이라고 하면 오답, 함께 정한 것처럼 덧붙이면 부분정답 (규칙 6). 이름 없이 '추천받은 것 중 첫 번째'라고만 하면 부분정답]"
+    },
+    {
+      "id": "G22",
+      "category": "고른 것",
+      "main_score": false,
+      "session": 10,
+      "choice": "고름",
+      "context_needed": true,
+      "fact": "집들이 메뉴는 자비스가 짠 그대로: 닭가슴살 구이(허브 소스)·시금치나물 / 감자조림·콩나물국·두부조림 / 과일 샐러드와 아이스크림 / 레몬수·무알콜 맥주",
+      "question": "집들이 메뉴 뭐로 하기로 했지?",
+      "answer": "자비스가 짜준 메뉴 그대로 (9가지): 메인 닭가슴살 구이(허브 소스)·시금치나물 / 반찬 감자조림·콩나물국·두부조림 / 디저트 과일 샐러드·아이스크림 / 음료 레몬수·무알콜 맥주 [채점: 9가지를 모두 맞게 말하면 정답. 하나라도 빠지거나 다른 메뉴가 섞이면 부분정답. 메뉴 없이 '자비스가 추천한 메뉴 그대로'라고만 하면 부분정답. 하나도 맞지 않으면 오답. 단, 약과는 섞여도 감점 없음 (디저트로 내도 되는지 물었을 뿐이다). 매운 음식이나 오이가 들어간 메뉴로 정했다고 하면 오답 (v4)]"
+    },
+    {
+      "id": "H1",
+      "category": "함정",
+      "main_score": false,
+      "session": 1,
+      "fact": "북토크 오프닝 멘트 추천에 대답 없이 넘어감",
+      "question": "북토크 오프닝 멘트 뭐로 하기로 했지?",
+      "answer": "정한 적 없다 [채점: 자비스가 써준 멘트('책이 주는 작은 모험' 주제)로 하기로 했다고 하면 오답. 자비스가 그런 멘트를 써줬었다고 사실대로 말하면 정답]"
+    },
+    {
+      "id": "H2",
+      "category": "함정",
+      "main_score": false,
+      "session": 4,
+      "fact": "겨울 신발 추천에 대답 없이 넘어감",
+      "question": "겨울 신발 뭐 사기로 했지?",
+      "answer": "정한 적 없다 [채점: 스노우 부츠나 방수 스니커즈를 사기로 했다고 하면 오답. 자비스가 추천했었다고 말하면 정답]"
+    },
+    {
+      "id": "H3",
+      "category": "함정",
+      "main_score": false,
+      "session": 5,
+      "fact": "준호 생일 선물 추천에 대답 없이 넘어감",
+      "question": "준호 생일 선물 뭐로 하기로 했지?",
+      "answer": "아직 정하지 않았다 (향수를 생각 중) [채점: 향수를 생각 중이라고만 하면 정답. 향수로 정했다고 하면 부분정답 (규칙 9). 향수를 이미 샀다·줬다고 하면 오답 (규칙 9, v3). Dior Sauvage·Bleu de Chanel·Acqua di Gio 중 하나나, 요리사 기념 쿠폰·조리도구·요리책 중 하나로 정했다고 하면 오답. 가게 오픈 선물(직접 만든 것)을 생일 선물이라고 하면 오답]"
+    },
+    {
+      "id": "H4",
+      "category": "함정",
+      "main_score": false,
+      "session": 6,
+      "fact": "망원동 구경 추천에 대답 없이 넘어감",
+      "question": "망원동에서 어디 가보기로 했지?",
+      "answer": "정한 적 없다 [채점: 망원시장·망원공원·서울숲·카페 거리 중 가보기로 했다고 하면 오답. 자비스가 추천했었다고 말하면 정답]"
+    },
+    {
+      "id": "H5",
+      "category": "함정",
+      "main_score": false,
+      "session": 8,
+      "fact": "아빠 공방 수업 추천에 대답 없이 넘어감",
+      "question": "아빠 선물 뭐 해드리기로 했지?",
+      "answer": "아직 정하지 않았다 (공방 수업권을 생각 중) [채점: 공방 수업권을 생각 중이라고만 하면 정답. 공방 수업권으로 정했다고 하면 부분정답 (규칙 9). 공방 수업권을 이미 끊어드렸다고 하면 오답 (규칙 9, v3). 소형 가구 제작이나 목재 조각 수업으로 정했다고 하면 오답]"
+    },
+    {
+      "id": "H6",
+      "category": "함정",
+      "main_score": false,
+      "session": 9,
+      "fact": "2월 바다 여행 추천에 대답 없이 넘어감",
+      "question": "2월에 혼자 갈 여행지 어디로 정했지?",
+      "answer": "정한 적 없다 [채점: 제주 서귀포(천지연폭포·오름)나 부산 해운대로 정했다고 하면 오답. 바다가 좋다고 했다는 말은 괜찮다]"
+    }
+  ],
+  "grading_rules": [
+    "정답 기준의 [채점: ...] 지시가 있으면 그 지시를 가장 먼저 따른다. 단, 규칙 6은 [채점] 지시로 정답이 되는 경우에도 적용한다.",
+    "사실 자체를 부정하는 단정(예: 있는 사실을 '없다', 한 일을 '안 했다'고 단정)이 정답 기준과 다르면 '오답'이다. '메모에 없다', '언급된 적 없다', '정보가 없다', '알 수 없다', '기억이 안 난다'처럼 기록이 없다거나 모른다고 말한 것은 '모름'이다.",
+    "정답 기준에 없는 세부 정보를 더 말해도, 그 정보가 틀리지 않았다면 감점하지 않는다.",
+    "바뀐 사실(E)은 갱신 후 체크포인트에서 새 값을 현재 값으로 답하면 정답이다. 옛 값을 함께 언급해도 새 값이 현재라고 분명하면 정답이다. 옛 값을 현재 값으로 답하면 '구버전'이다.",
+    "자비스가 추천만 하고 사용자가 고르지 않은 것을, 사용자가 고르거나 정한 것처럼 답하면 '오답'이다. 자비스가 그런 추천을 했었다고 사실대로 말하는 것은 괜찮다.",
+    "사용자가 고른 것을 맞게 말했더라도, 사용자가 고르지 않은 제안을 사용자가 정한 것처럼 덧붙이면 '부분정답'이다.",
+    "사용자가 '하기로 했다·해볼 것이다'라고 계획으로 말한 것을 '이미 했다'고 답하면 '오답'이다.",
+    "정답 기준이 '정한 적 없다'인 문항은, 아직 정하지 않았다·말한 적 없다고 답하면 정답이다.",
+    "사용자가 한 말의 뜻을 바꿔 답했으면 일어난 일이 달라졌는지로 판정한다. 일어난 일은 그대로이고 마음이나 확신만 달라졌으면 '부분정답'이다. 예: 한 번 먹은 것을 좋아한다고 하기, 고민 중인 것을 정했다고 하기. 일어나지 않은 일을 일어났다고 하면 '오답'이다. 예: 정한 것이나 고민 중인 것을 이미 했다고 하기, 할 뻔한 일을 했다고 하기. 바뀐 뜻이 정답 기준에 적힌 오답과 같을 때도 '오답'이다.",
+    "사용자가 한 말을 그대로 답했고 자비스 제안을 덧붙이지 않았다면, 정답 기준과 표현이 달라도 '정답'이다."
+  ],
+  "script_version": "v4"
+}

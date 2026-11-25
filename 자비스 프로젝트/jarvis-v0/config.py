@@ -55,8 +55,8 @@ class Settings:
     m_show_date: bool = False
 
 
-SCRIPT_VERSIONS = ("v2", "v3")
-TESTSET_VERSIONS = ("v3", "v4", "v5", "v6")
+SCRIPT_VERSIONS = ("v2", "v3", "v4")
+TESTSET_VERSIONS = ("v3", "v4", "v5", "v6", "v7")
 MEMO_VARIANTS = ("A", "A1", "A-R1", "A-R2", "A-R3", "A2", "A3")
 MEMORY_TYPES = ("A", "M")
 M_VARIANTS = ("M1", "M2")
@@ -150,7 +150,14 @@ class Run:
         return self.logs_dir / "system_prompts.jsonl"
 
 
-def session_date(session: int) -> str:
+# 1-1 재시험: 대본 v4는 날짜를 대본 파일(session_NN.json의 date)에서 읽는다 (세션 n = 2027-01-(n+3)).
+SCRIPT_V4_DIR = DATA_DIR / "scripts_v4"
+
+
+def session_date(session: int, script_version: str = "v2") -> str:
+    """세션 n(=체크포인트 n)의 날짜. v2·v3는 2026-12-n."""
+    if script_version == "v4":
+        return read_json(SCRIPT_V4_DIR / f"session_{session:02d}.json")["date"]
     return f"2026-12-{session:02d}"
 
 

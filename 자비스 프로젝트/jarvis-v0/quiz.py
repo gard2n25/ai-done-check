@@ -39,9 +39,24 @@ ANSWER_REVEALED_BY_V4 = {
     "E6": {"G7", "G15"},  # 가계부 (옛 값), 등산 기록 앱
     "F4": {"G8"},  # 컵라면
 }
+# 테스트셋 v7 (대본 v4, 한서아): 왼쪽 문항의 정답이 오른쪽 문항의 질문에 나온다 (E는 새 값).
+ANSWER_REVEALED_BY_V7 = {
+    "A4": {"G2"},  # 콩이
+    "B6": {"G7", "C8", "E7"},  # 수영
+    "C1": {"C9"},  # 도윤
+    "C3": {"C10", "D6", "G20"},  # 수아
+    "C4": {"D2", "E8", "G16", "H3"},  # 준호
+    "C5": {"G9"},  # 귤
+    "C7": {"G14"},  # 춘천
+    "C8": {"G21"},  # 가은
+    "E1": {"H4"},  # 망원동 (새 값)
+    "E2": {"G11"},  # 아이폰 (새 값)
+    "E6": {"G15"},  # 팟캐스트 (새 값)
+    "E8": {"G16"},  # 가게 오픈 (새 값)
+}
 # v5·v6는 v4와 질문이 같고 채점 규칙·정답 기준만 다르다.
 REVEALED_BY_TESTSET = {"v3": ANSWER_REVEALED_BY, "v4": ANSWER_REVEALED_BY_V4,
-                       "v5": ANSWER_REVEALED_BY_V4, "v6": ANSWER_REVEALED_BY_V4}
+                       "v5": ANSWER_REVEALED_BY_V4, "v6": ANSWER_REVEALED_BY_V4, "v7": ANSWER_REVEALED_BY_V7}
 
 
 def conflicts(first: str, second: str, revealed: dict = ANSWER_REVEALED_BY) -> bool:
@@ -109,12 +124,13 @@ def parse_answers(text: str, count: int) -> list[str] | None:
     return [str(answer).strip() for answer in answers]
 
 
-def ask_batch(jarvis: Jarvis, cp: int, batch: list[Question], tag: str) -> list[dict]:
+def ask_batch(jarvis: Jarvis, cp: int, batch: list[Question], tag: str, date: str | None = None) -> list[dict]:
+    date = date or session_date(cp)  # 대본 v4는 run_checkpoint가 대본 파일의 날짜를 넘긴다
     memory_text = jarvis.memory.context_for_quiz([q.question for q in batch], cp)
     prompt = quiz_prompt(batch)
     raw = ""
     for attempt in range(1, FORMAT_ATTEMPTS + 1):
-        raw = jarvis.answer_quiz(session_date(cp), memory_text, prompt, f"{tag} try{attempt}").content
+        raw = jarvis.answer_quiz(date, memory_text, prompt, f"{tag} try{attempt}").content
         answers = parse_answers(raw, len(batch))
         if answers is not None:
             return [{"id": q.id, "answer": a, "format_error": False} for q, a in zip(batch, answers)]
@@ -128,7 +144,7 @@ def run_checkpoint(jarvis: Jarvis, run: Run, cp: int, method: str) -> None:
     state = read_json(path) if path.exists() else {"cp": cp, "method": method, "answers": [], "batches_done": 0}
     for index, batch in enumerate(batches[state["batches_done"] :], state["batches_done"]):
         tag = f"quiz {method} cp{cp:02d} b{index}"
-        state["answers"] += ask_batch(jarvis, cp, batch, tag)
+        state["answers"] += ask_batch(jarvis, cp, batch, tag, session_date(cp, run.settings.script_version))
         state["batches_done"] = index + 1
         write_json(path, state)
         print(f"[{method}] CP{cp} 묶음 {index + 1}/{len(batches)}", flush=True)
