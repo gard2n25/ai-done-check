@@ -53,6 +53,11 @@ class Settings:
     m_variant: str = "M1"
     # 1단계 설계 v6 2-9-1절: 기억을 보여줄 때 줄마다 적은 날을 붙인다. 기존 실행 config.json에는 없으므로 끄기로 읽힌다.
     m_show_date: bool = False
+    # 1-1 메모 지시문 v5 (지시문 글은 v4, 설계 v7 2-10절). 기존 실행 config.json에는 없으므로 v3·끄기로 읽힌다.
+    m_prompt: str = "v3"  # v4면 첫 번째 묻기의 3절 규칙을 v4 것으로 쓴다
+    m_pick_pass: bool = False  # 6절: 고르는 턴 따로 묻기 (두 번째 묻기)
+    m_missing_pass: bool = False  # 7절: 빠진 것 다시 묻기 (세 번째 묻기)
+    m_jarvis_only_warn: bool = False  # 5절: M2 마지막 묶음을 경고 제목으로, 그 묶음 줄에는 날짜를 붙이지 않음
 
 
 SCRIPT_VERSIONS = ("v2", "v3", "v4")
@@ -60,6 +65,7 @@ TESTSET_VERSIONS = ("v3", "v4", "v5", "v6", "v7")
 MEMO_VARIANTS = ("A", "A1", "A-R1", "A-R2", "A-R3", "A2", "A3")
 MEMORY_TYPES = ("A", "M")
 M_VARIANTS = ("M1", "M2")
+M_PROMPTS = ("v3", "v4")
 
 
 class Run:
@@ -213,6 +219,17 @@ def add_version_args(parser: argparse.ArgumentParser) -> None:
                         help="기억 구조: A = 요약 메모, M = 한 줄 한 사실 (1단계 설계 v2, 기본 A)")
     parser.add_argument("--m-variant", dest="m_variant", choices=M_VARIANTS,
                         help="기억 M의 방식: M1 = 자비스 추천만 한 것은 저장 안 함, M2 = 저장하고 따로 보여줌 (기본 M1)")
+    # 아래는 켜기만 할 수 있다 (주지 않으면 None = 실행에 저장된 값을 그대로 쓴다)
+    parser.add_argument("--m-show-date", dest="m_show_date", action="store_const", const=True, default=None,
+                        help="기억 M을 보여줄 때 줄마다 적은 날 붙이기 (설계 v6 2-9-1절, 기본 끄기)")
+    parser.add_argument("--m-prompt", dest="m_prompt", choices=M_PROMPTS,
+                        help="기억 M 메모 지시문: v3 / v4 (1-1 메모 지시문 v5 3절 규칙, 기본 v3)")
+    parser.add_argument("--m-pick-pass", dest="m_pick_pass", action="store_const", const=True, default=None,
+                        help="고르는 턴 따로 묻기 (메모 지시문 v5 6절, 기본 끄기)")
+    parser.add_argument("--m-missing-pass", dest="m_missing_pass", action="store_const", const=True, default=None,
+                        help="빠진 것 다시 묻기 (메모 지시문 v5 7절, 기본 끄기)")
+    parser.add_argument("--m-jarvis-only-warn", dest="m_jarvis_only_warn", action="store_const", const=True,
+                        default=None, help="M2 추천만 한 것 묶음을 경고 제목으로, 날짜 없이 (메모 지시문 v5 5절, 기본 끄기)")
 
 
 def settings_overrides(args: argparse.Namespace) -> dict:
@@ -222,6 +239,11 @@ def settings_overrides(args: argparse.Namespace) -> dict:
         "memo_variant": args.memo_variant,
         "memory_type": args.memory_type,
         "m_variant": args.m_variant,
+        "m_show_date": args.m_show_date,
+        "m_prompt": args.m_prompt,
+        "m_pick_pass": args.m_pick_pass,
+        "m_missing_pass": args.m_missing_pass,
+        "m_jarvis_only_warn": args.m_jarvis_only_warn,
     }
     if hasattr(args, "jarvis_model"):
         overrides.update(

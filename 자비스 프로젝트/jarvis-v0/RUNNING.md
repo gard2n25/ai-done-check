@@ -194,6 +194,136 @@ python report.py --run m1-r1
 python analysis/compare_variants.py --runs pg-A-r1 pg-A-r2 p2-A-r3 pg-A2 p2-A2-r2 p2-A2-r3 pg-A3 p2-A3-r2 p2-A3-r3 m1-r1 m1-r2 m1-r3 m2-r1 m2-r2 m2-r3 --labels results/review_p2_claude/final_all.csv --out results/compare_m.md
 ```
 
+## 1단계 1-1 재시험: 대본 v4 · 테스트셋 v7 (옵시디언 `1단계/1단계 설계 v7` 2-12절)
+
+M1b·M2b의 메모 지시문은 `1단계/1-1 메모 지시문 v5.md` (지시문 글은 v4)와 글자 그대로 같다 (`tests/test_memory_m_v4.py`가 확인).
+
+| 인자 | 뜻 | 기본 |
+|---|---|---|
+| `--m-show-date` | 기억 줄마다 적은 날 "(N월 N일) " 붙이기 (설계 v6 2-9-1절) | 끄기 |
+| `--m-prompt v4` | 첫 번째 묻기의 3절 규칙을 v4로 (규칙 1·3 보강). system·요청 틀·출력 형식은 v3와 같음 | `v3` |
+| `--m-pick-pass` | 두 번째 묻기: 고르는 턴 따로 묻기 (6절). 2번째 턴부터 고르는 말이 든 사용자 턴이 없으면 묻지 않음 | 끄기 |
+| `--m-missing-pass` | 세 번째 묻기: 빠진 것 다시 묻기 (7절), add만 받음 | 끄기 |
+| `--m-jarvis-only-warn` | M2 마지막 묶음을 경고 제목으로, 그 묶음 줄에는 날짜 없음 (5절) | 끄기 |
+
+- M1b = `--memory-type M --m-variant M1 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass`
+- M2b = `--memory-type M --m-variant M2 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass --m-jarvis-only-warn`
+- 새 설정을 모두 끄면(기본) 지금의 M1·M2와 요청 글·적용·스냅숏·기록이 같다.
+- 메모 AI 로그 태그: `memo M1 s01`, `memo M1 s01 pick`, `memo M1 s01 missing` (JSON 다시 묻기는 뒤에 ` try2`·` try3`).
+- 새 설정이 하나라도 켜져 있으면 `m_ops.jsonl` 항목마다 `"pass": "main"/"pick"/"missing"`이 붙고, 스냅숏에 `passes`(묻기별 asked·attempts·json_failed·ops_total·ops_applied·ops_dropped·tokens, pick은 candidates도)가 더해진다. 맨 위 ops 수는 세 묻기의 합이다.
+
+**실행 12개와 순서** (설계 v7 2-12절):
+
+| 순서 | 실행 | 설정 |
+|---|---|---|
+| 1 | `v4-m1b-r1` (점검 실행) | M1b |
+| 2 | 멈춤 조건 확인 | 버림 30% 넘음, 빈 세션, 실행당 $0.2 넘음 중 하나라도 있으면 멈추고 보고. 지시문은 고치지 않는다 (코드 버그만) |
+| 3 | `v4-m1b-r2`·`r3` | M1b |
+| 4 | `v4-m2b-r1`~`r3` | M2b |
+| 5 | `v4-A-r1`~`r3` | `p2-A-r3`와 같음: `--memo-variant A`, `--collapse-guard` (기준 0.7) |
+| 6 | `v4-A2-r1`~`r3` | `p2-A2-r3`와 같음: `--memo-variant A2`, `--collapse-guard` |
+
+모두 `--script-version v4 --testset-version v7 --methods A`이고, 두뇌·temperature·추론 단계는 기본값(`gpt-oss-20b`, 0.3, `low`)이다.
+아래는 각 방식의 r1이다. r2·r3는 `--run` 이름만 바꾼다. 중간에 끊기면 같은 명령을 다시 실행한다.
+
+먼저 데이터 검사 (`errors 0`이어야 함):
+
+```bash
+python check_scripts_v4.py
+```
+
+M1b (`v4-m1b-r1`):
+
+```bash
+python run_sessions.py --run v4-m1b-r1 --script-version v4 --testset-version v7 --memory-type M --m-variant M1 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass --methods A
+```
+
+```bash
+python tools/m_metrics_v4.py --run v4-m1b-r1
+```
+
+```bash
+python quiz.py --run v4-m1b-r1 --script-version v4 --testset-version v7 --memory-type M --m-variant M1 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass --methods A
+```
+
+```bash
+python judge.py --run v4-m1b-r1 --script-version v4 --testset-version v7 --memory-type M --m-variant M1 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass
+```
+
+```bash
+python report.py --run v4-m1b-r1
+```
+
+M2b (`v4-m2b-r1`):
+
+```bash
+python run_sessions.py --run v4-m2b-r1 --script-version v4 --testset-version v7 --memory-type M --m-variant M2 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass --m-jarvis-only-warn --methods A
+```
+
+```bash
+python tools/m_metrics_v4.py --run v4-m2b-r1
+```
+
+```bash
+python quiz.py --run v4-m2b-r1 --script-version v4 --testset-version v7 --memory-type M --m-variant M2 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass --m-jarvis-only-warn --methods A
+```
+
+```bash
+python judge.py --run v4-m2b-r1 --script-version v4 --testset-version v7 --memory-type M --m-variant M2 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass --m-jarvis-only-warn
+```
+
+```bash
+python report.py --run v4-m2b-r1
+```
+
+A (`v4-A-r1`). `--collapse-guard`는 `run_sessions.py`·`quiz.py`만 받는다:
+
+```bash
+python run_sessions.py --run v4-A-r1 --script-version v4 --testset-version v7 --memo-variant A --collapse-guard --methods A
+```
+
+```bash
+python quiz.py --run v4-A-r1 --script-version v4 --testset-version v7 --memo-variant A --collapse-guard --methods A
+```
+
+```bash
+python judge.py --run v4-A-r1 --script-version v4 --testset-version v7 --memo-variant A
+```
+
+```bash
+python report.py --run v4-A-r1
+```
+
+A2 (`v4-A2-r1`):
+
+```bash
+python run_sessions.py --run v4-A2-r1 --script-version v4 --testset-version v7 --memo-variant A2 --collapse-guard --methods A
+```
+
+```bash
+python quiz.py --run v4-A2-r1 --script-version v4 --testset-version v7 --memo-variant A2 --collapse-guard --methods A
+```
+
+```bash
+python judge.py --run v4-A2-r1 --script-version v4 --testset-version v7 --memo-variant A2
+```
+
+```bash
+python report.py --run v4-A2-r1
+```
+
+**실행당 예상 호출 수** (재시도 제외, 대본 v4 72턴 중 고정 답 28턴은 API를 부르지 않음):
+
+| 단계 | A·A2 | M1b·M2b |
+|---|---|---|
+| 대화 (자비스) | 44 | 44 |
+| 메모 AI | 10 (세션당 1번. 붕괴 방지 다시 묻기는 세션당 최대 2번 더) | 최대 30 (세션당 최대 3번: 첫 번째 + 고르는 턴 + 빠진 것. 대본 v4는 10세션 모두 고르는 턴 후보가 있어 30번. JSON 다시 묻기는 묻기마다 최대 2번 더) |
+| 퀴즈 (묶음) | 20 (CP1 2 + CP3 4 + CP5 6 + CP10 8) | 20 |
+| 채점 (문항) | 172 (12 + 31 + 51 + 78) | 172 |
+| 합계 | 246 | 266 |
+
+고르는 턴 후보는 `python tools/pick_candidates_v4.py`로 API 없이 미리 셀 수 있다 (대본 v4: 17턴).
+
 ## 결과 위치
 
 | 경로 | 내용 |

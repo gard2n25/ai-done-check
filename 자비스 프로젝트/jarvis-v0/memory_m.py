@@ -9,6 +9,11 @@
 - 방식은 m_variant: M1 (jarvis_only 저장 안 함) / M2 (저장하고 따로 묶어 보여줌). 지시문은 규칙 5만 다르다.
 - 근거 검사 (설계 v4 2-2절 코드 확인 1번): 인용이 통째로 없으면 문장 조각마다 같은 턴 사용자 말에 있는지 본다.
 - 자비스 단어 검사 (설계 v5 2-2절 코드 확인 6번): user_said 줄의 text에 자비스 말에서만 온 단어가 있으면 버린다.
+- M1b·M2b (설계 v7 2-10절): 옵시디언 `1단계/1-1 메모 지시문 v5.md` (지시문 글은 v4)의 코드 블록 7개와 글자 그대로 같다
+  (tests/test_memory_m_v4.py가 확인). 설정 m_prompt="v4"면 첫 번째 묻기의 3절 규칙이 v4 것이 되고,
+  m_pick_pass면 6절 고르는 턴 따로 묻기, m_missing_pass면 7절 빠진 것 다시 묻기를 차례로 더 하며 같은 기억 목록에 적용한다.
+  m_jarvis_only_warn이면 M2 마지막 묶음을 5절 경고 제목으로 보여주고 그 묶음 줄에는 날짜를 붙이지 않는다.
+  새 설정이 모두 꺼져 있으면 요청 글·적용·스냅숏·기록이 v3 때와 같다.
 """
 from __future__ import annotations
 
@@ -90,6 +95,92 @@ JARVIS_WORD_REASON = "자비스 말에서 온 단어"
 JARVIS_WORD_LONG = 3
 JARVIS_WORD_SHORT_COUNT = 2
 
+# ---------- 1-1 메모 지시문 v5 (지시문 글은 v4, 설계 v7 2-10절) ----------
+# 1절 system, 2절 요청 틀, 4절 출력 형식은 v3와 같다 (SYSTEM·REQUEST_HEAD·OUTPUT_FORMAT을 그대로 쓴다).
+# 3절 작업 종류와 규칙 (v4). {M1}·{M2}로 시작하는 줄은 그 방식에서만 쓰고, 표시는 떼고 넣는다.
+RULES_V4 = """작업 종류:
+- add: 새 사실을 더한다.
+- update: 지금 기억 중 바뀐 것을 새 내용으로 바꾼다. target에 바꿀 줄의 id를 쓴다.
+- retire: 더 이상 맞지 않는 기억을 '예전'으로 표시한다. 기록은 남고, 대화 때는 보이지 않는다. target에 그 줄의 id를 쓴다.
+기억을 지우는 작업은 없다.
+
+종류(kind): 프로필, 선호, 사람, 일정, 계획, 고름, 거절, 기타 중 하나.
+출처(source): user_said, user_chose, jarvis_only 중 하나.
+
+가장 중요한 규칙:
+1. 사용자가 자기 자신, 주변 사람, 일정, 사는 곳, 하는 일, 취향, 바뀐 상황에 대해 말한 사실은 모두 적는다. 부탁이나 질문 속에 섞여 있어도 적고, 사용자가 아무것도 고르지 않았어도 적는다. source는 "user_said"다.
+   예: "나 인천 연수구 사는데 맛집 추천해줘" → add, kind "프로필", text "인천 연수구에 산다"
+   예: "4월 6일에 이모 댁에 가기로 했어. 뭐 사 가지?" → add, kind "일정", text "4월 6일에 이모 댁에 간다"
+   사용자가 그날 한 일(먹었다, 다녀왔다, 샀다)은 한 일로 적는다. 좋아한다·하고 싶다로 바꾸지 않는다. 언제 한 일인지(아침·점심·저녁·밤, 날짜)를 사용자가 말했으면 그대로 적는다.
+   예: "오늘 아침에 토스트 먹었는데 별로였어" → add, kind "기타", text "오늘 아침에 토스트를 먹었고 별로였다"
+2. 오늘 대화를 첫 턴부터 마지막 턴까지 모두 읽고, 턴마다 규칙 1에 맞는 사실이 있는지 본다. 마지막 턴만 보고 판단하지 않는다.
+
+그 밖의 규칙:
+3. 사용자가 자비스의 추천이나 제안 중에서 고르거나 받아들이면 kind "고름", source "user_chose"로 적는다. 무엇을 골랐는지 내용에 구체적으로 적는다. 사용자가 "그걸로", "너가 말한 것들"처럼 말하면 자비스 말을 보고 그게 무엇인지 풀어서 적는다. chosen_from에 그 추천을 한 자비스 턴 번호를 쓴다. 고른 것을 적을 때는 무엇을 고르던 중이었는지(사용자의 질문이나 부탁)를 함께 적는다.
+   예: 자비스가 조카 생일 선물로 무선 이어폰과 머그컵을 추천했고 사용자가 "이어폰 좋다 그걸로 할게"라고 하면 → kind "고름", text "조카 생일 선물로 무선 이어폰을 고름"
+4. 사용자가 자비스의 추천을 거절하면 kind "거절", source "user_said"로 적는다. 무엇을 거절했고, 대신 무엇을 원한다고 했는지 적는다.
+{M1} 5. 자비스가 추천만 하고 사용자가 고르지도 거절하지도 않은 추천 내용은 적지 않는다. 적지 않는 것은 자비스의 추천 내용뿐이다. 같은 턴에서 사용자가 말한 사실은 규칙 1대로 적는다.
+{M2} 5. 자비스가 추천만 하고 사용자가 고르지도 거절하지도 않은 추천 내용은 kind "기타", source "jarvis_only"로 "자비스가 ~를 추천함 (사용자는 정하지 않음)"이라고 적는다. evidence에는 그 추천을 부탁한 사용자 턴을 쓰고, 부탁 없이 자비스가 먼저 추천했으면 그 추천 바로 앞의 사용자 턴을 쓴다. 같은 턴에서 사용자가 말한 사실은 규칙 1대로 따로 적는다.
+6. 모든 작업에는 evidence를 붙인다. evidence.turn은 근거가 되는 사용자 턴 번호이고, evidence.quote는 그 사용자 말에서 글자 그대로 옮긴 문구다. 여러 문장을 옮길 때는 순서를 바꾸지 않는다. 자비스 말은 quote로 쓸 수 없다.
+7. 사용자가 "하겠다", "해볼게"처럼 앞으로 할 일로 말한 것은 kind "계획"으로 적는다. 이미 했다고 적지 않는다.
+8. text는 그 줄만 읽어도 뜻이 통하는 문장으로 쓴다. 날짜·이름·장소·물건은 사용자가 쓴 표현 그대로 쓴다. "오케이 한번 해볼게", "그걸로 할게"처럼 사용자 말을 그대로 베끼지 말고, 무엇을 하는지 풀어서 쓴다.
+   예: 자비스가 우쿨렐레와 칼림바를 추천했고 사용자가 "오케이 첫 번째 걸로 할게"라고 하면 → kind "고름", text "새 취미 악기로 우쿨렐레를 고름"
+9. 사용자의 질문이나 부탁 자체("어떻게 연습해야 할까?", "~ 알려줘")는 사실이 아니므로 적지 않는다. 그 안에 들어 있는 사실만 규칙 1대로 적는다.
+10. 한 줄에는 사실 하나만 적는다. 지금 기억에 이미 같은 내용이 있으면 다시 적지 않는다.
+11. 사용자가 말하지 않은 내용과 자비스의 설명·조언은 적지 않는다.
+12. 오늘 새로 할 작업이 없으면 빈 목록을 낸다."""
+# 5절: M2b의 마지막 묶음 제목 (m_jarvis_only_warn). 이 묶음 줄에는 날짜를 붙이지 않는다.
+JARVIS_ONLY_TITLE_V4 = "[자비스가 추천만 한 것 — 사용자가 정한 것이 아님. '뭐로 정했지?'에는 '정하지 않았다'고 답할 것]"
+# 6-1절 고르는 말 (문서 표 그대로. 대본에 맞춰 늘리거나 줄이지 않는다). 공백을 그대로 둔 채 들어 있는지 본다.
+PICK_WORDS = {
+    "가리키는 말": ("그걸로", "이걸로", "저걸로", "그거", "이거", "저거", "거기로", "여기로", "그대로", "번째", "둘 다", "셋 다", "전부", "앞에", "마지막"),
+    "정하는 말": ("로 할게", "로 할래", "로 하자", "로 해야", "해야겠다", "야겠다", "해볼게", "써볼게", "할게"),
+    "좋다는 말": ("좋다", "좋네", "괜찮다", "괜찮네", "마음에 들"),
+}
+PICK_NUMBER = re.compile(r"\d+\s*번")  # 6-1절 "번호" 묶음: 숫자 뒤에 "번" (예: 2번, 3 번)
+# 6-2절 고르는 턴 요청 틀. {…}만 코드가 채운다.
+PICK_REQUEST_V4 = """아래는 오늘 대화 중 사용자가 바로 앞 자비스 말에서 무언가를 골랐을 수 있는 턴들이다. 사용자가 실제로 고른 것이 있으면 기억 목록에 더할 작업을 JSON으로만 출력해줘.
+
+오늘 날짜: {오늘 날짜}
+
+[살펴볼 턴]
+{후보 턴마다: [t{N-1} 사용자] … / [t{N-1} 자비스] … / [t{N} 사용자] …}
+
+규칙:
+1. 사용자가 바로 앞 자비스 말의 추천이나 제안 중에서 고르거나 받아들였으면 add 하나를 낸다. kind "고름", source "user_chose"다.
+2. text에는 무엇을 골랐는지와 무엇을 고르던 중이었는지(사용자의 질문이나 부탁)를 함께 쓴다. 그 줄만 읽어도 뜻이 통하게 쓴다. 사용자가 "그걸로", "2번", "앞에 두 개"처럼 말했으면 자비스 말을 보고 그게 무엇인지 이름으로 풀어 적는다.
+   예: 자비스가 조카 생일 선물로 무선 이어폰과 머그컵을 추천했고 사용자가 "이어폰 좋다 그걸로 할게"라고 하면 → text "조카 생일 선물로 무선 이어폰을 고름"
+3. evidence.turn은 고른 사용자 턴 번호이고, evidence.quote는 그 사용자 말에서 글자 그대로 옮긴 문구다. chosen_from.turn은 그 추천을 한 자비스 턴 번호다.
+4. 사용자가 고르지 않았거나(거절, 질문, 새 부탁) 무엇을 골랐는지 분명하지 않으면 그 턴에는 아무것도 내지 않는다.
+5. 사용자가 고르지 않은 자비스 추천은 적지 않는다.
+6. 새로 할 작업이 없으면 빈 목록을 낸다.
+
+{4절 출력 형식}"""
+# 7-1절 빠진 것 요청 틀
+MISSING_REQUEST_V4 = """오늘 대화에서 기억 목록에 적어야 하는데 아직 안 적은 사용자 사실이 있는지 한 번 더 찾아서, 더할 작업을 JSON으로만 출력해줘.
+
+오늘 날짜: {오늘 날짜}
+
+[지금 기억 목록]
+{앞의 묻기를 적용한 뒤의 current 줄. 형식은 2절과 같음}
+
+[오늘 대화]
+{2절과 같음}
+
+{3절 작업 종류와 규칙}
+
+이번에는 add만 낸다. 지금 기억 목록에 이미 있는 내용은 다시 적지 않는다. 더 적을 것이 없으면 빈 목록을 낸다.
+
+{4절 출력 형식}"""
+# 6-3·7-2절 버린 이유 (문서 그대로)
+PICK_ONLY_REASON = "고르는 턴 묻기는 user_chose add만"
+PICK_SAME_TURN_REASON = "같은 턴의 고름이 이미 있음"
+MISSING_ONLY_REASON = "빠진 것 묻기는 add만"
+MISSING_SAME_REASON = "같은 근거의 줄이 이미 있음"
+# 6-3절의 나머지 두 확인은 문서에 이유 문구가 없어 정했다
+PICK_TURN_REASON = "evidence.turn이 고르는 턴 후보가 아님"
+PICK_CHOSEN_REASON = "chosen_from이 바로 앞 자비스 턴이 아님"
+
 
 def text_words(text: str) -> list[str]:
     """text를 단어로 나누고 끝의 조사를 뗀다. 조사보다 긴 단어에서만 떼므로 "역을" → "역"."""
@@ -130,8 +221,42 @@ def jarvis_words_drop(found: list[dict]) -> bool:
     return any(n >= JARVIS_WORD_LONG for n in lengths) or sum(n == 2 for n in lengths) >= JARVIS_WORD_SHORT_COUNT
 
 
-def rules_for(variant: str) -> str:
+def rules_for(variant: str, prompt: str = "v3") -> str:
+    if prompt == "v4":  # {M1}·{M2} 줄 중 그 방식 것만 남기고 표시를 뗀다
+        keep, drop = ("{M1} ", "{M2} ") if variant == "M1" else ("{M2} ", "{M1} ")
+        return "\n".join(l[len(keep):] if l.startswith(keep) else l
+                         for l in RULES_V4.splitlines() if not l.startswith(drop))
     return "\n".join([RULES_HEAD, RULE_5[variant], RULES_TAIL])
+
+
+def pick_hits(user_text: str) -> list[str]:
+    """6-1절: 사용자 말에 들어 있는 고르는 말 (공백을 그대로 둔 채 비교). 번호 묶음은 걸린 글자 그대로."""
+    hits = []
+    for group in ("가리키는 말", "번호", "정하는 말", "좋다는 말"):
+        if group == "번호":
+            hits += [m.group(0) for m in PICK_NUMBER.finditer(user_text)]
+        else:
+            hits += [word for word in PICK_WORDS[group] if word in user_text]
+    return hits
+
+
+def pick_candidates(turns: list[dict]) -> list[dict]:
+    """6절 두 번째 묻기 후보: 2번째 턴부터, 사용자 말에 고르는 말이 있는 턴. [{"turn": N, "words": [...]}]"""
+    found = []
+    for n, turn in enumerate(turns[1:], 2):
+        hits = pick_hits(str(turn["user"]))
+        if hits:
+            found.append({"turn": n, "words": hits})
+    return found
+
+
+def pick_turns_text(turns: list[dict], candidates: list[int]) -> str:
+    """6-2절 [살펴볼 턴]: 후보 N마다 [t{N-1} 사용자] / [t{N-1} 자비스] / [t{N} 사용자] 세 줄, 후보 사이는 빈 줄."""
+    blocks = []
+    for n in candidates:
+        before, now = turns[n - 2], turns[n - 1]
+        blocks.append(f"[t{n - 1} 사용자] {before['user']}\n[t{n - 1} 자비스] {before['assistant']}\n[t{n} 사용자] {now['user']}")
+    return "\n\n".join(blocks)
 
 
 def dialogue_text(turns: list[dict]) -> str:
@@ -160,22 +285,23 @@ def date_prefix(date: str) -> str:
     return f"({day.month}월 {day.day}일) "
 
 
-def render(lines: list[dict], variant: str, show_date: bool = False) -> str:
+def render(lines: list[dict], variant: str, show_date: bool = False, jarvis_only_warn: bool = False) -> str:
     """자비스에게 보여주는 기억. current 줄만 종류별로, 빈 묶음은 뺀다. 줄이 하나도 없으면 빈 문자열.
-    show_date(설정 m_show_date)가 참이면 줄마다 적은 날을 붙인다. jarvis_only 묶음도 같다."""
+    show_date(설정 m_show_date)가 참이면 줄마다 적은 날을 붙인다. jarvis_only 묶음도 같다.
+    jarvis_only_warn(설정 m_jarvis_only_warn)이면 M2 jarvis_only 묶음 제목이 v4 경고 제목이 되고, 그 묶음에는 날짜를 붙이지 않는다."""
     groups: dict[str, list[str]] = {}
     for line in current_lines(lines):
         prefix = date_prefix(line["date"]) if show_date else ""
         if line["source"] == "jarvis_only":
             if variant == "M2":
-                groups.setdefault("jarvis_only", []).append(prefix + line["text"])
+                groups.setdefault("jarvis_only", []).append(("" if jarvis_only_warn else prefix) + line["text"])
             continue
         text = prefix + line["text"] + (CHOSEN_MARK if line["source"] == "user_chose" else "")
         groups.setdefault(line["kind"] if line["kind"] in KINDS else "기타", []).append(text)
     parts = []
     for key in (*KINDS, "jarvis_only"):
         if groups.get(key):
-            parts.append(GROUP_TITLES.get(key, JARVIS_ONLY_TITLE))
+            parts.append(GROUP_TITLES.get(key, JARVIS_ONLY_TITLE_V4 if jarvis_only_warn else JARVIS_ONLY_TITLE))
             parts += [f"- {text}" for text in groups[key]]
     return "\n".join([DISPLAY_TITLE, *parts]) if parts else ""
 
@@ -333,6 +459,42 @@ class Store:
         return True, "", [line["id"]]
 
 
+    # --- 두 번째·세 번째 묻기 (메모 지시문 v5 6-3·7-2절): 먼저 그 묻기만의 확인, 나머지는 apply와 같다 ---
+    def _today(self) -> list[dict]:
+        return [l for l in self.lines if l["evidence"]["session"] == self.session]
+
+    def apply_pick(self, op, candidates: list[int]) -> tuple[bool, str, list[str]]:
+        self.match = None
+        self.words = []
+        if not isinstance(op, dict) or op.get("op") != "add" or op.get("source") != "user_chose":
+            return False, PICK_ONLY_REASON, []
+        evidence, chosen = op.get("evidence"), op.get("chosen_from")
+        turn = _turn_number(evidence.get("turn")) if isinstance(evidence, dict) else None
+        chosen_turn = _turn_number(chosen.get("turn")) if isinstance(chosen, dict) else None
+        if turn is not None:  # turn이 없거나 숫자가 아니면 apply가 그 이유로 버린다
+            if turn not in candidates:
+                return False, PICK_TURN_REASON, []
+            if chosen_turn is not None and chosen_turn != turn - 1:
+                return False, PICK_CHOSEN_REASON, []
+            if any(l["source"] == "user_chose" and l["evidence"]["turn"] == turn for l in self._today()):
+                return False, PICK_SAME_TURN_REASON, []
+        return self.apply(op)
+
+    def apply_missing(self, op) -> tuple[bool, str, list[str]]:
+        self.match = None
+        self.words = []
+        if not isinstance(op, dict) or op.get("op") != "add":
+            return False, MISSING_ONLY_REASON, []
+        evidence = op.get("evidence")
+        if isinstance(evidence, dict):
+            turn, quote = _turn_number(evidence.get("turn")), evidence.get("quote")
+            if turn is not None and isinstance(quote, str) and normalize(quote) and any(
+                    l["evidence"]["turn"] == turn and normalize(l["evidence"]["quote"]) == normalize(quote)
+                    for l in self._today()):
+                return False, MISSING_SAME_REASON, []
+        return self.apply(op)
+
+
 class StructuredMemory:
     label = ""  # 보여주기 형식이 제목("사용자에 대한 기억 (지금 기준):")을 직접 갖는다
 
@@ -343,10 +505,22 @@ class StructuredMemory:
 
     # --- 자비스에게 보여주기 ---
     def context_for_turn(self, user_text: str, session: int) -> str:
-        return render(self._lines_after(session - 1), self.variant, self._run.settings.m_show_date)
+        return self._render(self._lines_after(session - 1))
 
     def context_for_quiz(self, questions: list[str], cp: int) -> str:
-        return render(self._lines_after(cp), self.variant, self._run.settings.m_show_date)
+        return self._render(self._lines_after(cp))
+
+    def _render(self, lines: list[dict]) -> str:
+        settings = self._run.settings
+        return render(lines, self.variant, settings.m_show_date, getattr(settings, "m_jarvis_only_warn", False))
+
+    def _setting(self, name: str, default):
+        return getattr(self._run.settings, name, default)
+
+    def extended(self) -> bool:
+        """새 설정(메모 지시문 v5) 중 하나라도 켜져 있는가. 꺼져 있으면 기록·스냅숏이 v3 때와 같다."""
+        return (self._setting("m_prompt", "v3") != "v3" or self._setting("m_pick_pass", False)
+                or self._setting("m_missing_pass", False) or self._setting("m_jarvis_only_warn", False))
 
     def is_ready_for(self, cp: int) -> bool:
         return self._snapshot_path(cp).exists()
@@ -356,21 +530,35 @@ class StructuredMemory:
         prompt = (
             f"{REQUEST_HEAD}\n\n오늘 날짜: {korean_date(date)}\n\n"
             f"[지금 기억 목록]\n{store_text(self._lines_after(session - 1))}\n\n"
-            f"[오늘 대화]\n{dialogue_text(turns)}\n\n{rules_for(self.variant)}\n\n{OUTPUT_FORMAT}"
+            f"[오늘 대화]\n{dialogue_text(turns)}\n\n{rules_for(self.variant, self._setting('m_prompt', 'v3'))}\n\n{OUTPUT_FORMAT}"
         )
         return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}]
 
-    def end_session(self, session: int, date: str, turns: list[dict]) -> None:
-        if self._snapshot_path(session).exists():  # 이미 적용한 세션 (이어서 실행)
-            return
+    def pick_messages(self, date: str, turns: list[dict], candidates: list[int]) -> list[dict]:
+        """6-2절 틀: {…} 세 곳만 채운다."""
+        prompt = (PICK_REQUEST_V4.replace("{오늘 날짜}", korean_date(date))
+                  .replace("{후보 턴마다: [t{N-1} 사용자] … / [t{N-1} 자비스] … / [t{N} 사용자] …}",
+                           pick_turns_text(turns, candidates))
+                  .replace("{4절 출력 형식}", OUTPUT_FORMAT))
+        return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}]
+
+    def missing_messages(self, date: str, turns: list[dict], lines: list[dict]) -> list[dict]:
+        """7-1절 틀: 지금 기억 목록은 앞의 묻기를 적용한 뒤의 current 줄, 규칙은 그 방식의 v4 규칙."""
+        prompt = (MISSING_REQUEST_V4.replace("{오늘 날짜}", korean_date(date))
+                  .replace("{앞의 묻기를 적용한 뒤의 current 줄. 형식은 2절과 같음}", store_text(lines))
+                  .replace("{2절과 같음}", dialogue_text(turns))
+                  .replace("{3절 작업 종류와 규칙}", rules_for(self.variant, "v4"))
+                  .replace("{4절 출력 형식}", OUTPUT_FORMAT))
+        return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}]
+
+    def _ask(self, session: int, messages: list[dict], tag: str, mark: dict):
+        """JSON 다시 묻기 최대 3번 (같은 요청 그대로). (작업 목록 또는 None, 시도 수, 마지막 응답, 받은 형식)"""
         settings = self._run.settings
-        messages = self.request_messages(session, date, turns)
-        base_tag = f"memo {self.variant} s{session:02d}"
         ops, attempts, completion, received = None, 0, None, None
         for attempt in range(1, JSON_ATTEMPTS + 1):
             attempts = attempt
             completion = self._client.complete(
-                tag=base_tag if attempt == 1 else f"{base_tag} try{attempt}",  # 같은 요청을 그대로 다시 보낸다
+                tag=tag if attempt == 1 else f"{tag} try{attempt}",  # 같은 요청을 그대로 다시 보낸다
                 model=settings.jarvis_model,
                 messages=messages,
                 temperature=settings.jarvis_temperature,
@@ -378,36 +566,88 @@ class StructuredMemory:
                 reasoning_effort=settings.reasoning_effort,
             )
             ops, received = parse_ops(completion.content)
-            self._log({"session": session, "event": "json", "try": attempt, "ok": ops is not None, "format": received})
+            self._log({"session": session, **mark, "event": "json", "try": attempt, "ok": ops is not None,
+                       "format": received})
             if ops is not None:
                 break
+        return ops, attempts, completion, received
 
+    def _apply_all(self, session: int, store: "Store", ops, check, mark: dict) -> list[dict]:
+        results = []
+        for index, op in enumerate(ops or []):
+            applied, reason, ids = check(op)
+            match = store.match if applied else None
+            results.append({"applied": applied, "reason": reason, "match": match})
+            self._log({"session": session, **mark, "event": "op", "index": index, "op": op,
+                       "result": "applied" if applied else "dropped", "reason": reason, "ids": ids, "match": match,
+                       "jarvis_words": store.words})
+        return results
+
+    def end_session(self, session: int, date: str, turns: list[dict]) -> None:
+        """첫 번째 묻기(2절) 적용 → (m_pick_pass) 두 번째 묻기(6절) → (m_missing_pass) 세 번째 묻기(7절). 같은 Store에 차례로."""
+        if self._snapshot_path(session).exists():  # 이미 적용한 세션 (이어서 실행)
+            return
+        extended = self.extended()
+        base_tag = f"memo {self.variant} s{session:02d}"
+        mark = (lambda name: {"pass": name}) if extended else (lambda name: {})
         previous = self._snapshot(session - 1)
         store = Store([dict(l) for l in previous["lines"]], previous["next_id"], self.variant, session, date, turns)
         before = len(store.lines)
-        results = []
-        for index, op in enumerate(ops or []):
-            applied, reason, ids = store.apply(op)
-            match = store.match if applied else None
-            results.append({"applied": applied, "reason": reason, "match": match})
-            self._log({"session": session, "event": "op", "index": index, "op": op,
-                       "result": "applied" if applied else "dropped", "reason": reason, "ids": ids, "match": match,
-                       "jarvis_words": store.words})
+
+        ops, attempts, completion, received = self._ask(session, self.request_messages(session, date, turns),
+                                                        base_tag, mark("main"))
+        results = self._apply_all(session, store, ops, store.apply, mark("main"))
+        passes = {"main": self._pass_summary(True, attempts, ops is None, results, completion)}
+
+        if extended:
+            candidates = [c["turn"] for c in pick_candidates(turns)] if self._setting("m_pick_pass", False) else []
+            pick = {"asked": False, "candidates": candidates}
+            if candidates:  # 후보가 없으면 묻지 않는다 (호출 0번)
+                p_ops, p_attempts, p_completion, _ = self._ask(
+                    session, self.pick_messages(date, turns, candidates), f"{base_tag} pick", mark("pick"))
+                p_results = self._apply_all(session, store, p_ops, lambda op: store.apply_pick(op, candidates),
+                                            mark("pick"))
+                pick.update(self._pass_summary(True, p_attempts, p_ops is None, p_results, p_completion))
+            else:
+                pick.update(self._pass_summary(False, 0, False, [], None))
+            passes["pick"] = pick
+            if self._setting("m_missing_pass", False):
+                m_ops, m_attempts, m_completion, _ = self._ask(
+                    session, self.missing_messages(date, turns, store.lines), f"{base_tag} missing", mark("missing"))
+                m_results = self._apply_all(session, store, m_ops, store.apply_missing, mark("missing"))
+                passes["missing"] = self._pass_summary(True, m_attempts, m_ops is None, m_results, m_completion)
+            else:
+                passes["missing"] = self._pass_summary(False, 0, False, [], None)
+
         assert len(store.lines) >= before, "기억 줄 수가 줄었다 (지우는 길은 없어야 한다)"
+        all_results = results + [r for name in ("pick", "missing") if name in passes for r in passes[name].pop("_results")]
+        passes["main"].pop("_results")
         dropped: dict[str, int] = {}
-        for r in results:
+        for r in all_results:
             if not r["applied"]:
                 dropped[r["reason"]] = dropped.get(r["reason"], 0) + 1
         tokens, source = completion.answer_tokens
         snapshot = {
             "session": session, "date": date, "variant": self.variant, "next_id": store.next_id, "lines": store.lines,
-            "json_attempts": attempts, "json_failed": ops is None, "json_format": received, "ops_total": len(results),
-            "ops_applied": sum(r["applied"] for r in results), "ops_dropped": dropped,
-            "ops_by_pieces": sum(r["match"] == "pieces" for r in results),
+            "json_attempts": attempts, "json_failed": ops is None, "json_format": received, "ops_total": len(all_results),
+            "ops_applied": sum(r["applied"] for r in all_results), "ops_dropped": dropped,
+            "ops_by_pieces": sum(r["match"] == "pieces" for r in all_results),
             "tokens": tokens, "tokens_source": source,
         }
+        if extended:
+            snapshot["passes"] = passes
         write_json(self._snapshot_path(session), snapshot)
         write_json(self._run.memory_dir / "m_store.json", {"next_id": store.next_id, "lines": store.lines})
+
+    @staticmethod
+    def _pass_summary(asked: bool, attempts: int, failed: bool, results: list[dict], completion) -> dict:
+        dropped: dict[str, int] = {}
+        for r in results:
+            if not r["applied"]:
+                dropped[r["reason"]] = dropped.get(r["reason"], 0) + 1
+        return {"asked": asked, "attempts": attempts, "json_failed": failed, "ops_total": len(results),
+                "ops_applied": sum(r["applied"] for r in results), "ops_dropped": dropped,
+                "tokens": completion.answer_tokens[0] if completion is not None else 0, "_results": results}
 
     # --- 저장 ---
     def _log(self, entry: dict) -> None:
