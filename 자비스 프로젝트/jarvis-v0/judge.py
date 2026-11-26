@@ -7,7 +7,7 @@ import json
 import math
 
 from config import Run, read_json, run_arg_parser, settings_overrides, write_json
-from groq_client import ApiError, GroqClient
+from groq_client import ApiError, GroqClient, TokenBudgetExhausted
 from testset import CHECKPOINTS, Question, grading_rules, load_testset, questions_for
 
 METHODS = ("0", "A", "B")
@@ -65,17 +65,20 @@ def allowed_labels(question: Question) -> set[str]:
 def judge_one(client: GroqClient, run: Run, question: Question, answer: str, tag: str) -> dict:
     settings = run.settings
     for attempt in range(1, JUDGE_ATTEMPTS + 1):
-        completion = client.complete(
-            tag=f"{tag} try{attempt}",
-            model=settings.judge_model,
-            messages=[{"role": "system", "content": system_prompt(settings.testset_version)},
-                      {"role": "user", "content": judge_prompt(question, answer)}],
-            temperature=settings.judge_temperature,
-            max_tokens=300,
-            reasoning_effort=settings.judge_reasoning_effort,
-            json_mode=True,
-            reasoning_format=settings.judge_reasoning_format,
-        )
+        try:
+            completion = client.complete(
+                tag=f"{tag} try{attempt}",
+                model=settings.judge_model,
+                messages=[{"role": "system", "content": system_prompt(settings.testset_version)},
+                          {"role": "user", "content": judge_prompt(question, answer)}],
+                temperature=settings.judge_temperature,
+                max_tokens=300,
+                reasoning_effort=settings.judge_reasoning_effort,
+                json_mode=True,
+                reasoning_format=settings.judge_reasoning_format,
+            )
+        except TokenBudgetExhausted:  # 한도를 300 → 600 → 1200까지 늘려도 JSON을 끝내지 못함: 그 문항만 채점불가
+            return {"label": UNGRADABLE, "reason": "채점 모델이 토큰 한도 안에 JSON을 끝내지 못함", "model": settings.judge_model}
         try:
             verdict = json.loads(completion.content)
         except json.JSONDecodeError:

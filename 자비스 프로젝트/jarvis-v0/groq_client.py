@@ -26,6 +26,21 @@ class ApiError(RuntimeError):
     """재시도로 해결되지 않은 API 실패. 같은 명령을 다시 실행하면 이어서 진행한다."""
 
 
+class TokenBudgetExhausted(ApiError):
+    """토큰 한도를 끝까지 늘려도 완전한 답(JSON 모드면 올바른 JSON)을 받지 못했다."""
+
+
+class _JsonTokenLimit(Exception):
+    """JSON 모드에서 한도에 걸린 400 (json_validate_failed, "max completion tokens"). 다음 한도 단계로 넘어간다."""
+
+
+def is_json_token_limit(status: int | None, body) -> bool:
+    if status != 400 or not isinstance(body, dict):
+        return False
+    error = body.get("error") or {}
+    return error.get("code") == "json_validate_failed" and "max completion tokens" in str(error.get("failed_generation", ""))
+
+
 @dataclass(frozen=True)
 class Completion:
     content: str
@@ -76,7 +91,8 @@ class GroqClient:
         json_mode: bool = False,
         reasoning_format: str | None = None,
     ) -> Completion:
-        """최종 답을 받을 때까지 호출한다. 답이 비거나 잘리면 토큰 한도를 늘려 다시 시도한다."""
+        """최종 답을 받을 때까지 호출한다. 답이 비거나 잘리면 토큰 한도를 늘려 다시 시도한다.
+        JSON 모드에서 한도에 걸려 Groq가 400 json_validate_failed를 주면 잘린 것과 똑같이 다음 단계로 넘어간다."""
         self._log_system_prompt(tag, model, messages)
         payload = {"model": model, "messages": messages, "temperature": temperature}
         if reasoning_effort:
@@ -88,10 +104,13 @@ class GroqClient:
 
         for step in TOKEN_BUDGET_STEPS:
             payload["max_completion_tokens"] = max_tokens * step
-            completion = self._post_until_ok(tag, payload)
+            try:
+                completion = self._post_until_ok(tag, payload)
+            except _JsonTokenLimit:
+                continue
             if completion.content.strip() and completion.finish_reason != "length":
                 return completion
-        raise ApiError(f"[{tag}] 토큰 한도를 늘려도 완전한 답을 받지 못했습니다.")
+        raise TokenBudgetExhausted(f"[{tag}] 토큰 한도를 늘려도 완전한 답을 받지 못했습니다.")
 
     def _post_until_ok(self, tag: str, payload: dict) -> Completion:
         headers = {"Authorization": f"Bearer {self._key}"}
@@ -114,6 +133,8 @@ class GroqClient:
             if response.status_code == 200:
                 return parse_completion(body)
             problem = f"HTTP {response.status_code}: {_error_message(body)}"
+            if is_json_token_limit(response.status_code, body):
+                raise _JsonTokenLimit(problem)
             if response.status_code != 429 and response.status_code < 500:
                 raise ApiError(f"[{tag}] {problem}")
             self._wait(tag, attempt, response.headers.get("retry-after"), problem)
