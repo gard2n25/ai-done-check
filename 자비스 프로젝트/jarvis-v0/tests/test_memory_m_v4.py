@@ -1,6 +1,6 @@
 """기억 M v4 (M1b·M2b) 오프라인 테스트. API 호출 없음 (가짜 클라이언트).
 
-기준: 옵시디언 `1단계/1-1 메모 지시문 v5.md` (지시문 글은 v4)의 코드 블록 7개, 6-1절 고르는 말 표, 6-3·7-2절 확인.
+기준: 옵시디언 `1단계/1-1 메모 지시문 v6.md` (지시문 글은 v4)의 코드 블록 7개, 6-1절 고르는 말 표, 6-3·7-2·7-3절 확인.
 볼트가 이 컴퓨터에 없으면 문서 대조만 건너뛴다.
 """
 import json
@@ -21,7 +21,7 @@ from memory_m import Store, StructuredMemory, pick_candidates, pick_hits, render
 from test_memory_m import DOC_FORMAT, DOC_REQUEST, DOC_SYSTEM, TURNS, add, dated_line, doc_rules
 from test_offline import Workspace, ok
 
-DOC_V5 = Path("C:/[나의 뇌구조] obsidian/나의 뇌구조/01-PROJECTS/사업/자비스 프로젝트/1단계/1-1 메모 지시문 v5.md")
+DOC_V6 = Path("C:/[나의 뇌구조] obsidian/나의 뇌구조/01-PROJECTS/사업/자비스 프로젝트/1단계/1-1 메모 지시문 v6.md")
 NO_PICK_TURNS = [TURNS[0], TURNS[2]]  # 두 턴 모두 고르는 말이 없다
 M1B = ["--memory-type", "M", "--m-variant", "M1", "--m-prompt", "v4", "--m-show-date", "--m-pick-pass", "--m-missing-pass"]
 M2B = ["--memory-type", "M", "--m-variant", "M2", "--m-prompt", "v4", "--m-show-date", "--m-pick-pass", "--m-missing-pass",
@@ -36,16 +36,24 @@ def display_block_v4() -> str:
 
 
 class DocumentBlocks(unittest.TestCase):
-    @unittest.skipUnless(DOC_V5.exists(), "옵시디언 볼트 없음")
+    @unittest.skipUnless(DOC_V6.exists(), "옵시디언 볼트 없음")
     def test_seven_blocks_equal_v4_constants(self):
-        text = DOC_V5.read_text(encoding="utf-8")
+        text = DOC_V6.read_text(encoding="utf-8")
         blocks = re.findall(r"```text\n(.*?)\n```", text, re.S)
         self.assertEqual(blocks, [memory_m.SYSTEM, DOC_REQUEST, memory_m.RULES_V4, memory_m.OUTPUT_FORMAT,
                                   display_block_v4(), memory_m.PICK_REQUEST_V4, memory_m.MISSING_REQUEST_V4])
 
-    @unittest.skipUnless(DOC_V5.exists(), "옵시디언 볼트 없음")
+    @unittest.skipUnless(DOC_V6.exists(), "옵시디언 볼트 없음")
+    def test_example_words_equal_section_7_3(self):
+        section = DOC_V6.read_text(encoding="utf-8").split("### 7-3.")[1].split(chr(10) + "## ")[0]
+        line = re.search(r"- 단어: (.*)", section).group(1)
+        self.assertEqual(tuple(w.strip() for w in line.split(",")), memory_m.EXAMPLE_WORDS)
+        self.assertIn('(이유: "지시문 예시 값")', section)
+        self.assertEqual(memory_m.EXAMPLE_REASON, "지시문 예시 값")
+
+    @unittest.skipUnless(DOC_V6.exists(), "옵시디언 볼트 없음")
     def test_pick_words_equal_table(self):
-        table = re.search(r"\| 묶음 \| 말 \|\n\|---\|---\|\n(.*?)\n\n", DOC_V5.read_text(encoding="utf-8"), re.S).group(1)
+        table = re.search(r"\| 묶음 \| 말 \|\n\|---\|---\|\n(.*?)\n\n", DOC_V6.read_text(encoding="utf-8"), re.S).group(1)
         rows = dict(tuple(c.strip() for c in line.strip("|").split("|")) for line in table.splitlines())
         self.assertEqual(list(rows), ["가리키는 말", "번호", "정하는 말", "좋다는 말"])
         for group, words in memory_m.PICK_WORDS.items():
@@ -147,35 +155,43 @@ class PickChecks(unittest.TestCase):
 
     def test_only_user_chose_add(self):
         s = self.store()
-        self.assertEqual(s.apply_pick(add("수영 다녀", turn=3), [2])[:2], (False, "고르는 턴 묻기는 user_chose add만"))
-        self.assertEqual(s.apply_pick({"op": "update", "target": "m001", "source": "user_chose"}, [2])[:2],
+        self.assertEqual(s.apply_pick(add("수영 다녀", turn=3), [2], set())[:2], (False, "고르는 턴 묻기는 user_chose add만"))
+        self.assertEqual(s.apply_pick({"op": "update", "target": "m001", "source": "user_chose"}, [2], set())[:2],
                          (False, "고르는 턴 묻기는 user_chose add만"))
         self.assertEqual(s.lines, [])
 
     def test_turn_must_be_candidate_and_chosen_from_just_before(self):
         s = self.store()
-        self.assertEqual(s.apply_pick(chose(turn=3, chosen=2, quote="수영 다녀"), [2])[:2],
+        self.assertEqual(s.apply_pick(chose(turn=3, chosen=2, quote="수영 다녀"), [2], set())[:2],
                          (False, memory_m.PICK_TURN_REASON))
         turns = PICK_TURNS + [{"user": "그걸로 할게", "assistant": "네"}]
         s = Store([], 0, "M1", 3, "2026-12-03", turns)
-        self.assertEqual(s.apply_pick(chose(turn=4, chosen=2), [4])[:2], (False, memory_m.PICK_CHOSEN_REASON))  # 두 턴 앞
+        self.assertEqual(s.apply_pick(chose(turn=4, chosen=2), [4], set())[:2], (False, memory_m.PICK_CHOSEN_REASON))  # 두 턴 앞
         self.assertEqual(s.lines, [])
 
-    def test_same_turn_pick_already_written_today(self):
+    def test_same_turn_pick_only_against_main_pass(self):
+        """지시문 v6 6-3절: 첫 번째 묻기에서 적은 같은 턴 고름만 막는다."""
         s = self.store()
         self.assertTrue(s.apply(chose())[0])  # 첫 번째 묻기에서 적음
-        self.assertEqual(s.apply_pick(chose(quote="이어폰 좋다"), [2])[:2], (False, "같은 턴의 고름이 이미 있음"))
-        old = dict(s.lines[0], evidence={"session": 2, "turn": 2, "quote": "그걸로 할게"})  # 어제 같은 턴 번호
-        s = self.store([old])
-        self.assertTrue(s.apply_pick(chose(), [2])[0])
+        self.assertEqual(s.apply_pick(chose(quote="이어폰 좋다"), [2], {2})[:2], (False, "같은 턴의 고름이 이미 있음"))
+
+    def test_two_picks_in_one_turn_within_pick_pass_both_kept(self):
+        turns = [{"user": "신년회 게임 추천해줘", "assistant": "1. 팀 퀴즈 2. 보드게임 토너먼트"},
+                 {"user": "둘 다 괜찮네 단톡방에 둘 다 올려봐야겠다", "assistant": "좋아요"}]
+        s = Store([], 0, "M1", 3, "2026-12-03", turns)
+        both = [add("둘 다 괜찮네", turn=2, source="user_chose", kind="고름", text=f"신년회 게임으로 {name}를 고름",
+                    chosen_from={"turn": 1}) for name in ("팀 퀴즈", "보드게임 토너먼트")]
+        self.assertTrue(s.apply_pick(both[0], [2], set())[0])
+        self.assertTrue(s.apply_pick(both[1], [2], set())[0])
+        self.assertEqual(len(s.lines), 2)
 
     def test_passes_through_normal_checks(self):
         s = self.store()
-        self.assertEqual(s.apply_pick(chose(quote="무선 이어폰"), [2])[:2],
+        self.assertEqual(s.apply_pick(chose(quote="무선 이어폰"), [2], set())[:2],
                          (False, "근거 문구가 사용자 말에 없음 (자비스 말에만 있음)"))
-        self.assertEqual(s.apply_pick({k: v for k, v in chose().items() if k != "chosen_from"}, [2])[:2],
+        self.assertEqual(s.apply_pick({k: v for k, v in chose().items() if k != "chosen_from"}, [2], set())[:2],
                          (False, "user_chose인데 chosen_from 없음"))
-        applied, _, ids = s.apply_pick(chose(), [2])
+        applied, _, ids = s.apply_pick(chose(), [2], set())
         self.assertTrue(applied)
         self.assertEqual(s.lines[0]["chosen_from"], {"session": 3, "turn": 1})
 
@@ -240,7 +256,9 @@ class Settings_(unittest.TestCase):
                                                    "m_jarvis_only_warn")))
 
 
-class EndSessionPasses(Workspace):
+class PassRun(Workspace):
+    """세 묻기 실행을 가짜 클라이언트로 돌리는 도우미 (시험 없음)."""
+
     def open(self, **settings):
         self.run_ = Run.open("m", {"memory_type": "M", "script_version": "v3", "testset_version": "v6", **settings})
         self.memory = make_memory("A", self.run_, GroqClient(self.run_))
@@ -265,6 +283,8 @@ class EndSessionPasses(Workspace):
     def tags(self):
         return [json.loads(l)["tag"] for l in self.run_.api_log_path.read_text(encoding="utf-8").splitlines()]
 
+
+class EndSessionPasses(PassRun):
     def test_default_is_unchanged(self):
         self.open(m_variant="M1")
         reply = json.dumps({"ops": [add("채식으로 먹고 있거든", turn=1, text="요즘 저녁은 채식으로 먹는다")]}, ensure_ascii=False)
@@ -357,6 +377,107 @@ class EndSessionPasses(Workspace):
         self.assertEqual(len(sent), 1)
         self.assertEqual({k: v["asked"] for k, v in self.snapshot(1)["passes"].items()},
                          {"main": True, "pick": False, "missing": False})
+
+
+
+class ExampleWordCheck(unittest.TestCase):
+    """지시문 v6 7-3절: 예시 단어가 text에 있는데 오늘 사용자 말 어디에도 없으면 버린다 (세 묻기·출처 공통, add·update)."""
+
+    def store(self, variant="M1", on=True, turns=NO_PICK_TURNS):
+        s = Store([], 0, variant, 3, "2026-12-03", turns)
+        s.example_check = on
+        return s
+
+    def test_drops_for_every_source_and_update(self):
+        s = self.store()
+        self.assertEqual(s.apply(add("채식으로 먹고 있거든", turn=1, text="조카와 같이 채식으로 먹는다"))[:2],
+                         (False, "지시문 예시 값"))
+        self.assertEqual(s.examples, ["조카"])
+        self.assertEqual(s.apply(add("채식으로 먹고 있거든", turn=1, source="user_chose", kind="고름",
+                                     text="저녁 메뉴로 토스트를 고름", chosen_from={"turn": 1}))[:2], (False, "지시문 예시 값"))
+        m2 = self.store("M2")
+        self.assertEqual(m2.apply(add("맵게 먹을 수 있는", turn=1, source="jarvis_only", kind="기타",
+                                      text="자비스가 머그컵을 추천함 (사용자는 정하지 않음)"))[:2], (False, "지시문 예시 값"))
+        self.assertTrue(s.apply(add("채식으로 먹고 있거든", turn=1, text="요즘 저녁은 채식으로 먹는다"))[0])
+        update = {"op": "update", "target": "m001", "text": "저녁은 칼림바 연주 뒤에 먹는다",
+                  "evidence": {"turn": 1, "quote": "채식으로 먹고 있거든"}}
+        self.assertEqual(s.apply(update)[:2], (False, "지시문 예시 값"))
+        self.assertEqual(s.lines[0]["status"], "current")
+
+    def test_word_said_by_user_today_passes(self):
+        s = self.store(turns=PICK_TURNS)  # 사용자가 "조카", "이어폰"을 말함
+        self.assertTrue(s.apply(chose())[0])
+        spaced = self.store(turns=[{"user": "인천연수구 살아", "assistant": "네"}])  # 공백을 빼고 비교한다
+        self.assertTrue(spaced.apply(add("인천연수구 살아", turn=1, kind="프로필", text="인천 연수구에 산다"))[0])
+
+    def test_off_by_default(self):
+        s = Store([], 0, "M1", 3, "2026-12-03", NO_PICK_TURNS)
+        self.assertFalse(s.example_check)
+        self.assertTrue(s.apply(add("채식으로 먹고 있거든", turn=1, text="조카와 같이 채식으로 먹는다"))[0])
+
+
+class EmptyObjectAndExamplesInEndSession(PassRun):
+    def test_empty_object_is_no_ops_without_retry(self):
+        self.open(m_variant="M1", m_prompt="v4", m_pick_pass=True, m_missing_pass=True)
+        sent = self.play(1, ["{}", " {} ", "{}"], PICK_TURNS)
+        self.assertEqual(len(sent), 3)  # main·pick·missing 한 번씩
+        snap = self.snapshot(1)
+        self.assertEqual((snap["json_attempts"], snap["json_failed"], snap["json_format"]), (1, False, "empty"))
+        self.assertEqual([snap["passes"][k]["json_failed"] for k in ("main", "pick", "missing")], [False] * 3)
+        self.assertEqual([e["format"] for e in self.log() if e["event"] == "json"], ["empty"] * 3)
+
+    def test_default_still_retries_empty_object(self):
+        self.open(m_variant="M1")
+        sent = self.play(1, ["{}", "{}", "{}"], PICK_TURNS)
+        self.assertEqual(len(sent), 3)
+        self.assertEqual(self.tags(), ["memo M1 s01", "memo M1 s01 try2", "memo M1 s01 try3"])
+        self.assertTrue(self.snapshot(1)["json_failed"])
+
+    def test_example_value_dropped_in_pick_and_logged(self):
+        self.open(m_variant="M1", m_prompt="v4", m_pick_pass=True)
+        turns = [{"user": "저녁 뭐 먹지?", "assistant": "1. 닭가슴살 샐러드 2. 두부 스테이크"},
+                 {"user": "닭가슴살 샐러드 좋네 오늘 저녁은 닭가슴살 샐러드로 가야겠다", "assistant": "좋아요"}]
+        example = add("닭가슴살 샐러드 좋네", turn=2, source="user_chose", kind="고름",
+                      text="조카 생일 선물로 무선 이어폰을 고름", chosen_from={"turn": 1})
+        self.play(1, ['{"ops": []}', json.dumps({"ops": [example]}, ensure_ascii=False)], turns)
+        snap = self.snapshot(1)
+        self.assertEqual((snap["lines"], snap["ops_dropped"]), ([], {"지시문 예시 값": 1}))
+        op = [e for e in self.log() if e["event"] == "op"][0]
+        self.assertEqual((op["pass"], op["reason"], op["example_words"]), ("pick", "지시문 예시 값", ["이어폰", "조카"]))
+
+    def test_default_has_no_example_check_or_log_key(self):
+        self.open(m_variant="M1")
+        reply = json.dumps({"ops": [add("채식으로 먹고 있거든", turn=1, text="조카와 같이 채식으로 먹는다")]}, ensure_ascii=False)
+        self.play(1, [reply], NO_PICK_TURNS)
+        self.assertEqual(len(self.snapshot(1)["lines"]), 1)
+        self.assertTrue(all("example_words" not in e for e in self.log()))
+
+    def test_report_counts_three_passes(self):
+        import report
+        self.open(m_variant="M1", m_prompt="v4", m_pick_pass=True, m_missing_pass=True)
+        main = {"ops": [chose()]}
+        pick = {"ops": [chose(quote="이어폰 좋다")]}  # 첫 번째 묻기와 같은 턴 → 버림
+        self.play(1, [json.dumps(main, ensure_ascii=False), json.dumps(pick, ensure_ascii=False), "틀림", "틀림", "틀림"],
+                  PICK_TURNS)
+        stats = report.m_stats(self.run_)
+        self.assertEqual((stats["json_retries"], stats["json_failed_sessions"]), (2, ["1 missing"]))
+        self.assertEqual(stats["pass_dropped"]["같은 턴의 고름이 이미 있음"], 1)
+        self.assertEqual(stats["evidence_dropped"], 0)
+        text = report.m_section(self.run_)
+        self.assertIn("| JSON 3번 실패로 작업이 없던 묻기 (세션 묻기) | 세션 1 missing |", text)
+        self.assertIn("| 세션 1 | 1 | 0 | 1 | 0 | 1 | 0 | 1/2 | 1/1/3 |", text)
+
+
+class OldReportsUnchanged(unittest.TestCase):
+    @unittest.skipUnless((CODE / "results" / "m2-r3" / "report.md").exists(), "본 실행 결과 없음")
+    def test_build_report_equals_saved_reports(self):
+        """passes가 없는 지난 실행: 메모리에서 다시 만든 보고 글이 저장된 report.md와 글자까지 같다 (파일에 쓰지 않음)."""
+        import report
+        with mock.patch.dict("os.environ", {"JARVIS_DATA_ROOT": str(CODE)}):
+            for name in ("m1-r1", "m1-r2", "m1-r3", "m2-r1", "m2-r2", "m2-r3"):
+                run = Run.open(name)
+                text = report.build_report(run, report.final_rows(run), "")
+                self.assertEqual(text, (CODE / "results" / name / "report.md").read_text(encoding="utf-8"), name)
 
 
 if __name__ == "__main__":

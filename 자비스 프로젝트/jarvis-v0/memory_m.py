@@ -9,10 +9,11 @@
 - 방식은 m_variant: M1 (jarvis_only 저장 안 함) / M2 (저장하고 따로 묶어 보여줌). 지시문은 규칙 5만 다르다.
 - 근거 검사 (설계 v4 2-2절 코드 확인 1번): 인용이 통째로 없으면 문장 조각마다 같은 턴 사용자 말에 있는지 본다.
 - 자비스 단어 검사 (설계 v5 2-2절 코드 확인 6번): user_said 줄의 text에 자비스 말에서만 온 단어가 있으면 버린다.
-- M1b·M2b (설계 v7 2-10절): 옵시디언 `1단계/1-1 메모 지시문 v5.md` (지시문 글은 v4)의 코드 블록 7개와 글자 그대로 같다
+- M1b·M2b (설계 v7 2-10절): 옵시디언 `1단계/1-1 메모 지시문 v6.md` (지시문 글은 v4, v5와 같음)의 코드 블록 7개와 글자 그대로 같다
   (tests/test_memory_m_v4.py가 확인). 설정 m_prompt="v4"면 첫 번째 묻기의 3절 규칙이 v4 것이 되고,
   m_pick_pass면 6절 고르는 턴 따로 묻기, m_missing_pass면 7절 빠진 것 다시 묻기를 차례로 더 하며 같은 기억 목록에 적용한다.
   m_jarvis_only_warn이면 M2 마지막 묶음을 5절 경고 제목으로 보여주고 그 묶음 줄에는 날짜를 붙이지 않는다.
+  지시문 v6 7-3절(새 설정이 켜져 있을 때만): 지시문 예시 값 검사, 메모 AI 출력 {}는 작업 0개 (다시 묻지 않음).
   새 설정이 모두 꺼져 있으면 요청 글·적용·스냅숏·기록이 v3 때와 같다.
 """
 from __future__ import annotations
@@ -177,6 +178,9 @@ PICK_ONLY_REASON = "고르는 턴 묻기는 user_chose add만"
 PICK_SAME_TURN_REASON = "같은 턴의 고름이 이미 있음"
 MISSING_ONLY_REASON = "빠진 것 묻기는 add만"
 MISSING_SAME_REASON = "같은 근거의 줄이 이미 있음"
+# 지시문 v6 7-3절: 지시문 예시 값 검사. text에 이 단어가 있는데 오늘 사용자 말 어디에도 없으면 버린다 (문서 목록 그대로)
+EXAMPLE_WORDS = ("인천 연수구", "이모 댁", "우쿨렐레", "칼림바", "토스트", "이어폰", "머그컵", "조카")
+EXAMPLE_REASON = "지시문 예시 값"
 # 6-3절의 나머지 두 확인은 문서에 이유 문구가 없어 정했다
 PICK_TURN_REASON = "evidence.turn이 고르는 턴 후보가 아님"
 PICK_CHOSEN_REASON = "chosen_from이 바로 앞 자비스 턴이 아님"
@@ -330,6 +334,21 @@ def parse_ops(text: str) -> tuple[list | None, str | None]:
     return None, None
 
 
+def is_empty_object(text: str) -> bool:
+    """지시문 v6 7-3절: 메모 AI 출력이 {} (빈 객체)인가. 앞뒤 공백만 허용한다."""
+    try:
+        return json.loads(text.strip()) == {}
+    except json.JSONDecodeError:
+        return False
+
+
+def example_words_in(text: str, turns: list[dict]) -> list[str]:
+    """지시문 v6 7-3절: text에 든 지시문 예시 단어 중 오늘 사용자 말 어디에도 없는 것. 공백·문장부호를 빼고 비교한다."""
+    target = normalize(text)
+    users = [normalize(t["user"]) for t in turns]
+    return [w for w in EXAMPLE_WORDS if normalize(w) in target and not any(normalize(w) in u for u in users)]
+
+
 def _turn_number(value) -> int | None:
     if isinstance(value, bool):
         return None
@@ -353,6 +372,8 @@ class Store:
         self.match = None  # 마지막 apply의 근거 비교 결과: "whole" (통째로 있음) / "pieces" (조각마다 있음) / None
         self.words = []  # 마지막 apply에서 버린 이유가 된 자비스 단어 (설계 v5 2-2절 6번)
         self.word_check = True  # 미리 돌려 보기(analysis/replay_jarvis_word_check.py)만 끈다
+        self.example_check = False  # 지시문 v6 7-3절 예시 값 검사. 새 설정이 켜져 있을 때만 참
+        self.examples = []  # 마지막 apply에서 버린 이유가 된 예시 단어
 
     def _new_id(self) -> str:
         self.next_id += 1
@@ -422,6 +443,7 @@ class Store:
         """(적용했는가, 버린 이유, 바뀐 줄 id들)"""
         self.match = None
         self.words = []
+        self.examples = []
         if not isinstance(op, dict) or op.get("op") not in ("add", "update", "retire"):
             return False, "op가 add·update·retire가 아님", []
         kind = op["op"]
@@ -439,6 +461,11 @@ class Store:
         content, why = self._content(op, target)
         if content is None:
             return False, why, []
+        if self.example_check:  # add·update만 여기 온다. 출처는 가리지 않는다
+            found = example_words_in(content["text"], self.turns)
+            if found:
+                self.examples = found
+                return False, EXAMPLE_REASON, []
         if self.word_check and content["source"] == "user_said":  # add·update만 여기 온다. user_chose·jarvis_only는 제외
             found = jarvis_words(content["text"], self.turns, current_lines(self.lines))
             if jarvis_words_drop(found):
@@ -463,9 +490,12 @@ class Store:
     def _today(self) -> list[dict]:
         return [l for l in self.lines if l["evidence"]["session"] == self.session]
 
-    def apply_pick(self, op, candidates: list[int]) -> tuple[bool, str, list[str]]:
+    def apply_pick(self, op, candidates: list[int], main_chose_turns: set[int]) -> tuple[bool, str, list[str]]:
+        """main_chose_turns: 첫 번째 묻기에서 오늘 적은 user_chose 줄의 evidence.turn (지시문 v6 6-3절).
+        같은 두 번째 묻기 안에서 한 턴에 여러 개 고른 것("둘 다")은 받는다."""
         self.match = None
         self.words = []
+        self.examples = []
         if not isinstance(op, dict) or op.get("op") != "add" or op.get("source") != "user_chose":
             return False, PICK_ONLY_REASON, []
         evidence, chosen = op.get("evidence"), op.get("chosen_from")
@@ -476,13 +506,14 @@ class Store:
                 return False, PICK_TURN_REASON, []
             if chosen_turn is not None and chosen_turn != turn - 1:
                 return False, PICK_CHOSEN_REASON, []
-            if any(l["source"] == "user_chose" and l["evidence"]["turn"] == turn for l in self._today()):
+            if turn in main_chose_turns:
                 return False, PICK_SAME_TURN_REASON, []
         return self.apply(op)
 
     def apply_missing(self, op) -> tuple[bool, str, list[str]]:
         self.match = None
         self.words = []
+        self.examples = []
         if not isinstance(op, dict) or op.get("op") != "add":
             return False, MISSING_ONLY_REASON, []
         evidence = op.get("evidence")
@@ -551,7 +582,7 @@ class StructuredMemory:
                   .replace("{4절 출력 형식}", OUTPUT_FORMAT))
         return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}]
 
-    def _ask(self, session: int, messages: list[dict], tag: str, mark: dict):
+    def _ask(self, session: int, messages: list[dict], tag: str, mark: dict, empty_ok: bool = False):
         """JSON 다시 묻기 최대 3번 (같은 요청 그대로). (작업 목록 또는 None, 시도 수, 마지막 응답, 받은 형식)"""
         settings = self._run.settings
         ops, attempts, completion, received = None, 0, None, None
@@ -566,6 +597,8 @@ class StructuredMemory:
                 reasoning_effort=settings.reasoning_effort,
             )
             ops, received = parse_ops(completion.content)
+            if ops is None and empty_ok and is_empty_object(completion.content):  # 지시문 v6 7-3절: {} = 할 일 없음
+                ops, received = [], "empty"
             self._log({"session": session, **mark, "event": "json", "try": attempt, "ok": ops is not None,
                        "format": received})
             if ops is not None:
@@ -578,9 +611,12 @@ class StructuredMemory:
             applied, reason, ids = check(op)
             match = store.match if applied else None
             results.append({"applied": applied, "reason": reason, "match": match})
-            self._log({"session": session, **mark, "event": "op", "index": index, "op": op,
-                       "result": "applied" if applied else "dropped", "reason": reason, "ids": ids, "match": match,
-                       "jarvis_words": store.words})
+            entry = {"session": session, **mark, "event": "op", "index": index, "op": op,
+                     "result": "applied" if applied else "dropped", "reason": reason, "ids": ids, "match": match,
+                     "jarvis_words": store.words}
+            if store.example_check:
+                entry["example_words"] = store.examples
+            self._log(entry)
         return results
 
     def end_session(self, session: int, date: str, turns: list[dict]) -> None:
@@ -592,28 +628,31 @@ class StructuredMemory:
         mark = (lambda name: {"pass": name}) if extended else (lambda name: {})
         previous = self._snapshot(session - 1)
         store = Store([dict(l) for l in previous["lines"]], previous["next_id"], self.variant, session, date, turns)
+        store.example_check = extended
         before = len(store.lines)
 
         ops, attempts, completion, received = self._ask(session, self.request_messages(session, date, turns),
-                                                        base_tag, mark("main"))
+                                                        base_tag, mark("main"), empty_ok=extended)
         results = self._apply_all(session, store, ops, store.apply, mark("main"))
         passes = {"main": self._pass_summary(True, attempts, ops is None, results, completion)}
 
         if extended:
             candidates = [c["turn"] for c in pick_candidates(turns)] if self._setting("m_pick_pass", False) else []
             pick = {"asked": False, "candidates": candidates}
+            main_chose = {l["evidence"]["turn"] for l in store._today() if l["source"] == "user_chose"}
             if candidates:  # 후보가 없으면 묻지 않는다 (호출 0번)
                 p_ops, p_attempts, p_completion, _ = self._ask(
-                    session, self.pick_messages(date, turns, candidates), f"{base_tag} pick", mark("pick"))
-                p_results = self._apply_all(session, store, p_ops, lambda op: store.apply_pick(op, candidates),
-                                            mark("pick"))
+                    session, self.pick_messages(date, turns, candidates), f"{base_tag} pick", mark("pick"), True)
+                p_results = self._apply_all(session, store, p_ops,
+                                            lambda op: store.apply_pick(op, candidates, main_chose), mark("pick"))
                 pick.update(self._pass_summary(True, p_attempts, p_ops is None, p_results, p_completion))
             else:
                 pick.update(self._pass_summary(False, 0, False, [], None))
             passes["pick"] = pick
             if self._setting("m_missing_pass", False):
                 m_ops, m_attempts, m_completion, _ = self._ask(
-                    session, self.missing_messages(date, turns, store.lines), f"{base_tag} missing", mark("missing"))
+                    session, self.missing_messages(date, turns, store.lines), f"{base_tag} missing", mark("missing"),
+                    True)
                 m_results = self._apply_all(session, store, m_ops, store.apply_missing, mark("missing"))
                 passes["missing"] = self._pass_summary(True, m_attempts, m_ops is None, m_results, m_completion)
             else:

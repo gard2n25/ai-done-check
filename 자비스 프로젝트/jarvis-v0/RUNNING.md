@@ -196,7 +196,8 @@ python analysis/compare_variants.py --runs pg-A-r1 pg-A-r2 p2-A-r3 pg-A2 p2-A2-r
 
 ## 1단계 1-1 재시험: 대본 v4 · 테스트셋 v7 (옵시디언 `1단계/1단계 설계 v7` 2-12절)
 
-M1b·M2b의 메모 지시문은 `1단계/1-1 메모 지시문 v5.md` (지시문 글은 v4)와 글자 그대로 같다 (`tests/test_memory_m_v4.py`가 확인).
+M1b·M2b의 메모 지시문은 `1단계/1-1 메모 지시문 v6.md` (지시문 글은 v4, v5와 같음)와 글자 그대로 같다 (`tests/test_memory_m_v4.py`가 확인).
+지시문 v6의 코드 확인(새 설정이 켜져 있을 때만): 6-3절 같은 턴 고름 중복은 첫 번째 묻기 줄과만 비교, 7-3절 지시문 예시 값 검사(이유 "지시문 예시 값"), 메모 AI 출력 `{}`는 작업 0개로 보고 다시 묻지 않음.
 
 | 인자 | 뜻 | 기본 |
 |---|---|---|
@@ -216,10 +217,11 @@ M1b·M2b의 메모 지시문은 `1단계/1-1 메모 지시문 v5.md` (지시문 
 
 | 순서 | 실행 | 설정 |
 |---|---|---|
-| 1 | `v4-m1b-r1` (점검 실행) | M1b |
+| — | `v4-m1b-r1` | 점검 실행 (v6 수정 전, 기록용). 이 기록으로 `python tools/replay_v6.py --run v4-m1b-r1` (API 없음, 결과는 `results/replay_v6/`) |
+| 1 | `v4-m1b2-r1` (v6 수정 후 점검 실행) | M1b |
 | 2 | 멈춤 조건 확인 | 버림 30% 넘음, 빈 세션, 실행당 $0.2 넘음 중 하나라도 있으면 멈추고 보고. 지시문은 고치지 않는다 (코드 버그만) |
-| 3 | `v4-m1b-r2`·`r3` | M1b |
-| 4 | `v4-m2b-r1`~`r3` | M2b |
+| 3 | `v4-m1b2-r2`·`r3` | M1b |
+| 4 | `v4-m2b2-r1`~`r3` | M2b |
 | 5 | `v4-A-r1`~`r3` | `p2-A-r3`와 같음: `--memo-variant A`, `--collapse-guard` (기준 0.7) |
 | 6 | `v4-A2-r1`~`r3` | `p2-A2-r3`와 같음: `--memo-variant A2`, `--collapse-guard` |
 
@@ -232,48 +234,48 @@ M1b·M2b의 메모 지시문은 `1단계/1-1 메모 지시문 v5.md` (지시문 
 python check_scripts_v4.py
 ```
 
-M1b (`v4-m1b-r1`):
+M1b (`v4-m1b2-r1`):
 
 ```bash
-python run_sessions.py --run v4-m1b-r1 --script-version v4 --testset-version v7 --memory-type M --m-variant M1 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass --methods A
+python run_sessions.py --run v4-m1b2-r1 --script-version v4 --testset-version v7 --memory-type M --m-variant M1 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass --methods A
 ```
 
 ```bash
-python tools/m_metrics_v4.py --run v4-m1b-r1
+python tools/m_metrics_v4.py --run v4-m1b2-r1
 ```
 
 ```bash
-python quiz.py --run v4-m1b-r1 --script-version v4 --testset-version v7 --memory-type M --m-variant M1 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass --methods A
+python quiz.py --run v4-m1b2-r1 --script-version v4 --testset-version v7 --memory-type M --m-variant M1 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass --methods A
 ```
 
 ```bash
-python judge.py --run v4-m1b-r1 --script-version v4 --testset-version v7 --memory-type M --m-variant M1 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass
+python judge.py --run v4-m1b2-r1 --script-version v4 --testset-version v7 --memory-type M --m-variant M1 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass
 ```
 
 ```bash
-python report.py --run v4-m1b-r1
+python report.py --run v4-m1b2-r1
 ```
 
-M2b (`v4-m2b-r1`):
+M2b (`v4-m2b2-r1`):
 
 ```bash
-python run_sessions.py --run v4-m2b-r1 --script-version v4 --testset-version v7 --memory-type M --m-variant M2 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass --m-jarvis-only-warn --methods A
-```
-
-```bash
-python tools/m_metrics_v4.py --run v4-m2b-r1
+python run_sessions.py --run v4-m2b2-r1 --script-version v4 --testset-version v7 --memory-type M --m-variant M2 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass --m-jarvis-only-warn --methods A
 ```
 
 ```bash
-python quiz.py --run v4-m2b-r1 --script-version v4 --testset-version v7 --memory-type M --m-variant M2 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass --m-jarvis-only-warn --methods A
+python tools/m_metrics_v4.py --run v4-m2b2-r1
 ```
 
 ```bash
-python judge.py --run v4-m2b-r1 --script-version v4 --testset-version v7 --memory-type M --m-variant M2 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass --m-jarvis-only-warn
+python quiz.py --run v4-m2b2-r1 --script-version v4 --testset-version v7 --memory-type M --m-variant M2 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass --m-jarvis-only-warn --methods A
 ```
 
 ```bash
-python report.py --run v4-m2b-r1
+python judge.py --run v4-m2b2-r1 --script-version v4 --testset-version v7 --memory-type M --m-variant M2 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass --m-jarvis-only-warn
+```
+
+```bash
+python report.py --run v4-m2b2-r1
 ```
 
 A (`v4-A-r1`). `--collapse-guard`는 `run_sessions.py`·`quiz.py`만 받는다:

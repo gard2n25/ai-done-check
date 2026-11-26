@@ -198,6 +198,13 @@ def collapse_section(run: Run) -> str:
     )
 
 
+# 메모 지시문 v5·v6의 두 번째·세 번째 묻기 전용 확인과 7-3절 예시 값 검사. 근거 검사 실패와 따로 센다
+PASS_REASONS = ("같은 턴의 고름이 이미 있음", "같은 근거의 줄이 이미 있음", "지시문 예시 값",
+                "고르는 턴 묻기는 user_chose add만", "evidence.turn이 고르는 턴 후보가 아님",
+                "chosen_from이 바로 앞 자비스 턴이 아님", "빠진 것 묻기는 add만")
+PASS_NAMES = ("main", "pick", "missing")
+
+
 def m_stats(run: Run) -> dict | None:
     """기억 M의 새 지표 (1단계 설계 v5 2-4절). memory_type이 M이 아니면 None."""
     if run.settings.memory_type != "M":
@@ -217,7 +224,9 @@ def m_stats(run: Run) -> dict | None:
             reasons[reason] += count
     policy = "M1은 jarvis_only를 저장하지 않음"  # 지시문 규칙 5(v3. v2는 규칙 4)를 어긴 작업. 근거 검사 실패와 따로 센다
     word = "자비스 말에서 온 단어"  # 설계 v5 2-2절 6번. 근거 검사(1~4번) 실패와 따로 센다
-    evidence_dropped = sum(n for r, n in reasons.items() if r not in (policy, word))
+    passes = any("passes" in snap for snap in snaps.values())  # 메모 지시문 v5 이후 (새 설정이 켜진 실행)
+    excluded = (policy, word, *PASS_REASONS) if passes else (policy, word)
+    evidence_dropped = sum(n for r, n in reasons.items() if r not in excluded)
     shrink = [s for s in snaps if s - 1 in snaps and len(snaps[s]["lines"]) < len(snaps[s - 1]["lines"])]
     memo_cost, memo_calls = 0.0, 0
     if run.api_log_path.exists():
@@ -234,7 +243,8 @@ def m_stats(run: Run) -> dict | None:
         for line in ops_log.read_text(encoding="utf-8").splitlines():
             entry = json.loads(line)
             if entry["event"] == "json" and entry["ok"]:
-                formats[entry.get("format") or "object"] += 1
+                fmt = entry.get("format") or "object"
+                formats[fmt] = formats.get(fmt, 0) + 1
     per_session = {}
     for session, snap in snaps.items():
         current = [l for l in snap["lines"] if l["status"] == "current"]
@@ -244,16 +254,28 @@ def m_stats(run: Run) -> dict | None:
             "ops_total": snap["ops_total"], "ops_applied": snap["ops_applied"],
             "json_attempts": snap["json_attempts"], "json_failed": snap["json_failed"],
         }
-    return {
+        if passes:
+            per_session[session]["pass_attempts"] = [snap["passes"][n]["attempts"] for n in PASS_NAMES]
+    if passes:  # 세 묻기 합
+        json_retries = sum(max(snap["passes"][n]["attempts"] - 1, 0) for snap in snaps.values() for n in PASS_NAMES)
+        json_failed = [f"{s} {n}" for s, snap in snaps.items() for n in PASS_NAMES if snap["passes"][n]["json_failed"]]
+    else:
+        json_retries = sum(s["json_attempts"] - 1 for s in snaps.values())
+        json_failed = [s for s, snap in snaps.items() if snap["json_failed"]]
+    result = {
         "variant": run.settings.m_variant, "sessions": per_session, "ops_total": total, "ops_applied": applied,
         "dropped": dict(reasons), "evidence_dropped": evidence_dropped, "policy_dropped": reasons.get(policy, 0),
         "jarvis_word_dropped": reasons.get(word, 0),
         "evidence_drop_rate": evidence_dropped / total if total else None,
-        "json_retries": sum(s["json_attempts"] - 1 for s in snaps.values()),
-        "json_failed_sessions": [s for s, snap in snaps.items() if snap["json_failed"]],
+        "json_retries": json_retries,
+        "json_failed_sessions": json_failed,
         "shrink_sessions": shrink, "memo_cost": memo_cost, "memo_calls": memo_calls, "json_formats": formats,
         "ops_by_pieces": by_pieces,
     }
+    if passes:
+        result["passes"] = True
+        result["pass_dropped"] = {r: reasons.get(r, 0) for r in PASS_REASONS}
+    return result
 
 
 # 1단계 설계 v5 2-4절 "1-2에 넣을 방식 고르기" (2안). M1·M2 각각 3번으로 판정한다.
@@ -319,9 +341,16 @@ def m_section(run: Run) -> str:
         ["적용 중 조각 비교로 근거가 통과한 수", stats["ops_by_pieces"]],
         ["자비스 단어 검사로 버림 (user_said)", stats["jarvis_word_dropped"]],
         [f"규칙 5 위반으로 버림 ({stats['variant']}, jarvis_only)", stats["policy_dropped"]],
-        ["JSON 형식 오류로 다시 요청한 수", stats["json_retries"]],
-        ["받은 형식 (객체 {\"ops\": [...]} / 배열 [...])", f"객체 {stats['json_formats']['object']} / 배열 {stats['json_formats']['array']}"],
-        ["JSON 3번 실패로 작업이 없던 세션", ", ".join(f"세션 {s}" for s in stats["json_failed_sessions"]) or "없음"],
+        *([[f"묻기 전용 확인·예시 값으로 버림: {r}", n] for r, n in stats["pass_dropped"].items()]
+          if stats.get("passes") else []),
+        ["JSON 형식 오류로 다시 요청한 수" + (" (세 묻기 합)" if stats.get("passes") else ""), stats["json_retries"]],
+        (["받은 형식 (객체 {\"ops\": [...]} / 배열 [...] / 빈 객체 {})",
+          f"객체 {stats['json_formats']['object']} / 배열 {stats['json_formats']['array']} / 빈 객체 {stats['json_formats'].get('empty', 0)}"]
+         if stats.get("passes") else
+         ["받은 형식 (객체 {\"ops\": [...]} / 배열 [...])", f"객체 {stats['json_formats']['object']} / 배열 {stats['json_formats']['array']}"]),
+        (["JSON 3번 실패로 작업이 없던 묻기 (세션 묻기)", ", ".join(f"세션 {s}" for s in stats["json_failed_sessions"]) or "없음"]
+         if stats.get("passes") else
+         ["JSON 3번 실패로 작업이 없던 세션", ", ".join(f"세션 {s}" for s in stats["json_failed_sessions"]) or "없음"]),
         ["줄 수(current+past)가 줄어든 세션 (H16)", ", ".join(f"세션 {s}" for s in stats["shrink_sessions"]) or "없음 (0번)"],
         ["메모 AI 비용", f"${stats['memo_cost']:.4f} (호출 {stats['memo_calls']}번)"],
     ])
@@ -329,8 +358,10 @@ def m_section(run: Run) -> str:
         if stats["dropped"] else "버린 작업 없음"
     body = [[f"세션 {s}", v["current"], v["past"], v["current"] + v["past"], v["sources"]["user_said"],
              v["sources"]["user_chose"], v["sources"]["jarvis_only"], f"{v['ops_applied']}/{v['ops_total']}",
-             v["json_attempts"]] for s, v in sorted(stats["sessions"].items())]
-    lines = table(["세션", "current", "past", "합계", "user_said", "user_chose", "jarvis_only", "적용/작업", "JSON 시도"], body)
+             "/".join(map(str, v["pass_attempts"])) if "pass_attempts" in v else v["json_attempts"]]
+            for s, v in sorted(stats["sessions"].items())]
+    attempts_head = "JSON 시도 (main/pick/missing)" if stats.get("passes") else "JSON 시도"
+    lines = table(["세션", "current", "past", "합계", "user_said", "user_chose", "jarvis_only", "적용/작업", attempts_head], body)
     return (f"방식 {stats['variant']}. 지우는 작업이 없으므로 합계는 줄지 않아야 한다. 출처별 수는 current 줄 기준.\n\n"
             + head + "\n\n### 버린 작업\n\n" + reasons + "\n\n### 세션별 기억 줄 수\n\n" + lines)
 
