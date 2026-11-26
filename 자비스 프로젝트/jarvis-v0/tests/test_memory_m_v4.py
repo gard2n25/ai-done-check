@@ -1,6 +1,6 @@
 """기억 M v4 (M1b·M2b) 오프라인 테스트. API 호출 없음 (가짜 클라이언트).
 
-기준: 옵시디언 `1단계/1-1 메모 지시문 v6.md` (지시문 글은 v4)의 코드 블록 7개, 6-1절 고르는 말 표, 6-3·7-2·7-3절 확인.
+기준: 옵시디언 `1단계/1-1 메모 지시문 v7.md` (지시문 글은 v4)의 코드 블록 7개, 6-1절 고르는 말 표, 6-3·7-2·7-3절 확인.
 볼트가 이 컴퓨터에 없으면 문서 대조만 건너뛴다.
 """
 import json
@@ -21,7 +21,7 @@ from memory_m import Store, StructuredMemory, pick_candidates, pick_hits, render
 from test_memory_m import DOC_FORMAT, DOC_REQUEST, DOC_SYSTEM, TURNS, add, dated_line, doc_rules
 from test_offline import Workspace, ok
 
-DOC_V6 = Path("C:/[나의 뇌구조] obsidian/나의 뇌구조/01-PROJECTS/사업/자비스 프로젝트/1단계/1-1 메모 지시문 v6.md")
+DOC_V7 = Path("C:/[나의 뇌구조] obsidian/나의 뇌구조/01-PROJECTS/사업/자비스 프로젝트/1단계/1-1 메모 지시문 v7.md")
 NO_PICK_TURNS = [TURNS[0], TURNS[2]]  # 두 턴 모두 고르는 말이 없다
 M1B = ["--memory-type", "M", "--m-variant", "M1", "--m-prompt", "v4", "--m-show-date", "--m-pick-pass", "--m-missing-pass"]
 M2B = ["--memory-type", "M", "--m-variant", "M2", "--m-prompt", "v4", "--m-show-date", "--m-pick-pass", "--m-missing-pass",
@@ -36,24 +36,24 @@ def display_block_v4() -> str:
 
 
 class DocumentBlocks(unittest.TestCase):
-    @unittest.skipUnless(DOC_V6.exists(), "옵시디언 볼트 없음")
+    @unittest.skipUnless(DOC_V7.exists(), "옵시디언 볼트 없음")
     def test_seven_blocks_equal_v4_constants(self):
-        text = DOC_V6.read_text(encoding="utf-8")
+        text = DOC_V7.read_text(encoding="utf-8")
         blocks = re.findall(r"```text\n(.*?)\n```", text, re.S)
         self.assertEqual(blocks, [memory_m.SYSTEM, DOC_REQUEST, memory_m.RULES_V4, memory_m.OUTPUT_FORMAT,
                                   display_block_v4(), memory_m.PICK_REQUEST_V4, memory_m.MISSING_REQUEST_V4])
 
-    @unittest.skipUnless(DOC_V6.exists(), "옵시디언 볼트 없음")
+    @unittest.skipUnless(DOC_V7.exists(), "옵시디언 볼트 없음")
     def test_example_words_equal_section_7_3(self):
-        section = DOC_V6.read_text(encoding="utf-8").split("### 7-3.")[1].split(chr(10) + "## ")[0]
+        section = DOC_V7.read_text(encoding="utf-8").split("### 7-3.")[1].split(chr(10) + "## ")[0]
         line = re.search(r"- 단어: (.*)", section).group(1)
         self.assertEqual(tuple(w.strip() for w in line.split(",")), memory_m.EXAMPLE_WORDS)
         self.assertIn('(이유: "지시문 예시 값")', section)
         self.assertEqual(memory_m.EXAMPLE_REASON, "지시문 예시 값")
 
-    @unittest.skipUnless(DOC_V6.exists(), "옵시디언 볼트 없음")
+    @unittest.skipUnless(DOC_V7.exists(), "옵시디언 볼트 없음")
     def test_pick_words_equal_table(self):
-        table = re.search(r"\| 묶음 \| 말 \|\n\|---\|---\|\n(.*?)\n\n", DOC_V6.read_text(encoding="utf-8"), re.S).group(1)
+        table = re.search(r"\| 묶음 \| 말 \|\n\|---\|---\|\n(.*?)\n\n", DOC_V7.read_text(encoding="utf-8"), re.S).group(1)
         rows = dict(tuple(c.strip() for c in line.strip("|").split("|")) for line in table.splitlines())
         self.assertEqual(list(rows), ["가리키는 말", "번호", "정하는 말", "좋다는 말"])
         for group, words in memory_m.PICK_WORDS.items():
@@ -478,6 +478,82 @@ class OldReportsUnchanged(unittest.TestCase):
                 run = Run.open(name)
                 text = report.build_report(run, report.final_rows(run), "")
                 self.assertEqual(text, (CODE / "results" / name / "report.md").read_text(encoding="utf-8"), name)
+
+
+
+class ChoseContext(unittest.TestCase):
+    """지시문 v7 5-1절 (설정 m_chose_context): 고른 줄에 부탁한 사용자 말을 저장하고 보여준다."""
+
+    def store(self, on):
+        s = Store([], 0, "M1", 3, "2026-12-03", PICK_TURNS)
+        s.chose_context = on
+        return s
+
+    def test_off_has_no_request_field(self):
+        s = self.store(False)
+        self.assertTrue(s.apply(chose())[0])
+        self.assertNotIn("request", s.lines[0])
+        self.assertEqual(set(s.lines[0]), {"id", "text", "kind", "source", "evidence", "chosen_from", "status",
+                                           "replaced_by", "date"})
+
+    def test_on_stores_user_words_of_chosen_from_turn(self):
+        s = self.store(True)
+        self.assertTrue(s.apply(chose())[0])
+        self.assertTrue(s.apply(add("수영 다녀", turn=3, text="요즘 수영을 다닌다"))[0])
+        self.assertEqual(s.lines[0]["request"], PICK_TURNS[0]["user"])  # chosen_from t1 → 사용자 t1 말
+        self.assertNotIn("request", s.lines[1])  # user_said 줄에는 없다
+        s2 = self.store(True)
+        self.assertTrue(s2.apply_pick(chose(), [2], set())[0])  # 두 번째 묻기도 같다
+        self.assertEqual(s2.lines[0]["request"], PICK_TURNS[0]["user"])
+
+    def test_render_mark_truncation_and_old_lines(self):
+        chosen = dict(dated_line("m001", "조카 선물로 이어폰을 고름", "고름", "user_chose", date="2026-12-01"),
+                      request="조카 생일 선물 뭐가 좋을까?")
+        long = dict(dated_line("m002", "긴 부탁의 고름", "고름", "user_chose", date="2026-12-02"), request="가" * 151)
+        exact = dict(dated_line("m003", "딱 맞는 부탁", "고름", "user_chose", date="2026-12-02"), request="나" * 150)
+        old = dated_line("m004", "예전 고름", "고름", "user_chose", date="2026-12-02")  # request 없음
+        text = render([chosen, long, exact, old], "M1", True, chose_context=True)
+        self.assertEqual(text.splitlines()[2:], [
+            '- (12월 1일) 조카 선물로 이어폰을 고름 (사용자가 고름) (부탁: "조카 생일 선물 뭐가 좋을까?")',
+            '- (12월 2일) 긴 부탁의 고름 (사용자가 고름) (부탁: "' + "가" * 150 + '…")',
+            '- (12월 2일) 딱 맞는 부탁 (사용자가 고름) (부탁: "' + "나" * 150 + '")',
+            "- (12월 2일) 예전 고름 (사용자가 고름)"])
+        self.assertEqual(render([chosen, old], "M2", True), render([dict(chosen, request=None), old], "M2", True))
+        self.assertNotIn("부탁", render([chosen, old], "M1", True))  # 꺼지면 request가 있어도 그대로
+
+    def test_memo_request_unchanged_and_context_in_chat_and_quiz(self):
+        lines = [dict(dated_line("m001", "조카 선물로 이어폰을 고름", "고름", "user_chose"), request="조카 생일 선물 뭐가 좋을까?")]
+        on = StructuredMemory(FakeRun(m_variant="M1", m_prompt="v4", m_chose_context=True), None)
+        off = StructuredMemory(FakeRun(m_variant="M1", m_prompt="v4"), None)
+        with mock.patch.object(on, "_lines_after", return_value=lines), mock.patch.object(off, "_lines_after", return_value=lines):
+            self.assertEqual(on.request_messages(3, "2026-12-03", TURNS), off.request_messages(3, "2026-12-03", TURNS))
+            self.assertNotIn("(부탁:", on.request_messages(3, "2026-12-03", TURNS)[1]["content"])
+            self.assertIn('(부탁: "조카 생일 선물 뭐가 좋을까?")', on.context_for_turn("", 3))
+            self.assertIn('(부탁: "조카 생일 선물 뭐가 좋을까?")', on.context_for_quiz([], 3))
+            self.assertNotIn("부탁", off.context_for_turn("", 3) + off.context_for_quiz([], 3))
+
+    def test_cli_option_and_default(self):
+        self.assertFalse(Settings().m_chose_context)
+        args = run_arg_parser("t", with_settings=True).parse_args(["--run", "x", *M1B, "--m-chose-context"])
+        self.assertTrue(settings_overrides(args)["m_chose_context"])
+        self.assertIsNone(settings_overrides(run_arg_parser("t", with_versions=True).parse_args(["--run", "x"]))["m_chose_context"])
+
+
+class ChoseContextEndSession(PassRun):
+    def test_snapshot_line_has_request_when_on(self):
+        self.open(m_variant="M1", m_prompt="v4", m_pick_pass=True, m_missing_pass=True, m_show_date=True,
+                  m_chose_context=True)
+        sent = self.play(1, [json.dumps({"ops": [chose()]}, ensure_ascii=False), '{"ops": []}', '{"ops": []}'], PICK_TURNS)
+        self.assertEqual(len(sent), 3)
+        line = self.snapshot(1)["lines"][0]
+        self.assertEqual(line["request"], PICK_TURNS[0]["user"])
+        self.assertIn('(사용자가 고름) (부탁: "조카 생일 선물 뭐가 좋을까?")', self.memory.context_for_turn("", 2))
+
+    def test_snapshot_unchanged_when_off(self):
+        self.open(m_variant="M1", m_prompt="v4", m_pick_pass=True, m_missing_pass=True)
+        self.play(1, [json.dumps({"ops": [chose()]}, ensure_ascii=False), '{"ops": []}', '{"ops": []}'], PICK_TURNS)
+        self.assertNotIn("request", self.snapshot(1)["lines"][0])
+        self.assertNotIn("부탁", self.memory.context_for_turn("", 2))
 
 
 if __name__ == "__main__":

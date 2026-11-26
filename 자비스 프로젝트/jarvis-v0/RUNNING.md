@@ -196,7 +196,7 @@ python analysis/compare_variants.py --runs pg-A-r1 pg-A-r2 p2-A-r3 pg-A2 p2-A2-r
 
 ## 1단계 1-1 재시험: 대본 v4 · 테스트셋 v7 (옵시디언 `1단계/1단계 설계 v7` 2-12절)
 
-M1b·M2b의 메모 지시문은 `1단계/1-1 메모 지시문 v6.md` (지시문 글은 v4, v5와 같음)와 글자 그대로 같다 (`tests/test_memory_m_v4.py`가 확인).
+M1b·M2b의 메모 지시문은 `1단계/1-1 메모 지시문 v7.md` (지시문 글은 v4, v5·v6과 같음)와 글자 그대로 같다 (`tests/test_memory_m_v4.py`가 확인).
 지시문 v6의 코드 확인(새 설정이 켜져 있을 때만): 6-3절 같은 턴 고름 중복은 첫 번째 묻기 줄과만 비교, 7-3절 지시문 예시 값 검사(이유 "지시문 예시 값"), 메모 AI 출력 `{}`는 작업 0개로 보고 다시 묻지 않음.
 
 | 인자 | 뜻 | 기본 |
@@ -206,9 +206,11 @@ M1b·M2b의 메모 지시문은 `1단계/1-1 메모 지시문 v6.md` (지시문 
 | `--m-pick-pass` | 두 번째 묻기: 고르는 턴 따로 묻기 (6절). 2번째 턴부터 고르는 말이 든 사용자 턴이 없으면 묻지 않음 | 끄기 |
 | `--m-missing-pass` | 세 번째 묻기: 빠진 것 다시 묻기 (7절), add만 받음 | 끄기 |
 | `--m-jarvis-only-warn` | M2 마지막 묶음을 경고 제목으로, 그 묶음 줄에는 날짜 없음 (5절) | 끄기 |
+| `--m-chose-context` | 고른 줄에 그 추천을 부탁한 사용자 말을 `request`로 저장하고 줄 끝에 ` (부탁: "…")`를 붙여 보여줌 (지시문 v7 5-1절, 150자 넘으면 자름). 메모 AI 요청 글은 그대로 | 끄기 |
 
 - M1b = `--memory-type M --m-variant M1 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass`
 - M2b = `--memory-type M --m-variant M2 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass --m-jarvis-only-warn`
+- M1c = M1b + `--m-chose-context`, M2c = M2b + `--m-chose-context` (설계 v8 2-13, 지시문 v7 5-1절)
 - 새 설정을 모두 끄면(기본) 지금의 M1·M2와 요청 글·적용·스냅숏·기록이 같다.
 - 메모 AI 로그 태그: `memo M1 s01`, `memo M1 s01 pick`, `memo M1 s01 missing` (JSON 다시 묻기는 뒤에 ` try2`·` try3`).
 - 새 설정이 하나라도 켜져 있으면 `m_ops.jsonl` 항목마다 `"pass": "main"/"pick"/"missing"`이 붙고, 스냅숏에 `passes`(묻기별 asked·attempts·json_failed·ops_total·ops_applied·ops_dropped·tokens, pick은 candidates도)가 더해진다. 맨 위 ops 수는 세 묻기의 합이다.
@@ -325,6 +327,57 @@ python report.py --run v4-A2-r1
 | 합계 | 246 | 266 |
 
 고르는 턴 후보는 `python tools/pick_candidates_v4.py`로 API 없이 미리 셀 수 있다 (대본 v4: 17턴).
+
+**M1c·M2c (고른 줄에 부탁 붙이기)**: 실행 `v4-m1c-r1`~`r3` → `v4-m2c-r1`~`r3` 순서. 멈춤 조건은 위와 같다. 호출 수는 M1b·M2b와 같다.
+켰다면 보였을 고른 줄은 지난 실행으로 미리 볼 수 있다 (API 없음, 결과는 `results/preview_chose_context/`):
+
+```bash
+python tools/preview_chose_context.py --run v4-m1b2-r1
+```
+
+M1c (`v4-m1c-r1`):
+
+```bash
+python run_sessions.py --run v4-m1c-r1 --script-version v4 --testset-version v7 --memory-type M --m-variant M1 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass --m-chose-context --methods A
+```
+
+```bash
+python tools/m_metrics_v4.py --run v4-m1c-r1
+```
+
+```bash
+python quiz.py --run v4-m1c-r1 --script-version v4 --testset-version v7 --memory-type M --m-variant M1 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass --m-chose-context --methods A
+```
+
+```bash
+python judge.py --run v4-m1c-r1 --script-version v4 --testset-version v7 --memory-type M --m-variant M1 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass --m-chose-context
+```
+
+```bash
+python report.py --run v4-m1c-r1
+```
+
+M2c (`v4-m2c-r1`):
+
+```bash
+python run_sessions.py --run v4-m2c-r1 --script-version v4 --testset-version v7 --memory-type M --m-variant M2 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass --m-jarvis-only-warn --m-chose-context --methods A
+```
+
+```bash
+python tools/m_metrics_v4.py --run v4-m2c-r1
+```
+
+```bash
+python quiz.py --run v4-m2c-r1 --script-version v4 --testset-version v7 --memory-type M --m-variant M2 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass --m-jarvis-only-warn --m-chose-context --methods A
+```
+
+```bash
+python judge.py --run v4-m2c-r1 --script-version v4 --testset-version v7 --memory-type M --m-variant M2 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass --m-jarvis-only-warn --m-chose-context
+```
+
+```bash
+python report.py --run v4-m2c-r1
+```
 
 ## 결과 위치
 

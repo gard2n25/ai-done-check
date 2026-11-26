@@ -9,12 +9,14 @@
 - 방식은 m_variant: M1 (jarvis_only 저장 안 함) / M2 (저장하고 따로 묶어 보여줌). 지시문은 규칙 5만 다르다.
 - 근거 검사 (설계 v4 2-2절 코드 확인 1번): 인용이 통째로 없으면 문장 조각마다 같은 턴 사용자 말에 있는지 본다.
 - 자비스 단어 검사 (설계 v5 2-2절 코드 확인 6번): user_said 줄의 text에 자비스 말에서만 온 단어가 있으면 버린다.
-- M1b·M2b (설계 v7 2-10절): 옵시디언 `1단계/1-1 메모 지시문 v6.md` (지시문 글은 v4, v5와 같음)의 코드 블록 7개와 글자 그대로 같다
+- M1b·M2b (설계 v7 2-10절): 옵시디언 `1단계/1-1 메모 지시문 v7.md` (지시문 글은 v4, v5·v6과 같음)의 코드 블록 7개와 글자 그대로 같다
   (tests/test_memory_m_v4.py가 확인). 설정 m_prompt="v4"면 첫 번째 묻기의 3절 규칙이 v4 것이 되고,
   m_pick_pass면 6절 고르는 턴 따로 묻기, m_missing_pass면 7절 빠진 것 다시 묻기를 차례로 더 하며 같은 기억 목록에 적용한다.
   m_jarvis_only_warn이면 M2 마지막 묶음을 5절 경고 제목으로 보여주고 그 묶음 줄에는 날짜를 붙이지 않는다.
   지시문 v6 7-3절(새 설정이 켜져 있을 때만): 지시문 예시 값 검사, 메모 AI 출력 {}는 작업 0개 (다시 묻지 않음).
   새 설정이 모두 꺼져 있으면 요청 글·적용·스냅숏·기록이 v3 때와 같다.
+- M1c·M2c (지시문 v7 5-1절, 설정 m_chose_context): user_chose 줄에 chosen_from 턴의 사용자 말을 request로 저장하고,
+  자비스에게 보여줄 때 줄 끝에 (부탁: "…")를 붙인다 (150자 넘으면 자름). 메모 AI 요청 글은 바뀌지 않는다.
 """
 from __future__ import annotations
 
@@ -83,6 +85,7 @@ GROUP_TITLES = {"프로필": "[프로필]", "선호": "[선호]", "사람": "[�
                 "고름": "[사용자가 고른 것]", "거절": "[사용자가 거절한 것]", "기타": "[기타]"}
 JARVIS_ONLY_TITLE = "[자비스가 추천했지만 사용자가 정하지 않은 것]"
 CHOSEN_MARK = " (사용자가 고름)"  # 설계 2-2절: user_chose 줄에 붙인다
+REQUEST_LIMIT = 150  # 지시문 v7 5-1절: 부탁이 이보다 길면 잘라서 "…"를 붙인다
 SOURCES = ("user_said", "user_chose", "jarvis_only")
 VARIANTS = ("M1", "M2")
 USER_ROLES = {"user", "사용자"}
@@ -289,7 +292,14 @@ def date_prefix(date: str) -> str:
     return f"({day.month}월 {day.day}일) "
 
 
-def render(lines: list[dict], variant: str, show_date: bool = False, jarvis_only_warn: bool = False) -> str:
+def request_mark(request: str) -> str:
+    """지시문 v7 5-1절: 고른 줄 끝에 붙이는 (부탁: "…")."""
+    shown = request if len(request) <= REQUEST_LIMIT else request[:REQUEST_LIMIT] + "…"
+    return f' (부탁: "{shown}")'
+
+
+def render(lines: list[dict], variant: str, show_date: bool = False, jarvis_only_warn: bool = False,
+           chose_context: bool = False) -> str:
     """자비스에게 보여주는 기억. current 줄만 종류별로, 빈 묶음은 뺀다. 줄이 하나도 없으면 빈 문자열.
     show_date(설정 m_show_date)가 참이면 줄마다 적은 날을 붙인다. jarvis_only 묶음도 같다.
     jarvis_only_warn(설정 m_jarvis_only_warn)이면 M2 jarvis_only 묶음 제목이 v4 경고 제목이 되고, 그 묶음에는 날짜를 붙이지 않는다."""
@@ -301,6 +311,8 @@ def render(lines: list[dict], variant: str, show_date: bool = False, jarvis_only
                 groups.setdefault("jarvis_only", []).append(("" if jarvis_only_warn else prefix) + line["text"])
             continue
         text = prefix + line["text"] + (CHOSEN_MARK if line["source"] == "user_chose" else "")
+        if chose_context and line.get("request"):  # request가 없는 줄(예전 줄)은 그대로
+            text += request_mark(line["request"])
         groups.setdefault(line["kind"] if line["kind"] in KINDS else "기타", []).append(text)
     parts = []
     for key in (*KINDS, "jarvis_only"):
@@ -374,6 +386,7 @@ class Store:
         self.word_check = True  # 미리 돌려 보기(analysis/replay_jarvis_word_check.py)만 끈다
         self.example_check = False  # 지시문 v6 7-3절 예시 값 검사. 새 설정이 켜져 있을 때만 참
         self.examples = []  # 마지막 apply에서 버린 이유가 된 예시 단어
+        self.chose_context = False  # 지시문 v7 5-1절: 참이면 user_chose 줄에 request(부탁한 사용자 말)를 저장
 
     def _new_id(self) -> str:
         self.next_id += 1
@@ -478,6 +491,8 @@ class Store:
                 return False, why, []
         line = {"id": self._new_id(), "text": content["text"], "kind": content["kind"], "source": content["source"],
                 "evidence": evidence, "chosen_from": chosen, "status": "current", "replaced_by": None, "date": self.date}
+        if self.chose_context and chosen is not None:  # 사용자 tN 말 → 자비스 tN 답. 자비스 tN이 답한 부탁은 사용자 tN 말
+            line["request"] = self.turns[chosen["turn"] - 1]["user"]
         self.lines.append(line)
         if target is not None:  # update: 옛 줄은 지우지 않고 '예전'으로 표시하고 새 줄로 잇는다
             target["status"] = "past"
@@ -543,7 +558,8 @@ class StructuredMemory:
 
     def _render(self, lines: list[dict]) -> str:
         settings = self._run.settings
-        return render(lines, self.variant, settings.m_show_date, getattr(settings, "m_jarvis_only_warn", False))
+        return render(lines, self.variant, settings.m_show_date, getattr(settings, "m_jarvis_only_warn", False),
+                      getattr(settings, "m_chose_context", False))
 
     def _setting(self, name: str, default):
         return getattr(self._run.settings, name, default)
@@ -629,6 +645,7 @@ class StructuredMemory:
         previous = self._snapshot(session - 1)
         store = Store([dict(l) for l in previous["lines"]], previous["next_id"], self.variant, session, date, turns)
         store.example_check = extended
+        store.chose_context = self._setting("m_chose_context", False)
         before = len(store.lines)
 
         ops, attempts, completion, received = self._ask(session, self.request_messages(session, date, turns),
