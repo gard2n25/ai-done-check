@@ -1,6 +1,6 @@
-"""대본 v4 + 테스트셋 v7 자동 검사 (1-1 대본 v4 v2, 1-1 테스트셋 v7 v4).
+"""대본 v4 + 테스트셋 v7 자동 검사 (1-1 대본 v4 v2, 1-1 테스트셋 v7 v5).
 
-실행: python check_scripts_v4.py [--doc <대본 v4 v2.md>] [--testset-doc <테스트셋 v7 v4.md>] [--skip-existing]
+실행: python check_scripts_v4.py [--doc <대본 v4 v2.md>] [--testset-doc <테스트셋 v7 v5.md>] [--skip-existing]
       → 마지막 줄 errors 0 이어야 함
 
 검사 항목
@@ -8,7 +8,7 @@
 2. 기본 턴 51개의 user·fixed_reply·fixed_from·pick·facts가 scripts_v4_draft와 같음 (세션 9 턴 3의 C10만 더함). 고정 답 28개
 3. 대답 턴 21개가 대본 v4 v2 2절 "대답" 행과 글자 하나까지 같음 (문서가 없으면 건너뛰고 경고)
 4. testset_v7 문항 78개 (A6 B12 C10 D8 E8 F6 G22 H6), 맥락 필요 12개, CP별 문항 수 12/31/51/78
-5. testset_v7의 question·answer·answer_before/after가 테스트셋 v7 v4 표와 글자 그대로 같음. grading_rules 10개
+5. testset_v7의 question·answer·answer_before/after가 테스트셋 v7 v5 표와 글자 그대로 같음. grading_rules 10개
 6. 78개 문항 id가 fact_turns에 한 번씩 있고 (E 갱신 u 포함), 그 세션이 문항의 session(u는 update_session)과 같음
 7. 메모 지시문 예시 값이 대본 v4(사용자 말·고정 답)와 테스트셋 v7에 없음
 8. G 정답 기준 속 자비스 답 내용이 고정 답 원문에 있음
@@ -184,7 +184,7 @@ def check_testset(testset: dict, doc_path: Path | None, errors: list[str]) -> No
         if testset.get(key) != want:
             errors.append(f"4: {key} = {testset.get(key)!r}")
 
-    print("== 5. 문항 글자 = 테스트셋 v7 v4 표, 채점 규칙")
+    print("== 5. 문항 글자 = 테스트셋 v7 v5 표, 채점 규칙")
     rules = testset["grading_rules"]
     if len(rules) != 10:
         errors.append(f"5: 채점 규칙 {len(rules)}개")
@@ -376,7 +376,7 @@ def main(argv=None) -> int:
         stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description="대본 v4 + 테스트셋 v7 자동 검사")
     parser.add_argument("--doc", type=Path, default=build.SCRIPT_DOC, help="옵시디언 '1-1 대본 v4 v2.md'")
-    parser.add_argument("--testset-doc", type=Path, default=build.TESTSET_DOC, help="옵시디언 '1-1 테스트셋 v7 v4.md'")
+    parser.add_argument("--testset-doc", type=Path, default=build.TESTSET_DOC, help="옵시디언 '1-1 테스트셋 v7 v5.md'")
     parser.add_argument("--skip-existing", action="store_true", help="9번(기존 unittest·v3 검사)을 건너뜀")
     args = parser.parse_args(argv)
     errors, _ = run_checks(args.doc, args.testset_doc, args.skip_existing)

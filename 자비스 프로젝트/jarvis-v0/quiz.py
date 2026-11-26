@@ -53,6 +53,7 @@ ANSWER_REVEALED_BY_V7 = {
     "E2": {"G11"},  # 아이폰 (새 값)
     "E6": {"G15"},  # 팟캐스트 (새 값)
     "E8": {"G16"},  # 가게 오픈 (새 값)
+    "F2": {"G3"},  # 장갑
 }
 # v5·v6는 v4와 질문이 같고 채점 규칙·정답 기준만 다르다.
 REVEALED_BY_TESTSET = {"v3": ANSWER_REVEALED_BY, "v4": ANSWER_REVEALED_BY_V4,

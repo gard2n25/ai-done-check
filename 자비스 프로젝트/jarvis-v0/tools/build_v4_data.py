@@ -3,7 +3,7 @@
 근거 문서 (표를 코드로 읽는다):
 - 1-1 대본 v4 v2 2절: 최종 턴 순서 72턴. "N (k)" = 초안 기본 턴 k, "N 대답" = 혁준이 쓴 고르는 턴 대답.
 - 1-1 대본 v4 v2 3절: 고르는 턴 정답 (G 문항의 fact).
-- 1-1 테스트셋 v7 v4 3~5절: 문항 78개. 8-2절: 채점 규칙 10개.
+- 1-1 테스트셋 v7 v5 3~5절: 문항 78개. 8-2절: 채점 규칙 10개.
 기본 턴의 user·fixed_reply·fixed_from·pick·facts는 data/scripts_v4_draft/에서 그대로 가져온다.
 
     python tools/build_v4_data.py            # 만든다 (이미 있으면 거부)
@@ -21,13 +21,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 VAULT = Path("C:/[나의 뇌구조] obsidian/나의 뇌구조/01-PROJECTS/사업/자비스 프로젝트/1단계")
 SCRIPT_DOC = VAULT / "1-1 대본 v4 v2.md"
-TESTSET_DOC = VAULT / "1-1 테스트셋 v7 v4.md"
+TESTSET_DOC = VAULT / "1-1 테스트셋 v7 v5.md"
 DRAFT_DIR = ROOT / "data" / "scripts_v4_draft"
 OUT_DIR = ROOT / "data" / "scripts_v4"
 TESTSET_PATH = ROOT / "data" / "testset_v7.json"
 
 SCRIPT_VERSION = "v4 (1-1 대본 v4 v2, 2026-11-26)"
-TESTSET_VERSION = "testset v7 (2026-11-26, 문서 v4)"
+TESTSET_VERSION = "testset v7 (2026-11-26, 문서 v5)"
 
 # 사용자 지시: G·H 문항 ↔ 고르는 턴 P
 G_PICK = {
@@ -142,7 +142,7 @@ def fact_turns(turns: list[dict]) -> dict[str, int]:
     return {**g, **h, **facts}
 
 
-# ---------- 테스트셋 v7 v4 ----------
+# ---------- 테스트셋 v7 v5 ----------
 
 def testset_rows(doc: str) -> list[dict]:
     """3~5절의 문항 표. 표 머리줄로 칸 이름을 붙인다. 문서 순서 그대로."""
