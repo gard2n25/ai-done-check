@@ -379,6 +379,32 @@ python judge.py --run v4-m2c-r1 --script-version v4 --testset-version v7 --memor
 python report.py --run v4-m2c-r1
 ```
 
+**M2c120 (메모 AI만 gpt-oss-120b)**: 설정 `memo_model` (`--memo-model`). 비어 있으면 메모 AI도 `jarvis_model`(20b)이고 지금과 같다.
+메모 AI 요청 3개(main·pick·missing)만 이 모델로 가고, temperature 0.3·추론 low·max_tokens는 같다. 대화·퀴즈 답은 계속 20b.
+실행 `v4-m2c120-r1`~`r3`. 옵션은 M2c(`v4-m2c-r1`)와 같고 `--memo-model openai/gpt-oss-120b`만 더한다. 멈춤 조건: 버림 30% 넘음 / 빈 세션 / 실행 비용 $0.25 넘음.
+
+```bash
+python run_sessions.py --run v4-m2c120-r1 --script-version v4 --testset-version v7 --memory-type M --m-variant M2 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass --m-jarvis-only-warn --m-chose-context --memo-model openai/gpt-oss-120b --methods A
+```
+
+```bash
+python tools/m_metrics_v4.py --run v4-m2c120-r1
+```
+
+```bash
+python quiz.py --run v4-m2c120-r1 --script-version v4 --testset-version v7 --memory-type M --m-variant M2 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass --m-jarvis-only-warn --m-chose-context --memo-model openai/gpt-oss-120b --methods A
+```
+
+```bash
+python judge.py --run v4-m2c120-r1 --script-version v4 --testset-version v7 --memory-type M --m-variant M2 --m-prompt v4 --m-show-date --m-pick-pass --m-missing-pass --m-jarvis-only-warn --m-chose-context --memo-model openai/gpt-oss-120b
+```
+
+```bash
+python report.py --run v4-m2c120-r1
+```
+
+r2·r3은 `--run` 이름만 바꾼다. 리포트 비용 표는 모델별로 `config.PRICES`를 쓴다 (120b $0.15/$0.60).
+
 ## 1단계 1-2: 텔레그램 자비스 (옵시디언 `1단계/1단계 설계 v9` 3절, `1-2 대화 지시문 v1`)
 
 혁준과 텔레그램으로 일상 대화를 하는 봇. 코드는 `live/`, 지시문은 설정 `prompt_file`의 파일 (기본 `live/prompt_v2.txt` = 대화 지시문 v2 1절 코드 블록 그대로, 2026-11-28. v1은 `live/prompt_v1.txt`로 남김). `calls.jsonl`의 대화 호출에 `prompt`(prompt_v1/prompt_v2)가 남는다.

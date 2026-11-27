@@ -606,7 +606,7 @@ class StructuredMemory:
             attempts = attempt
             completion = self._client.complete(
                 tag=tag if attempt == 1 else f"{tag} try{attempt}",  # 같은 요청을 그대로 다시 보낸다
-                model=settings.jarvis_model,
+                model=getattr(settings, "memo_model", None) or settings.jarvis_model,  # memo_model이 없으면 자비스 두뇌
                 messages=messages,
                 temperature=settings.jarvis_temperature,
                 max_tokens=MAX_TOKENS,

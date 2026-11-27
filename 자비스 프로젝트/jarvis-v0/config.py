@@ -60,6 +60,9 @@ class Settings:
     m_jarvis_only_warn: bool = False  # 5절: M2 마지막 묶음을 경고 제목으로, 그 묶음 줄에는 날짜를 붙이지 않음
     # 1-1 메모 지시문 v7 5-1절: 고른 줄에 사용자 부탁을 저장하고 보여준다 (M1c·M2c). 기존 실행에는 없으므로 끄기로 읽힌다.
     m_chose_context: bool = False
+    # 메모 AI 모델만 따로 (1-1 M2c120). 비어 있으면 jarvis_model. 기존 실행 config.json에는 없으므로 None으로 읽힌다.
+    # temperature·추론 강도는 자비스 설정을 그대로 쓴다. 퀴즈 답·대화는 계속 jarvis_model.
+    memo_model: str | None = None
 
 
 SCRIPT_VERSIONS = ("v2", "v3", "v4")
@@ -234,6 +237,8 @@ def add_version_args(parser: argparse.ArgumentParser) -> None:
                         default=None, help="M2 추천만 한 것 묶음을 경고 제목으로, 날짜 없이 (메모 지시문 v5 5절, 기본 끄기)")
     parser.add_argument("--m-chose-context", dest="m_chose_context", action="store_const", const=True, default=None,
                         help="고른 줄에 그 추천을 부탁한 사용자 말을 붙여 보여주기 (메모 지시문 v7 5-1절, 기본 끄기)")
+    parser.add_argument("--memo-model", dest="memo_model", choices=sorted(PRICES),
+                        help="기억 M 메모 AI 모델 (기본: 자비스 두뇌와 같음). 대화·퀴즈 답은 바뀌지 않는다")
 
 
 def settings_overrides(args: argparse.Namespace) -> dict:
@@ -249,6 +254,7 @@ def settings_overrides(args: argparse.Namespace) -> dict:
         "m_missing_pass": args.m_missing_pass,
         "m_jarvis_only_warn": args.m_jarvis_only_warn,
         "m_chose_context": args.m_chose_context,
+        "memo_model": args.memo_model,
     }
     if hasattr(args, "jarvis_model"):
         overrides.update(
