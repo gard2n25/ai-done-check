@@ -35,6 +35,7 @@ class LiveSettings:
     budget_limit: float = 10.0  # /비용에 보여주는 한도
     backup_dir: str = ""  # 비어 있으면 백업을 건너뛴다 (설계 3-6 ★5)
     message_limit: int = 4096  # 텔레그램 한 메시지 글자 수 한도
+    typing_interval: float = 4.0  # 답을 만드는 동안 typing을 다시 보내는 간격 (초)
 
 
 def load_settings(data_dir: Path = DATA_DIR) -> LiveSettings:

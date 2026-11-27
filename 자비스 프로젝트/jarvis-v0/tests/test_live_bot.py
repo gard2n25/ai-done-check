@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from contextlib import redirect_stdout
 from dataclasses import asdict, replace
@@ -590,11 +591,126 @@ class Backup(LiveCase):
         self.say("/끝")
         self.assertTrue((target / "2026-12-02" / "sessions" / "session_002.json").exists())
 
+    def test_backup_failure_keeps_bot_running(self):
+        blocker = Path(self.temp.name) / "not_a_dir"
+        blocker.write_text("x", encoding="utf-8")  # 파일 아래로는 폴더를 만들 수 없다 (드라이브 없음과 같은 실패)
+        self.make(settings=LiveSettings(backup_dir=str(blocker / "backup")))
+        self.bot.startup()
+        self.assertIsNone(self.state()["last_backup"])
+        self.say("안녕")
+        self.assertEqual(self.tg.texts(), ["답 1"])
+        self.assertIn("backup: ", (self.data / "errors.jsonl").read_text(encoding="utf-8"))
+
     def test_empty_backup_dir_skips(self):
         self.make()
         self.bot.startup()
         self.assertIsNone(self.state()["last_backup"])
         self.assertIn("백업 건너뜀", self.out.getvalue())
+
+
+class UnansweredTurns(LiveCase):
+    """답하지 못한 턴: 혁준 말은 턴으로, 자비스 자리는 빈 글. 안내 글은 텔레그램·원문(system)에만."""
+
+    def write_over_budget(self):
+        path = Path(self.temp.name) / "logs" / "trial" / "api_calls.jsonl"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"time": "2026-12-01T10:00:00", "request": {"model": "openai/gpt-oss-20b"},
+                                    "response": {"usage": {"prompt_tokens": 130_000_000}}}) + "\n", encoding="utf-8")
+        self.trial_logs = [path]
+
+    def check(self, notice, outcome):
+        session = read_json(self.data / "sessions" / "session_001.json")
+        self.assertEqual(session["turns"][0], {"user": "나 내일 부산 가", "assistant": ""})
+        self.assertEqual(session["turn_meta"][0]["outcome"], outcome)
+        self.assertIn(notice, self.tg.texts())
+        system_rows = [r for r in self.logs() if r["speaker"] == "system" and r["kind"] == "chat"]
+        self.assertEqual([r["text"] for r in system_rows], [notice])
+        chat = [c for c in self.groq.calls if c["tag"].startswith("chat") and not c.get("failed")][-1]
+        self.assertEqual([m["role"] for m in chat["messages"]], ["system", "user", "user"])
+        self.assertNotIn(notice, json.dumps(chat["messages"], ensure_ascii=False))
+        memo = [c for c in self.groq.calls if c["tag"].startswith("memo")]
+        self.assertEqual([c["tag"] for c in memo], ["memo M2 s01", "memo M2 s01 pick", "memo M2 s01 missing"])
+        for call in memo:
+            request = call["messages"][1]["content"]
+            self.assertNotIn(notice, request)
+        self.assertIn("[t1 사용자] 나 내일 부산 가\n[t1 자비스] \n[t2 사용자]", memo[0]["messages"][1]["content"])
+        self.assertIn("나 내일 부산 가", memo[2]["messages"][1]["content"])
+        self.assertEqual(self.state()["done_upto"], 1)
+        self.assertEqual(self.state()["pending"], [])
+
+    def test_guard_turn(self):
+        self.write_over_budget()
+        self.make()
+        self.say("나 내일 부산 가")
+        self.assertEqual(self.groq.calls, [])
+        self.trial_logs = []  # 지킴이가 풀린 뒤 (예: 다음 달)
+        self.say("2번으로 할게")
+        self.say("/끝")
+        self.check(live_bot.GUARD_TEXT, "guard")
+
+    def test_api_error_turn(self):
+        self.groq.fail_chat = True
+        self.make()
+        self.say("나 내일 부산 가")
+        self.groq.calls[-1]["failed"] = True
+        self.groq.fail_chat = False
+        self.say("2번으로 할게")
+        self.say("/끝")
+        self.check(live_bot.ERROR_TEXT, "error")
+
+
+class StartCommand(LiveCase):
+    def test_start(self):
+        self.make()
+        self.say("/start")
+        self.assertEqual(self.tg.texts(), ["안녕하세요 혁준님. 편하게 말씀 거세요."])
+        self.assertEqual(self.groq.calls, [])
+        self.assertIsNone(self.bot.state["open"])
+        rows = self.logs()
+        self.assertEqual([(r["speaker"], r["kind"], r["turn"]) for r in rows],
+                         [("hyeokjun", "command", None), ("system", "command", None)])
+        self.assertFalse((self.data / "sessions").exists())
+
+
+class TypingRepeat(LiveCase):
+    """답이 10초 걸리면 typing이 4초마다 다시 가고, 답 뒤에는 더 가지 않는다 (가짜 시계)."""
+
+    def test_typing_every_4_seconds(self):
+        clock = self.clock
+        done_at = {}
+
+        def fake_wait(seconds, stop):
+            clock.now += dt.timedelta(seconds=seconds)
+            if clock.now >= done_at["t"]:
+                return stop.wait(2.0)  # 답이 끝나 멈춤 신호가 올 때까지
+            return stop.is_set()
+
+        class Slow(FakeGroq):
+            def complete(inner, **kwargs):
+                deadline = time.monotonic() + 5
+                while clock.now < done_at["t"] and time.monotonic() < deadline:
+                    time.sleep(0.001)
+                return FakeGroq.complete(inner, **kwargs)
+
+        self.bot = Bot(self.tg, CHAT, LiveSettings(), self.data, inner_client=Slow(), clock=clock,
+                       trial_logs=lambda: [], typing_wait=fake_wait)
+        done_at["t"] = clock.now + dt.timedelta(seconds=10)  # 답을 만드는 데 10초
+        self.say("천천히 답해줘", minutes=0)
+        self.assertEqual(self.tg.actions, [(CHAT, "typing")] * 3)  # 0초·4초·8초
+        time.sleep(0.05)
+        self.assertEqual(len(self.tg.actions), 3)
+        self.assertEqual(self.tg.texts(), ["답 1"])
+
+    def test_typing_failure_does_not_stop_reply(self):
+        def broken(chat_id, action="typing"):
+            raise live_bot.TelegramError("sendChatAction: ConnectionError")
+
+        self.tg.send_chat_action = broken
+        self.make()
+        self.say("안녕")
+        self.assertEqual(self.tg.texts(), ["답 1"])
+        errors = (self.data / "errors.jsonl").read_text(encoding="utf-8")
+        self.assertIn("typing: TelegramError", errors)
 
 
 class M2cSettings(unittest.TestCase):

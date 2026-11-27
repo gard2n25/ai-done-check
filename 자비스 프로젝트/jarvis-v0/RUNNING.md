@@ -405,6 +405,11 @@ python live/bot.py
 정리가 실패하면(API 오류·한도·지킴이) 그 세션은 정리 대기로 남고, 다음에 켤 때(또는 다음 세션이 끝날 때) 번호 순서대로 다시 한다.
 
 **명령어**: `/기억` (지금 기억 줄, 읽기만) · `/틀림` (틀린 자비스 메시지에 답장으로 → 버튼 5개) · `/끝` · `/비용`. 명령어와 그 답은 대화 턴이 아니다.
+`/start`(텔레그램이 봇을 처음 열 때 보냄)에는 고정 글 "안녕하세요 혁준님. 편하게 말씀 거세요."로 답한다.
+
+**답하지 못한 턴** (지킴이·API 오류): 혁준 말은 대화 턴으로 남기고 자비스 자리는 빈 글로 둔다. 안내 글은 텔레그램으로 보내고 원문에 `speaker=system`으로만 남긴다 (메모 AI 요청·자비스 대화 기록에는 없음).
+
+**입력 중 표시**: 답을 만드는 동안 typing을 4초마다 다시 보낸다 (`typing_interval`). 보내기가 실패해도 답은 계속 만든다 (`errors.jsonl`에 종류만).
 
 **비용 지킴이**: Groq를 부르기 전마다 이번 달(한국 시간) 사용액을 `logs/*/api_calls.jsonl`(1-1) + `live/data/api_calls.jsonl`로 계산한다 (단가 `config.PRICES`). $9를 넘으면 부르지 않고 안내만 보낸다.
 
@@ -427,8 +432,9 @@ python live/bot.py
 | `daily.jsonl` | 날마다 기억 current 줄 수 |
 | `rejected.jsonl`, `errors.jsonl` | 거절한 메시지(내용 없음), 처리 오류(종류만) |
 
-**백업**: 하루 한 번(그날 처음 켤 때, 또는 자정 뒤 첫 세션 정리 때) `live/data/` 전체를 `backup_dir/YYYY-MM-DD/`로 복사한다. `backup_dir`이 비어 있으면 건너뛴다 (지금 기본값은 빈 값).
-홈의 `Google 드라이브` 폴더는 예전 "Backup and Sync"(`googledrivesync.exe`) 폴더 표시가 남아 있지만 그 프로그램이 설치되어 있지 않고, 지금 설치된 Google Drive(Drive File Stream)는 동기화 대상이 비어 있고 실행 중이 아니라서 실제로 동기화되는지 확인하지 못했다 (2026-11-28). 확인되면 `live/data/settings.json`의 `backup_dir`에 그 안의 `jarvis-live-backup` 경로를 적는다.
+**백업**: 하루 한 번(그날 처음 켤 때, 또는 자정 뒤 첫 세션 정리 때) `live/data/` 전체를 `backup_dir/YYYY-MM-DD/`로 복사한다. `backup_dir`이 비어 있으면 건너뛴다 (코드 기본값은 빈 값).
+지금 `backup_dir`은 `live/data/settings.json`에 적은 `G:/내 드라이브/jarvis-live-backup` (Google Drive 앱의 G: 드라이브 "내 드라이브" 아래, 2026-11-28 확인: 앱 실행 중, 폴더에 시험 파일 쓰기·지우기 됨).
+G: 드라이브는 Google Drive 앱이 켜져 있을 때만 있다. 앱이 꺼져 있으면 백업 복사가 실패한다.
 
 **시험** (Groq·텔레그램 호출 없음): `python -m unittest tests.test_live_bot`. 대본 v4 세션 1을 봇 경로로 넣었을 때 메모 AI 요청 글 3개·스냅숏·m_ops가 1-1 M2c 경로와 같은지도 본다.
 

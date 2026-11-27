@@ -14,6 +14,7 @@ import json
 import os
 import shutil
 import sys
+import threading
 import time
 import traceback
 from pathlib import Path
@@ -39,6 +40,7 @@ NON_TEXT_TEXT = "지금은 글자만 읽을 수 있어요"
 GUARD_TEXT = "이번 달 한도에 거의 다 왔어요. 대화는 기록만 해 둘게요"
 ERROR_TEXT = "지금은 답을 만들지 못했어요. 잠시 뒤에 다시 말씀해 주세요"
 UNKNOWN_TEXT = "모르는 명령이에요"
+START_TEXT = "안녕하세요 혁준님. 편하게 말씀 거세요."
 FLAG_NEED_REPLY = "틀린 자비스 메시지에 답장으로 /틀림을 보내 주세요"
 FLAG_ASK = "어떤 점이 틀렸나요?"
 FLAG_DONE = "표시했어요. 설명을 덧붙이려면 이 메시지에 답장해 주세요"
@@ -67,19 +69,53 @@ def system_text(template: str, when: dt.datetime, memory_text: str) -> str:
     return text.replace(MEMORY_SLOT, memory_text) if memory_text else text.replace("\n\n" + MEMORY_SLOT, "")
 
 
+class Typing:
+    """답을 만드는 동안 typing을 interval초마다 다시 보낸다 (텔레그램 표시는 약 5초 뒤 사라진다).
+    with 블록이 끝나면(답을 받았거나 실패) 멈춘다. 보내기 실패는 on_error로 기록만 하고 답하기는 계속한다."""
+
+    def __init__(self, send, interval: float = 4.0, wait=None, on_error=None):
+        self._send = send
+        self._interval = interval
+        self._stop = threading.Event()
+        self._wait = wait or (lambda seconds, stop: stop.wait(seconds))
+        self._on_error = on_error or (lambda error: None)
+        self._thread = threading.Thread(target=self._loop, daemon=True)
+
+    def _send_once(self) -> None:
+        try:
+            self._send()
+        except Exception as error:
+            self._on_error(error)
+
+    def _loop(self) -> None:
+        while not self._wait(self._interval, self._stop):  # 멈추라는 신호가 오면 True
+            self._send_once()
+
+    def __enter__(self):
+        self._send_once()  # 첫 번째는 바로 (답이 아주 빨라도 한 번은 간다)
+        self._thread.start()
+        return self
+
+    def __exit__(self, *exc) -> None:
+        self._stop.set()
+        self._thread.join()
+
+
 def command_name(text: str) -> str:
     return text.split()[0].split("@")[0]
 
 
 class Bot:
     def __init__(self, api, chat_id: int | None, settings: LiveSettings | None = None, data_dir: Path = DATA_DIR,
-                 inner_client=None, clock=None, trial_logs=trial_log_paths, prompt_path: Path = PROMPT_PATH):
+                 inner_client=None, clock=None, trial_logs=trial_log_paths, prompt_path: Path = PROMPT_PATH,
+                 typing_wait=None):
         self.api = api
         self.chat_id = chat_id
         self.data = data_dir
         self.settings = settings or load_settings(data_dir)
         self.clock = clock or (lambda: dt.datetime.now(KST))
         self.template = load_prompt(prompt_path)
+        self._typing_wait = typing_wait  # 시험용 (가짜 시계). None이면 실제로 기다린다
         self.run = LiveRun(data_dir)
         self.meter = SpendMeter(lambda: [*trial_logs(), self.run.api_log_path])
         self.client = None
@@ -222,7 +258,8 @@ class Bot:
         self._log(self.clock(), speaker, answer, "chat", ids[0], message_id, number, turn,
                   tg_message_ids=ids, snapshot=snapshot, outcome=outcome)
 
-        session["turns"].append({"user": text, "assistant": answer})
+        # 답하지 못한 턴(지킴이·API 오류): 혁준 말은 남기고 자비스 자리는 빈 글. 안내 글은 원문(system)에만
+        session["turns"].append({"user": text, "assistant": answer if outcome == "ok" else ""})
         session["turn_meta"].append({"user_ts": when.isoformat(timespec="seconds"), "user_message_id": message_id,
                                      "reply_message_ids": ids, "snapshot": snapshot, "outcome": outcome})
         session["last_user_at"] = when.isoformat(timespec="seconds")
@@ -234,14 +271,21 @@ class Bot:
         """(답, 결과). 결과: ok / guard (지킴이, 호출 0) / error (API 실패)."""
         if self.client.over_budget():
             return GUARD_TEXT, "guard"
-        try:
-            self.api.send_chat_action(self.chat_id, "typing")
-        except TelegramError:
-            pass
+        with Typing(lambda: self.api.send_chat_action(self.chat_id, "typing"), self.settings.typing_interval,
+                    self._typing_wait, self._typing_error):
+            return self._generate(session, when, text, number, turn, snapshot)
+
+    def _typing_error(self, error: Exception) -> None:
+        self._append(self.data / "errors.jsonl", {"ts": self.clock().isoformat(timespec="seconds"),
+                                                  "error": f"typing: {type(error).__name__}"})
+
+    def _generate(self, session: dict, when: dt.datetime, text: str, number: int, turn: int, snapshot: int):
         memory_text = self.memory.context_for_turn(text, snapshot + 1)  # 마지막으로 정리한 세션 뒤의 기억
         history = []
         for past in session["turns"]:
-            history += [{"role": "user", "content": past["user"]}, {"role": "assistant", "content": past["assistant"]}]
+            history.append({"role": "user", "content": past["user"]})
+            if past["assistant"]:  # 답하지 못한 턴은 자비스 자리를 넣지 않는다
+                history.append({"role": "assistant", "content": past["assistant"]})
         messages = [{"role": "system", "content": system_text(self.template, when, memory_text)}, *history,
                     {"role": "user", "content": text}]
         settings = MEMORY_SETTINGS
@@ -330,17 +374,25 @@ class Bot:
                 print("백업 건너뜀: live/data/settings.json의 backup_dir이 비어 있음", flush=True)
                 self._backup_note_shown = True
             return
+        target = Path(self.settings.backup_dir) / today
+        try:
+            shutil.copytree(self.data, target, dirs_exist_ok=True)
+        except OSError as error:  # 예: Google Drive 앱이 꺼져 G: 드라이브가 없음. 봇은 계속, 다음 정리 때 다시
+            print(f"백업 실패: {type(error).__name__}", flush=True)
+            self._append(self.data / "errors.jsonl", {"ts": now.isoformat(timespec="seconds"),
+                                                      "error": f"backup: {type(error).__name__}"})
+            return
         self.state["last_backup"] = today
         self._save_state()
-        target = Path(self.settings.backup_dir) / today
-        shutil.copytree(self.data, target, dirs_exist_ok=True)
         print(f"백업: {target}", flush=True)
 
     # --- 명령어 (대화 턴이 아니다. 메모 AI·자비스 대화 기록에 넣지 않는다) ---
     def _command(self, when, text: str, message_id: int, reply_to, replied: dict | None) -> None:
         name = command_name(text)
         self._log(when, "hyeokjun", text, "command", message_id, reply_to, self.state["open"])
-        if name == "/기억":
+        if name == "/start":  # 텔레그램이 봇을 처음 열 때 보낸다. LLM 호출 없음
+            self._reply_system(when, START_TEXT, "command", message_id)
+        elif name == "/기억":
             self._reply_system(when, self._memory_text(), "command", message_id)
         elif name == "/틀림":
             target = self._jarvis_message(reply_to) if reply_to is not None else None
