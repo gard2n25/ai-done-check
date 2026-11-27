@@ -381,7 +381,7 @@ python report.py --run v4-m2c-r1
 
 ## 1단계 1-2: 텔레그램 자비스 (옵시디언 `1단계/1단계 설계 v9` 3절, `1-2 대화 지시문 v1`)
 
-혁준과 텔레그램으로 일상 대화를 하는 봇. 코드는 `live/`, 지시문은 `live/prompt_v1.txt` (대화 지시문 v1 1절 코드 블록 그대로).
+혁준과 텔레그램으로 일상 대화를 하는 봇. 코드는 `live/`, 지시문은 설정 `prompt_file`의 파일 (기본 `live/prompt_v2.txt` = 대화 지시문 v2 1절 코드 블록 그대로, 2026-11-28. v1은 `live/prompt_v1.txt`로 남김). `calls.jsonl`의 대화 호출에 `prompt`(prompt_v1/prompt_v2)가 남는다.
 기억은 1-1 M2c를 `memory_m.py` 그대로 쓴다 (`live/settings.py`의 `M2C` = 아래 M2c 명령의 기억 설정, 두뇌 gpt-oss-20b·0.3·추론 low).
 
 **.env에 혁준이 넣을 이름 2개** (값은 여기에 적지 않는다. Claude Code는 .env를 열지 않는다):

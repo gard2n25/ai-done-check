@@ -26,13 +26,22 @@ from groq_client import ApiError, Completion  # noqa: E402
 from live import bot as live_bot  # noqa: E402
 from live.bot import Bot, korean_time, load_prompt, system_text  # noqa: E402
 from live.costs import SpendMeter, call_kind  # noqa: E402
-from live.settings import KST, M2C, MEMORY_SETTINGS, PROMPT_PATH, LiveSettings  # noqa: E402
+from live.settings import KST, LIVE_DIR, M2C, MEMORY_SETTINGS, PROMPT_PATH, LiveSettings  # noqa: E402
 from live.telegram import split_text, utf16_len  # noqa: E402
 from memory_m import StructuredMemory  # noqa: E402
 
 CHAT = 777
 OTHER = 999
 DOC = Path(r"C:/[나의 뇌구조] obsidian/나의 뇌구조/01-PROJECTS/사업/자비스 프로젝트/1단계/1-2 대화 지시문 v1.md")
+DOC_V2 = DOC.with_name("1-2 대화 지시문 v2.md")
+PROMPT_V2 = LIVE_DIR / "prompt_v2.txt"
+
+
+def doc_block(path):
+    section = path.read_text(encoding="utf-8").split("## 1. 지시문 본문", 1)[1]
+    return re.search(r"\n```\n(.*?)\n```", section, re.S).group(1)
+
+
 EMPTY_OPS = '{"ops": []}'
 
 
@@ -467,6 +476,23 @@ class Prompt(LiveCase):
         self.assertEqual(filled + "\n\n{기억}", template.replace("{2026년 12월 1일 월요일}", "2026년 12월 1일 화요일")
                          .replace("{오후 9시 12분}", "오후 9시 12분"))
 
+    def test_prompt_v2_file_is_doc_block_and_v1_kept(self):
+        if not DOC_V2.exists():
+            self.skipTest("옵시디언 문서 없음")
+        self.assertEqual(PROMPT_V2.read_text(encoding="utf-8"), doc_block(DOC_V2))
+        self.assertTrue(PROMPT_PATH.exists())  # prompt_v1.txt는 지우지 않는다
+        load_prompt(PROMPT_V2)  # 자리 세 곳이 한 번씩 있다
+
+    def test_setting_picks_prompt_file(self):
+        self.assertEqual(LiveSettings().prompt_file, "prompt_v2.txt")
+        for name, path in (("prompt_v2.txt", PROMPT_V2), ("prompt_v1.txt", PROMPT_PATH)):
+            self.groq = FakeGroq()
+            self.make(settings=LiveSettings(prompt_file=name))
+            self.say("안녕")
+            self.assertEqual(self.groq.calls[-1]["messages"][0]["content"],
+                             system_text(load_prompt(path), self.clock.now, ""))
+            self.assertEqual(self.bot.prompt_name, path.stem)
+
     def test_korean_time(self):
         cases = {(21, 12): "오후 9시 12분", (0, 5): "오전 12시 5분", (12, 0): "오후 12시 0분", (9, 30): "오전 9시 30분"}
         for (hour, minute), want in cases.items():
@@ -477,7 +503,7 @@ class Prompt(LiveCase):
         self.make()
         self.say("나 망원동 살아")
         first = self.groq.calls[0]
-        self.assertEqual(first["messages"][0]["content"], system_text(load_prompt(), self.clock.now, ""))
+        self.assertEqual(first["messages"][0]["content"], system_text(load_prompt(PROMPT_V2), self.clock.now, ""))
         self.assertEqual((first["model"], first["temperature"], first["reasoning_effort"], first["max_tokens"]),
                          ("openai/gpt-oss-20b", 0.3, "low", 2048))
         self.assertEqual(self.tg.actions, [(CHAT, "typing")])
@@ -562,6 +588,7 @@ class RawLogsAndCalls(LiveCase):
         self.assertEqual([c["tag"] for c in calls], ["chat", "memo_main", "memo_missing"])
         self.assertEqual((calls[0]["prompt_tokens"], calls[0]["completion_tokens"], calls[0]["snapshot"]),
                          (1000, 100, 0))
+        self.assertEqual([c["prompt"] for c in calls], ["prompt_v2", None, None])  # 메모 호출은 대화 지시문을 안 씀
         self.assertAlmostEqual(calls[0]["cost"], (1000 * 0.075 + 100 * 0.30) / 1e6)
         daily = [json.loads(l) for l in (self.data / "daily.jsonl").read_text(encoding="utf-8").splitlines()]
         self.assertEqual([d["date"] for d in daily], ["2026-12-01"])

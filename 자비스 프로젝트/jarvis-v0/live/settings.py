@@ -15,7 +15,7 @@ from config import CODE_ROOT, Settings
 
 LIVE_DIR = Path(__file__).resolve().parent
 DATA_DIR = LIVE_DIR / "data"
-PROMPT_PATH = LIVE_DIR / "prompt_v1.txt"
+PROMPT_PATH = LIVE_DIR / "prompt_v1.txt"  # 대화 지시문 v1 (지우지 않음)
 KST = dt.timezone(dt.timedelta(hours=9), "KST")
 
 # RUNNING.md M2c 명령: --memory-type M --m-variant M2 --m-prompt v4 --m-show-date --m-pick-pass
@@ -36,6 +36,7 @@ class LiveSettings:
     backup_dir: str = ""  # 비어 있으면 백업을 건너뛴다 (설계 3-6 ★5)
     message_limit: int = 4096  # 텔레그램 한 메시지 글자 수 한도
     typing_interval: float = 4.0  # 답을 만드는 동안 typing을 다시 보내는 간격 (초)
+    prompt_file: str = "prompt_v2.txt"  # live/ 아래 대화 지시문 파일 (1-2 대화 지시문 v2, 2026-11-28)
 
 
 def load_settings(data_dir: Path = DATA_DIR) -> LiveSettings:

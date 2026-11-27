@@ -26,7 +26,7 @@ from config import CODE_ROOT, korean_date, read_json, write_json  # noqa: E402
 from groq_client import ApiError  # noqa: E402
 from jarvis import CHAT_MAX_TOKENS  # noqa: E402
 from live.costs import BudgetGuard, GuardedClient, SpendMeter  # noqa: E402
-from live.settings import (DATA_DIR, KST, MEMORY_SETTINGS, PROMPT_PATH, LiveRun, LiveSettings,  # noqa: E402
+from live.settings import (DATA_DIR, KST, LIVE_DIR, MEMORY_SETTINGS, PROMPT_PATH, LiveRun, LiveSettings,  # noqa: E402
                            load_settings, trial_log_paths)
 from live.telegram import TelegramApi, TelegramError, split_text  # noqa: E402
 from memory_m import CHOSEN_MARK, StructuredMemory, current_lines, date_prefix  # noqa: E402
@@ -107,14 +107,16 @@ def command_name(text: str) -> str:
 
 class Bot:
     def __init__(self, api, chat_id: int | None, settings: LiveSettings | None = None, data_dir: Path = DATA_DIR,
-                 inner_client=None, clock=None, trial_logs=trial_log_paths, prompt_path: Path = PROMPT_PATH,
+                 inner_client=None, clock=None, trial_logs=trial_log_paths, prompt_path: Path | None = None,
                  typing_wait=None):
         self.api = api
         self.chat_id = chat_id
         self.data = data_dir
         self.settings = settings or load_settings(data_dir)
         self.clock = clock or (lambda: dt.datetime.now(KST))
+        prompt_path = prompt_path or LIVE_DIR / self.settings.prompt_file  # 설정 값 (기본 prompt_v2.txt)
         self.template = load_prompt(prompt_path)
+        self.prompt_name = prompt_path.stem  # calls.jsonl에 남긴다 (prompt_v1 / prompt_v2)
         self._typing_wait = typing_wait  # 시험용 (가짜 시계). None이면 실제로 기다린다
         self.run = LiveRun(data_dir)
         self.meter = SpendMeter(lambda: [*trial_logs(), self.run.api_log_path])
@@ -289,7 +291,7 @@ class Bot:
         messages = [{"role": "system", "content": system_text(self.template, when, memory_text)}, *history,
                     {"role": "user", "content": text}]
         settings = MEMORY_SETTINGS
-        self.client.snapshot, self.client.session = snapshot, number
+        self.client.snapshot, self.client.session, self.client.prompt = snapshot, number, self.prompt_name
         try:
             completion = self.client.complete(tag=f"chat live s{number:02d} t{turn}", model=settings.jarvis_model,
                                               messages=messages, temperature=settings.jarvis_temperature,
@@ -330,7 +332,7 @@ class Bot:
             if self.client.over_budget():
                 print(f"[세션 {number}] 정리 대기: 이번 달 지킴이 기준을 넘음", flush=True)
                 break
-            self.client.snapshot, self.client.session = number - 1, number
+            self.client.snapshot, self.client.session, self.client.prompt = number - 1, number, None
             turns = [{"user": t["user"], "assistant": t["assistant"]} for t in session["turns"]]
             try:
                 self.memory.end_session(number, session["date"], turns)

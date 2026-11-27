@@ -86,6 +86,7 @@ class GuardedClient:
         self._clock = clock
         self.snapshot: int = 0
         self.session: int | None = None
+        self.prompt: str | None = None  # 대화 호출이 쓴 지시문 파일 이름 (메모 호출은 None)
 
     def spend(self) -> float:
         return self._meter.month_total(self._clock().strftime("%Y-%m"))
@@ -129,7 +130,8 @@ class GuardedClient:
         entry = {"ts": self._clock().isoformat(timespec="seconds"), "tag": call_kind(tag), "groq_tag": tag,
                  "model": model, "session": self.session, "prompt_tokens": prompt, "completion_tokens": completion,
                  "reasoning_tokens": reasoning, "cost": round(cost, 6), "http_attempts": attempts,
-                 "statuses": statuses, "snapshot": self.snapshot}
+                 "statuses": statuses, "snapshot": self.snapshot,
+                 "prompt": self.prompt}
         self._calls.parent.mkdir(parents=True, exist_ok=True)
         with self._calls.open("a", encoding="utf-8") as out:
             out.write(json.dumps(entry, ensure_ascii=False) + "\n")
