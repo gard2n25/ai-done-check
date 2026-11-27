@@ -379,6 +379,59 @@ python judge.py --run v4-m2c-r1 --script-version v4 --testset-version v7 --memor
 python report.py --run v4-m2c-r1
 ```
 
+## 1단계 1-2: 텔레그램 자비스 (옵시디언 `1단계/1단계 설계 v9` 3절, `1-2 대화 지시문 v1`)
+
+혁준과 텔레그램으로 일상 대화를 하는 봇. 코드는 `live/`, 지시문은 `live/prompt_v1.txt` (대화 지시문 v1 1절 코드 블록 그대로).
+기억은 1-1 M2c를 `memory_m.py` 그대로 쓴다 (`live/settings.py`의 `M2C` = 아래 M2c 명령의 기억 설정, 두뇌 gpt-oss-20b·0.3·추론 low).
+
+**.env에 혁준이 넣을 이름 2개** (값은 여기에 적지 않는다. Claude Code는 .env를 열지 않는다):
+
+- `TELEGRAM_BOT_TOKEN`: BotFather가 준 봇 토큰
+- `TELEGRAM_CHAT_ID`: 혁준 chat_id (아래 등록 모드로 알아낸다)
+- 대화에는 원래 있던 `GROQ_API_KEY`도 쓴다.
+
+**켜기** (jarvis-v0 폴더에서):
+
+```bash
+python live/bot.py
+```
+
+- **등록 모드**: `TELEGRAM_CHAT_ID`가 없으면 등록 모드로 켜진다. 휴대폰에서 봇에게 아무 말이나 보내면 콘솔에 `등록 모드: chat_id = …`가 한 줄 나오고, 봇은 "등록 대기 중입니다"라고만 답한다 (Groq 호출 없음). 그 숫자를 `.env`의 `TELEGRAM_CHAT_ID`에 넣고 다시 켠다.
+- **끄기**: Ctrl+C. 열린 세션을 메모 AI로 정리한 뒤 끝난다 (Groq 호출이 생긴다).
+- 켜면 꺼져 있던 동안 쌓인 메시지(텔레그램이 최대 24시간 보관)에 오래된 순서로 답한다.
+- 다른 chat이 보낸 메시지에는 답하지 않고 `live/data/rejected.jsonl`에 시각·chat_id·글자 수만 남긴다.
+
+**세션** (설계 3-4 (가)): 혁준 마지막 메시지 뒤 30분 조용 / 혁준 메시지 20개 / `/끝` / Ctrl+C 중 먼저 오는 것에서 끝나고, 끝나면 M2c 메모 정리(3번 묻기)를 한다.
+정리가 실패하면(API 오류·한도·지킴이) 그 세션은 정리 대기로 남고, 다음에 켤 때(또는 다음 세션이 끝날 때) 번호 순서대로 다시 한다.
+
+**명령어**: `/기억` (지금 기억 줄, 읽기만) · `/틀림` (틀린 자비스 메시지에 답장으로 → 버튼 5개) · `/끝` · `/비용`. 명령어와 그 답은 대화 턴이 아니다.
+
+**비용 지킴이**: Groq를 부르기 전마다 이번 달(한국 시간) 사용액을 `logs/*/api_calls.jsonl`(1-1) + `live/data/api_calls.jsonl`로 계산한다 (단가 `config.PRICES`). $9를 넘으면 부르지 않고 안내만 보낸다.
+
+**설정 값**: `live/settings.py`의 `LiveSettings` 기본값 (30분, 20개, 롱 폴링 50초, 지킴이 $9, 한도 $10, 백업 경로 빈 값). 바꾸려면 `live/data/settings.json`에 바꿀 것만 적는다. 예:
+
+```json
+{"idle_minutes": 60, "max_user_messages": 30, "backup_dir": "D:/어딘가/jarvis-live-backup"}
+```
+
+**데이터 위치** (모두 `live/data/`, `.gitignore`에 있어 저장소에 올라가지 않는다):
+
+| 파일 | 내용 |
+|---|---|
+| `logs/YYYY-MM-DD.jsonl` | 원문, 한 줄에 메시지 하나 (ts, session, turn, speaker, text, tg_message_id, reply_to_message_id, kind). `/틀림` 표시(flag)·설명(note)도 여기 |
+| `sessions/session_NNN.json` | 세션마다 턴·상태(open/pending/done)·끝난 이유 |
+| `state.json` | 다음 세션 번호, 열린 세션, 정리 대기, 텔레그램 offset |
+| `memory/` | 1-1과 같은 `m_history/session_NN.json`·`m_store.json`·`m_ops.jsonl` |
+| `calls.jsonl` | 호출마다 tag(chat/memo_main/memo_pick/memo_missing), 모델, 토큰, 비용, 그때 기억 스냅숏 번호 |
+| `api_calls.jsonl`, `system_prompts.jsonl` | groq_client 원문 기록 (1-1의 logs/<run>/와 같은 형식) |
+| `daily.jsonl` | 날마다 기억 current 줄 수 |
+| `rejected.jsonl`, `errors.jsonl` | 거절한 메시지(내용 없음), 처리 오류(종류만) |
+
+**백업**: 하루 한 번(그날 처음 켤 때, 또는 자정 뒤 첫 세션 정리 때) `live/data/` 전체를 `backup_dir/YYYY-MM-DD/`로 복사한다. `backup_dir`이 비어 있으면 건너뛴다 (지금 기본값은 빈 값).
+홈의 `Google 드라이브` 폴더는 예전 "Backup and Sync"(`googledrivesync.exe`) 폴더 표시가 남아 있지만 그 프로그램이 설치되어 있지 않고, 지금 설치된 Google Drive(Drive File Stream)는 동기화 대상이 비어 있고 실행 중이 아니라서 실제로 동기화되는지 확인하지 못했다 (2026-11-28). 확인되면 `live/data/settings.json`의 `backup_dir`에 그 안의 `jarvis-live-backup` 경로를 적는다.
+
+**시험** (Groq·텔레그램 호출 없음): `python -m unittest tests.test_live_bot`. 대본 v4 세션 1을 봇 경로로 넣었을 때 메모 AI 요청 글 3개·스냅숏·m_ops가 1-1 M2c 경로와 같은지도 본다.
+
 ## 결과 위치
 
 | 경로 | 내용 |
