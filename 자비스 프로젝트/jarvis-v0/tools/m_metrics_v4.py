@@ -4,6 +4,7 @@ memory/<run>/m_history/session_NN.json 과 logs/<run>/m_ops.jsonl 에서 센다:
 - 세션별·묻기별(main·pick·missing) ops_total / applied / dropped(이유별)
 - 두 번째 묻기(pick) 후보 턴 수와 더해진 고름 줄 수, 세 번째 묻기(missing)로 더해진 줄 수
 - 세션 10 current 줄 수와 출처별(user_said / user_chose / jarvis_only) 줄 수
+- 적용된 작업의 근거 비교 종류별 수 (match: whole / pieces / words, words는 설정 m_quote_words)
 - 버림 비율 (전체 ops 중 dropped). 점검 실행의 멈춤 조건(30%)에 쓴다. 빈 세션(적용 0개)도 함께 낸다
 - 2-10-6 표의 ②("무엇을 위해" 비율, "먹었다"→"좋아한다")와 ⑤(H 오답 유형)는 줄 내용·채점을 사람이 봐야 해서 세지 않는다
 
@@ -101,6 +102,8 @@ def metrics(run: str, base: Path) -> dict:
         "ops_total": total,
         "ops_dropped": dropped,
         "dropped_by_reason": by_reason,
+        "applied_by_match": {k: sum(e["result"] == "applied" and e.get("match") == k for es in ops.values() for e in es)
+                           for k in ("whole", "pieces", "words")},
         "drop_ratio": round(ratio, 4),
         "stop": ratio > STOP_RATIO,
         # 설계 v7 2-12 멈춤 조건의 "빈 세션": 세 묻기를 합쳐 적용된 작업이 0개인 세션
@@ -125,6 +128,7 @@ def print_table(m: dict) -> None:
     for reason, n in sorted(m["dropped_by_reason"].items(), key=lambda kv: -kv[1]):
         print(f"  - {reason}: {n}")
     print(f"빈 세션 (적용 0개): {m['empty_sessions'] or '없음'}")
+    print(f"적용된 작업의 근거 비교: {m['applied_by_match']}")
     bad = [r["session"] for r in m["sessions"] if not r["snapshot_matches_log"]]
     if bad:
         print(f"주의: 스냅숏 합계와 m_ops.jsonl이 다른 세션 {bad}")

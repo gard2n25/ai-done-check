@@ -66,6 +66,8 @@ class Settings:
     # 기억 진단 v1 (2026-11-28): 보여주기만 바꾼다 (저장·메모 AI 요청은 그대로). 기존 실행에는 없으므로 끄기·v1로 읽힌다.
     m_merge_chose: bool = False  # A: 같은 부탁 턴에서 고른 줄들을 한 줄로 합쳐 보여줌
     m_request_style: str = "v1"  # B: v2면 부탁 표시를 "이 부탁에 자비스가 추천한 것 중에서 고름"으로, 끝 물음표 뺌
+    # 근거 검사 세 번째 길 (2026-11-28): 인용 낱말이 순서와 상관없이 모두 사용자 말에 있으면 통과. 기존 실행은 끄기
+    m_quote_words: bool = False
 
 
 SCRIPT_VERSIONS = ("v2", "v3", "v4")
@@ -244,6 +246,8 @@ def add_version_args(parser: argparse.ArgumentParser) -> None:
                         help="같은 부탁 턴에서 고른 줄들을 한 줄로 합쳐 보여주기 (기억 진단 v1 A, 기본 끄기)")
     parser.add_argument("--m-request-style", dest="m_request_style", choices=["v1", "v2"],
                         help="고른 줄의 부탁 표시 글: v1 (기본) / v2 (기억 진단 v1 B)")
+    parser.add_argument("--m-quote-words", dest="m_quote_words", action="store_const", const=True, default=None,
+                        help="근거 검사에 낱말 순서를 무시하는 세 번째 길을 더하기 (기본 끄기)")
     parser.add_argument("--memo-model", dest="memo_model", choices=sorted(PRICES),
                         help="기억 M 메모 AI 모델 (기본: 자비스 두뇌와 같음). 대화·퀴즈 답은 바뀌지 않는다")
 
@@ -264,6 +268,7 @@ def settings_overrides(args: argparse.Namespace) -> dict:
         "memo_model": args.memo_model,
         "m_merge_chose": args.m_merge_chose,
         "m_request_style": args.m_request_style,
+        "m_quote_words": args.m_quote_words,
     }
     if hasattr(args, "jarvis_model"):
         overrides.update(

@@ -405,6 +405,16 @@ python report.py --run v4-m2c120-r1
 
 r2·r3은 `--run` 이름만 바꾼다. 리포트 비용 표는 모델별로 `config.PRICES`를 쓴다 (120b $0.15/$0.60).
 
+## 근거 검사 세 번째 길: m_quote_words (2026-11-28)
+
+`--m-quote-words`: 근거 검사(`Store._evidence`)의 두 길(통째로 있음 whole / 문장 조각마다 있음 pieces)이 모두 실패하면,
+인용을 공백으로 나눈 낱말(normalize, 빈 값 뺌)이 2개 이상이고 모두 2글자 이상이며 모두 그 턴 사용자 말에 들어 있을 때 통과한다
+(m_ops.jsonl의 `match`가 `"words"`). 순서는 보지 않는다. 자비스 단어 검사 등 다른 검사는 그대로. 기본 꺼짐이고, 꺼져 있으면 지금과 같다.
+`tools/m_metrics_v4.py`는 적용된 작업의 `applied_by_match` (whole / pieces / words)를 함께 낸다.
+
+실행 `c-m2c-r1`~`r3`: M2c(`v4-m2c-r1`) 명령 네 개(run_sessions·quiz·judge)에 `--m-quote-words`만 더하고 같은 순서로 돌린다
+(run_sessions → m_metrics_v4 → quiz → judge → report). 멈춤 조건: 버림 30% 넘음 / 빈 세션 / 실행 비용 $0.25 넘음.
+
 ## 기억 진단 v1: 보여주기만 바꾸고 CP10 퀴즈만 다시 (2026-11-28)
 
 기억(m_store·m_ops·스냅숏)과 메모 AI 요청은 그대로 두고, 자비스에게 보여주는 글만 바꾼다. 둘 다 기본 꺼짐.

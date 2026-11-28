@@ -413,12 +413,13 @@ class Store:
         self.session = session
         self.date = date
         self.turns = turns
-        self.match = None  # 마지막 apply의 근거 비교 결과: "whole" (통째로 있음) / "pieces" (조각마다 있음) / None
+        self.match = None  # 마지막 apply의 근거 비교 결과: "whole" (통째로 있음) / "pieces" (조각마다 있음) / "words" / None
         self.words = []  # 마지막 apply에서 버린 이유가 된 자비스 단어 (설계 v5 2-2절 6번)
         self.word_check = True  # 미리 돌려 보기(analysis/replay_jarvis_word_check.py)만 끈다
         self.example_check = False  # 지시문 v6 7-3절 예시 값 검사. 새 설정이 켜져 있을 때만 참
         self.examples = []  # 마지막 apply에서 버린 이유가 된 예시 단어
         self.chose_context = False  # 지시문 v7 5-1절: 참이면 user_chose 줄에 request(부탁한 사용자 말)를 저장
+        self.quote_words = False  # 설정 m_quote_words: 두 길이 실패하면 낱말 순서를 무시하는 세 번째 길
 
     def _new_id(self) -> str:
         self.next_id += 1
@@ -439,11 +440,22 @@ class Store:
             self.match = "whole"
         else:
             pieces = [p for p in (normalize(piece) for piece in QUOTE_SPLIT.split(quote)) if p]
-            if len(pieces) < 2 or not all(p in user for p in pieces):
+            if len(pieces) >= 2 and all(p in user for p in pieces):
+                self.match = "pieces"
+            elif self._quote_words_match(quote, user):  # 두 길이 모두 실패했을 때만 (꺼져 있으면 늘 False)
+                self.match = "words"
+            else:
                 in_jarvis = any(normalize(quote) in normalize(t["assistant"]) for t in self.turns)
                 return None, "근거 문구가 사용자 말에 없음" + (" (자비스 말에만 있음)" if in_jarvis else "")
-            self.match = "pieces"
         return {"session": self.session, "turn": turn, "quote": quote}, ""
+
+    def _quote_words_match(self, quote: str, user: str) -> bool:
+        """세 번째 길 (설정 m_quote_words): 인용을 공백으로 나눈 낱말이 2개 이상, 모두 2글자 이상이고,
+        모두 (normalize한) 그 턴 사용자 말에 들어 있으면 통과. 순서는 보지 않는다."""
+        if not self.quote_words:
+            return False
+        words = [w for w in (normalize(word) for word in quote.split()) if w]
+        return len(words) >= 2 and all(len(w) >= 2 for w in words) and all(w in user for w in words)
 
     def _chosen_from(self, op: dict, evidence_turn: int) -> tuple[dict | None, str]:
         chosen = op.get("chosen_from")
@@ -679,6 +691,7 @@ class StructuredMemory:
         store = Store([dict(l) for l in previous["lines"]], previous["next_id"], self.variant, session, date, turns)
         store.example_check = extended
         store.chose_context = self._setting("m_chose_context", False)
+        store.quote_words = self._setting("m_quote_words", False)
         before = len(store.lines)
 
         ops, attempts, completion, received = self._ask(session, self.request_messages(session, date, turns),
