@@ -85,6 +85,8 @@ GROUP_TITLES = {"프로필": "[프로필]", "선호": "[선호]", "사람": "[�
                 "고름": "[사용자가 고른 것]", "거절": "[사용자가 거절한 것]", "기타": "[기타]"}
 JARVIS_ONLY_TITLE = "[자비스가 추천했지만 사용자가 정하지 않은 것]"
 CHOSEN_MARK = " (사용자가 고름)"  # 설계 2-2절: user_chose 줄에 붙인다
+MERGED_CHOSEN_MARK = " (사용자가 고름, 같은 부탁에서 함께 고름)"  # 기억 진단 v1 A (설정 m_merge_chose)
+REQUEST_STYLES = ("v1", "v2")  # 기억 진단 v1 B (설정 m_request_style)
 REQUEST_LIMIT = 150  # 지시문 v7 5-1절: 부탁이 이보다 길면 잘라서 "…"를 붙인다
 SOURCES = ("user_said", "user_chose", "jarvis_only")
 VARIANTS = ("M1", "M2")
@@ -292,27 +294,57 @@ def date_prefix(date: str) -> str:
     return f"({day.month}월 {day.day}일) "
 
 
-def request_mark(request: str) -> str:
-    """지시문 v7 5-1절: 고른 줄 끝에 붙이는 (부탁: "…")."""
+def request_mark(request: str, style: str = "v1") -> str:
+    """지시문 v7 5-1절: 고른 줄 끝에 붙이는 (부탁: "…").
+    style v2(기억 진단 v1 B): 끝의 물음표(?, ？)와 그 뒤 공백을 빼고 나서 자르고, 추천 중에서 골랐다는 글로 붙인다."""
+    if style == "v2":
+        request = re.sub(r"[?？]+\s*$", "", request)
     shown = request if len(request) <= REQUEST_LIMIT else request[:REQUEST_LIMIT] + "…"
+    if style == "v2":
+        return f' (이 부탁에 자비스가 추천한 것 중에서 고름: "{shown}")'
     return f' (부탁: "{shown}")'
 
 
+def merge_chosen(lines: list[dict]) -> list[tuple[dict, list[dict]]]:
+    """기억 진단 v1 A: current user_chose 줄 중 chosen_from (session, turn)이 같은 줄들을 처음 나온 자리에 묶는다.
+    (첫 줄, 묶인 줄 전부) 목록. 묶이지 않는 줄은 (줄, [줄])."""
+    out: list[tuple[dict, list[dict]]] = []
+    where: dict[tuple, list[dict]] = {}
+    for line in lines:
+        origin = line.get("chosen_from") if line["source"] == "user_chose" else None
+        if isinstance(origin, dict) and "session" in origin and "turn" in origin:
+            key = (origin["session"], origin["turn"])
+            if key in where:
+                where[key].append(line)
+                continue
+            where[key] = [line]
+            out.append((line, where[key]))
+        else:
+            out.append((line, [line]))
+    return out
+
+
 def render(lines: list[dict], variant: str, show_date: bool = False, jarvis_only_warn: bool = False,
-           chose_context: bool = False) -> str:
+           chose_context: bool = False, merge_chose: bool = False, request_style: str = "v1") -> str:
     """자비스에게 보여주는 기억. current 줄만 종류별로, 빈 묶음은 뺀다. 줄이 하나도 없으면 빈 문자열.
     show_date(설정 m_show_date)가 참이면 줄마다 적은 날을 붙인다. jarvis_only 묶음도 같다.
-    jarvis_only_warn(설정 m_jarvis_only_warn)이면 M2 jarvis_only 묶음 제목이 v4 경고 제목이 되고, 그 묶음에는 날짜를 붙이지 않는다."""
+    jarvis_only_warn(설정 m_jarvis_only_warn)이면 M2 jarvis_only 묶음 제목이 v4 경고 제목이 되고, 그 묶음에는 날짜를 붙이지 않는다.
+    merge_chose(설정 m_merge_chose)면 같은 부탁 턴에서 고른 줄들을 첫 줄 자리에 한 줄로 합친다 (날짜·부탁은 첫 줄 것).
+    request_style(설정 m_request_style)은 부탁 표시 글 (v1 = 지금, v2 = request_mark 참고)."""
     groups: dict[str, list[str]] = {}
-    for line in current_lines(lines):
+    current = current_lines(lines)
+    for line, group in (merge_chosen(current) if merge_chose else [(x, [x]) for x in current]):
         prefix = date_prefix(line["date"]) if show_date else ""
         if line["source"] == "jarvis_only":
             if variant == "M2":
                 groups.setdefault("jarvis_only", []).append(("" if jarvis_only_warn else prefix) + line["text"])
             continue
-        text = prefix + line["text"] + (CHOSEN_MARK if line["source"] == "user_chose" else "")
+        if len(group) > 1:
+            text = prefix + " + ".join(x["text"] for x in group) + MERGED_CHOSEN_MARK
+        else:
+            text = prefix + line["text"] + (CHOSEN_MARK if line["source"] == "user_chose" else "")
         if chose_context and line.get("request"):  # request가 없는 줄(예전 줄)은 그대로
-            text += request_mark(line["request"])
+            text += request_mark(line["request"], request_style)
         groups.setdefault(line["kind"] if line["kind"] in KINDS else "기타", []).append(text)
     parts = []
     for key in (*KINDS, "jarvis_only"):
@@ -559,7 +591,8 @@ class StructuredMemory:
     def _render(self, lines: list[dict]) -> str:
         settings = self._run.settings
         return render(lines, self.variant, settings.m_show_date, getattr(settings, "m_jarvis_only_warn", False),
-                      getattr(settings, "m_chose_context", False))
+                      getattr(settings, "m_chose_context", False),
+                      getattr(settings, "m_merge_chose", False), getattr(settings, "m_request_style", "v1"))
 
     def _setting(self, name: str, default):
         return getattr(self._run.settings, name, default)

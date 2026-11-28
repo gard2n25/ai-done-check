@@ -63,6 +63,9 @@ class Settings:
     # 메모 AI 모델만 따로 (1-1 M2c120). 비어 있으면 jarvis_model. 기존 실행 config.json에는 없으므로 None으로 읽힌다.
     # temperature·추론 강도는 자비스 설정을 그대로 쓴다. 퀴즈 답·대화는 계속 jarvis_model.
     memo_model: str | None = None
+    # 기억 진단 v1 (2026-11-28): 보여주기만 바꾼다 (저장·메모 AI 요청은 그대로). 기존 실행에는 없으므로 끄기·v1로 읽힌다.
+    m_merge_chose: bool = False  # A: 같은 부탁 턴에서 고른 줄들을 한 줄로 합쳐 보여줌
+    m_request_style: str = "v1"  # B: v2면 부탁 표시를 "이 부탁에 자비스가 추천한 것 중에서 고름"으로, 끝 물음표 뺌
 
 
 SCRIPT_VERSIONS = ("v2", "v3", "v4")
@@ -237,6 +240,10 @@ def add_version_args(parser: argparse.ArgumentParser) -> None:
                         default=None, help="M2 추천만 한 것 묶음을 경고 제목으로, 날짜 없이 (메모 지시문 v5 5절, 기본 끄기)")
     parser.add_argument("--m-chose-context", dest="m_chose_context", action="store_const", const=True, default=None,
                         help="고른 줄에 그 추천을 부탁한 사용자 말을 붙여 보여주기 (메모 지시문 v7 5-1절, 기본 끄기)")
+    parser.add_argument("--m-merge-chose", dest="m_merge_chose", action="store_const", const=True, default=None,
+                        help="같은 부탁 턴에서 고른 줄들을 한 줄로 합쳐 보여주기 (기억 진단 v1 A, 기본 끄기)")
+    parser.add_argument("--m-request-style", dest="m_request_style", choices=["v1", "v2"],
+                        help="고른 줄의 부탁 표시 글: v1 (기본) / v2 (기억 진단 v1 B)")
     parser.add_argument("--memo-model", dest="memo_model", choices=sorted(PRICES),
                         help="기억 M 메모 AI 모델 (기본: 자비스 두뇌와 같음). 대화·퀴즈 답은 바뀌지 않는다")
 
@@ -255,6 +262,8 @@ def settings_overrides(args: argparse.Namespace) -> dict:
         "m_jarvis_only_warn": args.m_jarvis_only_warn,
         "m_chose_context": args.m_chose_context,
         "memo_model": args.memo_model,
+        "m_merge_chose": args.m_merge_chose,
+        "m_request_style": args.m_request_style,
     }
     if hasattr(args, "jarvis_model"):
         overrides.update(

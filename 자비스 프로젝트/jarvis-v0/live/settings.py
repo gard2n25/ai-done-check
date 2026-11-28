@@ -31,8 +31,8 @@ class LiveSettings:
     idle_minutes: int = 30  # 혁준 마지막 메시지 뒤 이만큼 조용하면 세션 끝 (설계 3-4 (가))
     max_user_messages: int = 20  # 이번 세션 혁준 메시지가 이만큼이면 세션 끝
     poll_timeout: int = 50  # getUpdates 롱 폴링 초
-    budget_guard: float = 9.0  # 이번 달 사용액이 이것을 넘으면 Groq를 부르지 않는다 (설계 3-11)
-    budget_limit: float = 10.0  # /비용에 보여주는 한도
+    budget_guard: float = 18.0  # 이번 달 사용액이 이것을 넘으면 Groq를 부르지 않는다 (설계 3-11, 2026-11-28 $9→$18)
+    budget_limit: float = 20.0  # /비용에 보여주는 한도 (Groq 콘솔 Spend Limits, 2026-11-28 $10→$20)
     backup_dir: str = ""  # 비어 있으면 백업을 건너뛴다 (설계 3-6 ★5)
     message_limit: int = 4096  # 텔레그램 한 메시지 글자 수 한도
     typing_interval: float = 4.0  # 답을 만드는 동안 typing을 다시 보내는 간격 (초)

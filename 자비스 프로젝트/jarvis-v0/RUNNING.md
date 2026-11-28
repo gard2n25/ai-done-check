@@ -405,6 +405,23 @@ python report.py --run v4-m2c120-r1
 
 r2·r3은 `--run` 이름만 바꾼다. 리포트 비용 표는 모델별로 `config.PRICES`를 쓴다 (120b $0.15/$0.60).
 
+## 기억 진단 v1: 보여주기만 바꾸고 CP10 퀴즈만 다시 (2026-11-28)
+
+기억(m_store·m_ops·스냅숏)과 메모 AI 요청은 그대로 두고, 자비스에게 보여주는 글만 바꾼다. 둘 다 기본 꺼짐.
+
+- `--m-merge-chose` (A): current `user_chose` 줄 중 `chosen_from` (세션, 턴)이 같은 줄들을 첫 줄 자리에 `" + "`로 합치고
+  `(사용자가 고름, 같은 부탁에서 함께 고름)`을 붙인다. 날짜·부탁은 첫 줄 것 (부탁은 한 번).
+- `--m-request-style v2` (B): 부탁 표시를 `(이 부탁에 자비스가 추천한 것 중에서 고름: "…")`로, 끝 물음표(?, ？)와 그 뒤 공백을 뺀 뒤 150자 자르기.
+
+실행은 `tools/copy_run_for_quiz.py`로 기억을 새 이름에 복사하고 CP10만 푼다 (`--set` 없이 주면 대조군):
+
+```
+python tools/copy_run_for_quiz.py --src v4-m2c-r1 --dst ctl-m2c-r1-p1 --reason "대조군, 바꾼 것 없음"
+python tools/copy_run_for_quiz.py --src v4-m2c-r1 --dst a-m2c-r1-p1 --set m_merge_chose=True --reason "기억 진단 v1 A"
+python quiz.py --run a-m2c-r1-p1 --cp 10 --methods A
+python judge.py --run a-m2c-r1-p1 --cp 10
+```
+
 ## 1단계 1-2: 텔레그램 자비스 (옵시디언 `1단계/1단계 설계 v9` 3절, `1-2 대화 지시문 v1`)
 
 혁준과 텔레그램으로 일상 대화를 하는 봇. 코드는 `live/`, 지시문은 설정 `prompt_file`의 파일 (기본 `live/prompt_v2.txt` = 대화 지시문 v2 1절 코드 블록 그대로, 2026-11-28. v1은 `live/prompt_v1.txt`로 남김). `calls.jsonl`의 대화 호출에 `prompt`(prompt_v1/prompt_v2)가 남는다.
@@ -437,9 +454,9 @@ python live/bot.py
 
 **입력 중 표시**: 답을 만드는 동안 typing을 4초마다 다시 보낸다 (`typing_interval`). 보내기가 실패해도 답은 계속 만든다 (`errors.jsonl`에 종류만).
 
-**비용 지킴이**: Groq를 부르기 전마다 이번 달(한국 시간) 사용액을 `logs/*/api_calls.jsonl`(1-1) + `live/data/api_calls.jsonl`로 계산한다 (단가 `config.PRICES`). $9를 넘으면 부르지 않고 안내만 보낸다.
+**비용 지킴이**: Groq를 부르기 전마다 이번 달(한국 시간) 사용액을 `logs/*/api_calls.jsonl`(1-1) + `live/data/api_calls.jsonl`로 계산한다 (단가 `config.PRICES`). $18을 넘으면 부르지 않고 안내만 보낸다.
 
-**설정 값**: `live/settings.py`의 `LiveSettings` 기본값 (30분, 20개, 롱 폴링 50초, 지킴이 $9, 한도 $10, 백업 경로 빈 값). 바꾸려면 `live/data/settings.json`에 바꿀 것만 적는다. 예:
+**설정 값**: `live/settings.py`의 `LiveSettings` 기본값 (30분, 20개, 롱 폴링 50초, 지킴이 $18, 한도 $20 (2026-11-28 $9·$10에서 올림), 백업 경로 빈 값). 바꾸려면 `live/data/settings.json`에 바꿀 것만 적는다. 예:
 
 ```json
 {"idle_minutes": 60, "max_user_messages": 30, "backup_dir": "D:/어딘가/jarvis-live-backup"}

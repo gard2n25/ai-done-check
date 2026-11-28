@@ -291,7 +291,7 @@ class Commands(LiveCase):
         self.say("/끝")
         texts = self.tg.texts()
         self.assertEqual(texts[1], "지금 기억 0줄 (세션 0까지 정리)\n아직 기억이 없어요")
-        self.assertIn("한도 $10, 지킴이 기준 $9", texts[2])
+        self.assertIn("한도 $20, 지킴이 기준 $18", texts[2])
         self.assertTrue(texts[2].endswith("로컬 기록 추정, 정확한 값은 Groq 콘솔"))
         self.assertEqual(texts[3], "모르는 명령이에요")
         self.assertEqual(texts[4], "정리했어요 (기억 1줄)")
@@ -348,7 +348,7 @@ class Commands(LiveCase):
 
 
 class Budget(LiveCase):
-    """④ 비용 지킴이: $9 넘는 가짜 기록 → Groq 0번, 안내 답, 원문 기록, 정리 대기."""
+    """④ 비용 지킴이: $18 넘는 가짜 기록 → Groq 0번, 안내 답, 원문 기록, 정리 대기."""
 
     def write_trial_log(self, prompt_tokens, time="2026-12-01T10:00:00"):
         path = Path(self.temp.name) / "logs" / "trial" / "api_calls.jsonl"
@@ -360,7 +360,7 @@ class Budget(LiveCase):
         self.trial_logs = [path]
 
     def test_over_guard_no_groq(self):
-        self.write_trial_log(130_000_000)  # 130M × $0.075/M = $9.75
+        self.write_trial_log(250_000_000)  # 250M × $0.075/M = $18.75
         self.make()
         self.say("오늘 저녁 뭐 먹지")
         self.assertEqual(self.tg.texts(), ["이번 달 한도에 거의 다 왔어요. 대화는 기록만 해 둘게요"])
@@ -371,7 +371,7 @@ class Budget(LiveCase):
         self.assertEqual([r["text"] for r in self.logs() if r["speaker"] == "hyeokjun" and r["kind"] == "chat"],
                          ["오늘 저녁 뭐 먹지"])
         self.say("/비용")
-        self.assertIn("$9.7500", self.tg.texts()[-1])
+        self.assertIn("$18.7500", self.tg.texts()[-1])
 
     def test_month_and_live_log_are_added(self):
         self.write_trial_log(100_000_000)  # $7.5 이번 달
@@ -642,7 +642,7 @@ class UnansweredTurns(LiveCase):
         path = Path(self.temp.name) / "logs" / "trial" / "api_calls.jsonl"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({"time": "2026-12-01T10:00:00", "request": {"model": "openai/gpt-oss-20b"},
-                                    "response": {"usage": {"prompt_tokens": 130_000_000}}}) + "\n", encoding="utf-8")
+                                    "response": {"usage": {"prompt_tokens": 250_000_000}}}) + "\n", encoding="utf-8")
         self.trial_logs = [path]
 
     def check(self, notice, outcome):
