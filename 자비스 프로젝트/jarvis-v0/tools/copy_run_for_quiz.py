@@ -11,7 +11,7 @@
     python tools/copy_run_for_quiz.py --src v4-m2c-r1 --dst ctl-m2c-r1-p1 --reason "대조군, 바꾼 것 없음"
 
 --set을 주지 않으면 설정을 바꾸지 않고, changes에 field 없이(null) 이유만 남긴다 (대조군).
-bool 설정은 --set m_merge_chose=True 처럼 True/False로 준다.
+bool 설정은 --set m_merge_chose=True 처럼 True/False로 준다. --set은 여러 번 줄 수 있다.
 """
 from __future__ import annotations
 
@@ -33,20 +33,24 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--src", required=True)
     parser.add_argument("--dst", required=True)
-    parser.add_argument("--set", help="field=value (설정 하나, 없으면 바꾸지 않음)")
+    parser.add_argument("--set", action="append", default=[],
+                        help="field=value (여러 번 줄 수 있음, 없으면 바꾸지 않음)")
     parser.add_argument("--reason", required=True)
     args = parser.parse_args(argv)
 
-    field, value = args.set.split("=", 1) if args.set else (None, None)
     types = {f.name: f.type for f in fields(Settings)}
-    if field is not None and field not in types:
-        raise SystemExit(f"모르는 설정: {field}")
-    if field is not None and types[field] in (bool, "bool"):
-        if value not in ("True", "False"):
-            raise SystemExit(f"{field}는 True 또는 False: {value}")
-        value = value == "True"
-    if field and field.endswith("_model") and value not in PRICES:
-        raise SystemExit(f"PRICES에 없는 모델: {value}")
+    changes = []
+    for item in args.set:
+        field, value = item.split("=", 1)
+        if field not in types:
+            raise SystemExit(f"모르는 설정: {field}")
+        if types[field] in (bool, "bool"):
+            if value not in ("True", "False"):
+                raise SystemExit(f"{field}는 True 또는 False: {value}")
+            value = value == "True"
+        if field.endswith("_model") and value not in PRICES:
+            raise SystemExit(f"PRICES에 없는 모델: {value}")
+        changes.append((field, value))
     if Run.exists(args.dst):
         raise SystemExit(f"이미 있는 실행입니다: {args.dst}")
     src = Run.open(args.src)  # 있는 실행만 연다 (덮어쓰기 없음)
@@ -58,14 +62,15 @@ def main(argv=None) -> int:
     write_json(dst_config, {"created_at": dt.datetime.now().isoformat(timespec="seconds"), "settings": saved["settings"]})
     shutil.copytree(src.memory_dir, src.memory_dir.parent / args.dst)
     dst = Run.open(args.dst)
-    if field is None:  # 대조군: 설정은 그대로, 기록만
+    if not changes:  # 대조군: 설정은 그대로, 기록만
         dst.changes.append({"time": dt.datetime.now().isoformat(timespec="seconds"), "field": None,
                             "reason": args.reason, "copied_from": args.src})
         write_json(dst.config_path, {"created_at": dst.created_at, "settings": saved["settings"], "changes": dst.changes})
         print(f"{args.src} -> {args.dst}: 바꾼 설정 없음")
         return 0
-    dst.change_setting(field, value, args.reason, copied_from=args.src)
-    print(f"{args.src} -> {args.dst}: {field} {getattr(src.settings, field)} -> {value}")
+    for field, value in changes:  # 설정마다 changes에 한 줄씩
+        dst.change_setting(field, value, args.reason, copied_from=args.src)
+        print(f"{args.src} -> {args.dst}: {field} {getattr(src.settings, field)} -> {value}")
     return 0
 
 
