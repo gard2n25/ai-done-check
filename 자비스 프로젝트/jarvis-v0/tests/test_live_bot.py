@@ -26,7 +26,7 @@ from groq_client import ApiError, Completion  # noqa: E402
 from live import bot as live_bot  # noqa: E402
 from live.bot import Bot, korean_time, load_prompt, system_text  # noqa: E402
 from live.costs import SpendMeter, call_kind  # noqa: E402
-from live.settings import KST, LIVE_DIR, M2C, MEMORY_SETTINGS, PROMPT_PATH, LiveSettings  # noqa: E402
+from live.settings import BOT_EXTRA, KST, LIVE_DIR, M2C, MEMORY_SETTINGS, PROMPT_PATH, LiveSettings  # noqa: E402
 from live.telegram import split_text, utf16_len  # noqa: E402
 from memory_m import StructuredMemory  # noqa: E402
 
@@ -415,7 +415,7 @@ class SameMemoryCode(LiveCase):
         # 1-1 시험 경로: 같은 턴을 M2c 설정 실행으로
         root = Path(self.temp.name) / "trial_root"
         with mock.patch.dict(os.environ, {"JARVIS_DATA_ROOT": str(root)}):
-            run = Run.open("same", {**M2C, "script_version": "v4", "testset_version": "v7"})
+            run = Run.open("same", {**M2C, **BOT_EXTRA, "script_version": "v4", "testset_version": "v7"})
             trial_groq = FakeGroq(memo=memo)
             StructuredMemory(run, trial_groq).end_session(1, script["date"], turns)
 
@@ -756,6 +756,21 @@ class M2cSettings(unittest.TestCase):
         args = run_arg_parser("x", with_settings=True).parse_args(["--run", "x", *command.split()][:-2])
         parsed = {k: v for k, v in settings_overrides(args).items() if v is not None}
         self.assertEqual({k: v for k, v in parsed.items() if k in M2C}, M2C)
+
+    def test_bot_extra_settings(self):
+        """2026-11-29: 봇은 A(m_merge_chose)·C2(m_evidence_v2)를 켜고, B(m_request_style)·C(m_quote_words)는 끈다."""
+        self.assertEqual((MEMORY_SETTINGS.m_merge_chose, MEMORY_SETTINGS.m_evidence_v2), (True, True))
+        self.assertEqual((MEMORY_SETTINGS.m_request_style, MEMORY_SETTINGS.m_quote_words), ("v1", False))
+        self.assertEqual((LiveSettings().prompt_file, LiveSettings().budget_guard, LiveSettings().budget_limit),
+                         ("prompt_v2.txt", 18.0, 20.0))
+
+    def test_bot_store_uses_settings(self):
+        with tempfile.TemporaryDirectory() as temp:
+            from live.settings import LiveRun
+            memory = StructuredMemory(LiveRun(Path(temp)), None)
+            self.assertEqual(memory.context_for_turn("x", 1), "")  # 빈 기억
+            self.assertTrue(memory._setting("m_evidence_v2", False))
+            self.assertTrue(memory._setting("m_merge_chose", False))
 
 
 class GitIgnored(unittest.TestCase):

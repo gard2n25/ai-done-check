@@ -71,6 +71,34 @@ class MergeChose(unittest.TestCase):
         self.assertEqual(text.count("부탁: "), 1)
 
 
+class MergedRequest(unittest.TestCase):
+    """2026-11-29: 합친 줄의 부탁은 묶음 안에서 request가 있는 첫 줄의 것."""
+
+    def test_second_line_request_when_first_has_none(self):
+        lines = [line(1, "가", request=None), line(2, "나", request="둘째 부탁")]
+        self.assertEqual(body(render(lines, "M2", chose_context=True, merge_chose=True)),
+                         ['가 + 나 (사용자가 고름, 같은 부탁에서 함께 고름) (부탁: "둘째 부탁")'])
+
+    def test_first_line_request_kept(self):
+        lines = [line(1, "가", request="첫 부탁"), line(2, "나", request="둘째 부탁")]
+        self.assertEqual(body(render(lines, "M2", chose_context=True, merge_chose=True)),
+                         ['가 + 나 (사용자가 고름, 같은 부탁에서 함께 고름) (부탁: "첫 부탁")'])
+
+    def test_a_runs_requests_unchanged(self):
+        """1-1 A 시험(a-m2c-r*)의 CP10 퀴즈 요청 system 글이 지금 코드로 만든 글과 같다."""
+        for name in ("a-m2c-r1-p1", "a-m2c-r2-p1", "a-m2c-r3-p1"):
+            log = CODE / "logs" / name / "api_calls.jsonl"
+            if not log.exists():
+                self.skipTest(f"{name} 기록 없음")
+            run = Run.open(name)
+            text = StructuredMemory(run, None).context_for_quiz([], 10)
+            sent = [json.loads(l)["request"]["messages"][0]["content"] for l in log.read_text(encoding="utf-8").splitlines()
+                    if json.loads(l)["tag"].startswith("quiz A cp10") and json.loads(l)["status"] == 200]
+            self.assertEqual(len(sent), 8)
+            for content in sent:
+                self.assertTrue(content.endswith("\n\n" + text), name)
+
+
 class RequestStyle(unittest.TestCase):
     def test_v2_mark_and_question(self):
         for request in ("점심 뭐 먹지?", "점심 뭐 먹지？ ", "점심 뭐 먹지??"):

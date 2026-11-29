@@ -23,7 +23,10 @@ KST = dt.timezone(dt.timedelta(hours=9), "KST")
 # 두뇌(gpt-oss-20b, temperature 0.3, 추론 low)는 Settings 기본값 그대로 (1-1과 같음).
 M2C = dict(memory_type="M", m_variant="M2", m_prompt="v4", m_show_date=True, m_pick_pass=True,
            m_missing_pass=True, m_jarvis_only_warn=True, m_chose_context=True)
-MEMORY_SETTINGS = replace(Settings(), **M2C)
+# 봇에만 더 켜는 것 (2026-11-29): A = 같은 부탁에서 고른 줄 합쳐 보여주기, C2 = 근거 검사 v2.
+# m_request_style은 v1(기본), m_quote_words는 끔. M2C(1-1 M2c 명령과 같음)는 바꾸지 않는다.
+BOT_EXTRA = dict(m_merge_chose=True, m_evidence_v2=True)
+MEMORY_SETTINGS = replace(Settings(), **M2C, **BOT_EXTRA)
 
 
 @dataclass(frozen=True)

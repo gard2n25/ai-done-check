@@ -343,8 +343,10 @@ def render(lines: list[dict], variant: str, show_date: bool = False, jarvis_only
             text = prefix + " + ".join(x["text"] for x in group) + MERGED_CHOSEN_MARK
         else:
             text = prefix + line["text"] + (CHOSEN_MARK if line["source"] == "user_chose" else "")
-        if chose_context and line.get("request"):  # request가 없는 줄(예전 줄)은 그대로
-            text += request_mark(line["request"], request_style)
+        # 합친 줄은 묶음 안에서 request가 있는 첫 줄의 것 (첫 줄에 있으면 첫 줄 것). request가 없는 줄(예전 줄)은 그대로
+        request = next((x["request"] for x in group if x.get("request")), None)
+        if chose_context and request:
+            text += request_mark(request, request_style)
         groups.setdefault(line["kind"] if line["kind"] in KINDS else "기타", []).append(text)
     parts = []
     for key in (*KINDS, "jarvis_only"):
