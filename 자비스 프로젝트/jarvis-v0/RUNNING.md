@@ -405,6 +405,19 @@ python report.py --run v4-m2c120-r1
 
 r2·r3은 `--run` 이름만 바꾼다. 리포트 비용 표는 모델별로 `config.PRICES`를 쓴다 (120b $0.15/$0.60).
 
+## 근거 검사 C2: m_evidence_v2 (2026-11-29)
+
+`--m-evidence-v2`: whole → pieces → (m_quote_words면) words가 모두 실패하면 ① 낱말 규칙 v2(1글자 낱말은 버리고, 남은 낱말 2개 이상이
+모두 그 턴 사용자 말에 있으면 통과, match `words2`) ② 그래도 실패하거나 evidence.turn이 오늘 턴 범위 밖이면 다른 사용자 턴마다
+whole → pieces → ①로 다시 보고, 통과하는 턴(원래 번호에 가장 가까운 턴, 같으면 앞 턴)으로 evidence.turn을 바로잡는다
+(match `moved:<원래>→<새>`). ③ 바로잡은 턴으로 chosen_from 검사와 고르는 턴 검사(pick)를 한다. 다른 검사는 그대로. 기본 꺼짐.
+
+지난 실행 기록에 다시 적용해 보기 (API 0번, 결과는 `results/replay_evidence_v2/`만):
+
+```
+python tools/replay_evidence_v2.py
+```
+
 ## 근거 검사 세 번째 길: m_quote_words (2026-11-28)
 
 `--m-quote-words`: 근거 검사(`Store._evidence`)의 두 길(통째로 있음 whole / 문장 조각마다 있음 pieces)이 모두 실패하면,

@@ -403,6 +403,23 @@ def _turn_number(value) -> int | None:
     return None
 
 
+def _words2_match(quote: str, user: str) -> bool:
+    """근거 검사 C2 ① 낱말 규칙 v2: 인용을 공백으로 나눠 normalize하고 길이 1 이하 낱말은 버린다.
+    남은 낱말이 2개 이상이고 모두 (normalize한) 사용자 말에 있으면 통과. 순서는 보지 않는다."""
+    words = [w for w in (normalize(word) for word in quote.split()) if len(w) >= 2]
+    return len(words) >= 2 and all(w in user for w in words)
+
+
+def _quote_in_user(quote: str, user: str) -> bool:
+    """C2 ②에서 다른 턴에 쓰는 비교: whole → pieces → 낱말 규칙 v2."""
+    if normalize(quote) in user:
+        return True
+    pieces = [p for p in (normalize(piece) for piece in QUOTE_SPLIT.split(quote)) if p]
+    if len(pieces) >= 2 and all(p in user for p in pieces):
+        return True
+    return _words2_match(quote, user)
+
+
 class Store:
     """작업을 하나씩 확인하고 적용한다. 통과 못 한 작업은 버리고 이유를 돌려준다."""
 
@@ -420,6 +437,7 @@ class Store:
         self.examples = []  # 마지막 apply에서 버린 이유가 된 예시 단어
         self.chose_context = False  # 지시문 v7 5-1절: 참이면 user_chose 줄에 request(부탁한 사용자 말)를 저장
         self.quote_words = False  # 설정 m_quote_words: 두 길이 실패하면 낱말 순서를 무시하는 세 번째 길
+        self.evidence_v2 = False  # 설정 m_evidence_v2 (근거 검사 C2): 1글자 낱말을 뺀 낱말 규칙 + 다른 턴에서 찾아 바로잡기
 
     def _new_id(self) -> str:
         self.next_id += 1
@@ -431,6 +449,11 @@ class Store:
             return None, "evidence 없음"
         turn = _turn_number(evidence.get("turn"))
         if turn is None or not 1 <= turn <= len(self.turns):
+            quote = evidence.get("quote")
+            if self.evidence_v2 and turn is not None and isinstance(quote, str) and normalize(quote):
+                found = self._other_turn(quote, turn)  # C2 ②: 범위 밖 턴도 다른 턴에서 찾는다
+                if found is not None:
+                    return found
             return None, "evidence.turn이 오늘 대화의 턴이 아님"
         quote = evidence.get("quote")
         if not isinstance(quote, str) or not normalize(quote):
@@ -444,10 +467,25 @@ class Store:
                 self.match = "pieces"
             elif self._quote_words_match(quote, user):  # 두 길이 모두 실패했을 때만 (꺼져 있으면 늘 False)
                 self.match = "words"
+            elif self.evidence_v2 and _words2_match(quote, user):  # C2 ①
+                self.match = "words2"
+            elif self.evidence_v2 and self._other_turn(quote, turn) is not None:  # C2 ②
+                return self._other_turn(quote, turn)
             else:
                 in_jarvis = any(normalize(quote) in normalize(t["assistant"]) for t in self.turns)
                 return None, "근거 문구가 사용자 말에 없음" + (" (자비스 말에만 있음)" if in_jarvis else "")
         return {"session": self.session, "turn": turn, "quote": quote}, ""
+
+    def _other_turn(self, quote: str, turn: int) -> tuple[dict, str] | None:
+        """C2 ②: 같은 세션의 다른 사용자 턴마다 whole → pieces → 낱말 규칙 v2로 다시 본다.
+        통과하는 턴이 여럿이면 원래 번호에 가장 가까운 턴, 같으면 앞 턴. evidence.turn을 그 턴으로 바로잡는다."""
+        hits = [t for t in range(1, len(self.turns) + 1)
+                if t != turn and _quote_in_user(quote, normalize(self.turns[t - 1]["user"]))]
+        if not hits:
+            return None
+        new = min(hits, key=lambda t: (abs(t - turn), t))
+        self.match = f"moved:{turn}→{new}"
+        return {"session": self.session, "turn": new, "quote": quote}, ""
 
     def _quote_words_match(self, quote: str, user: str) -> bool:
         """세 번째 길 (설정 m_quote_words): 인용을 공백으로 나눈 낱말이 2개 이상, 모두 2글자 이상이고,
@@ -560,6 +598,11 @@ class Store:
         evidence, chosen = op.get("evidence"), op.get("chosen_from")
         turn = _turn_number(evidence.get("turn")) if isinstance(evidence, dict) else None
         chosen_turn = _turn_number(chosen.get("turn")) if isinstance(chosen, dict) else None
+        if turn is not None and self.evidence_v2:  # C2 ③: 바로잡은 턴으로 고르는 턴 검사를 한다
+            fixed, _ = self._evidence(op)
+            if fixed is not None:
+                turn = fixed["turn"]
+            self.match = None
         if turn is not None:  # turn이 없거나 숫자가 아니면 apply가 그 이유로 버린다
             if turn not in candidates:
                 return False, PICK_TURN_REASON, []
@@ -692,6 +735,7 @@ class StructuredMemory:
         store.example_check = extended
         store.chose_context = self._setting("m_chose_context", False)
         store.quote_words = self._setting("m_quote_words", False)
+        store.evidence_v2 = self._setting("m_evidence_v2", False)
         before = len(store.lines)
 
         ops, attempts, completion, received = self._ask(session, self.request_messages(session, date, turns),
