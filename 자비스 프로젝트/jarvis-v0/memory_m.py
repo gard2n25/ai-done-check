@@ -623,6 +623,11 @@ class Store:
         evidence = op.get("evidence")
         if isinstance(evidence, dict):
             turn, quote = _turn_number(evidence.get("turn")), evidence.get("quote")
+            if turn is not None and self.evidence_v2:  # C2: 턴을 먼저 바로잡고 그 턴으로 같은 근거를 본다 (2026-11-30)
+                fixed, _ = self._evidence(op)
+                if fixed is not None:
+                    turn = fixed["turn"]
+                self.match = None
             if turn is not None and isinstance(quote, str) and normalize(quote) and any(
                     l["evidence"]["turn"] == turn and normalize(l["evidence"]["quote"]) == normalize(quote)
                     for l in self._today()):

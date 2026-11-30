@@ -25,9 +25,10 @@ if __package__ in (None, ""):  # python live/bot.py 로 켤 때
 from config import CODE_ROOT, korean_date, read_json, write_json  # noqa: E402
 from groq_client import ApiError  # noqa: E402
 from jarvis import CHAT_MAX_TOKENS  # noqa: E402
-from live.costs import BudgetGuard, GuardedClient, SpendMeter  # noqa: E402
+from live.costs import BudgetGuard, GuardedClient, SpendMeter, jsonl_records  # noqa: E402
 from live.settings import (DATA_DIR, KST, LIVE_DIR, MEMORY_SETTINGS, PROMPT_PATH, LiveRun, LiveSettings,  # noqa: E402
                            load_settings, trial_log_paths)
+from live.sensitive import looks_sensitive  # noqa: E402
 from live.telegram import TelegramApi, TelegramError, split_text  # noqa: E402
 from memory_m import CHOSEN_MARK, StructuredMemory, current_lines, date_prefix  # noqa: E402
 
@@ -47,6 +48,11 @@ FLAG_DONE = "표시했어요. 설명을 덧붙이려면 이 메시지에 답장�
 FLAG_AGAIN = "이미 표시했어요"
 NOTE_DONE = "설명을 적어 뒀어요"
 FLAG_TYPES = ("자비스 추천", "없던 일", "옛날 것", "까먹음", "기타")  # 설계 3-7 버튼 5개
+RESEND_HEAD = "앞의 답을 보내지 못했어요:"
+SENSITIVE_TEXT = "카드·주민·계좌 번호처럼 보여서 보내지 않았어요. 필요하면 숫자를 빼고 다시 말씀해 주세요"
+SENSITIVE_MARK = "[민감정보로 보여 저장 안 함]"
+LOCK_PATH = DATA_DIR / "bot.lock"
+RUNNING_TEXT = "봇이 이미 켜져 있습니다. 다른 터미널의 봇을 먼저 끄세요 (Ctrl+C)."
 
 
 def korean_time(when: dt.datetime) -> str:
@@ -73,8 +79,9 @@ class Typing:
     """답을 만드는 동안 typing을 interval초마다 다시 보낸다 (텔레그램 표시는 약 5초 뒤 사라진다).
     with 블록이 끝나면(답을 받았거나 실패) 멈춘다. 보내기 실패는 on_error로 기록만 하고 답하기는 계속한다."""
 
-    def __init__(self, send, interval: float = 4.0, wait=None, on_error=None):
+    def __init__(self, send, interval: float = 4.0, wait=None, on_error=None, join_timeout: float = 5):
         self._send = send
+        self._join_timeout = join_timeout  # typing 보내기가 걸려도 답하기를 오래 막지 않게 (2026-11-30)
         self._interval = interval
         self._stop = threading.Event()
         self._wait = wait or (lambda seconds, stop: stop.wait(seconds))
@@ -98,7 +105,7 @@ class Typing:
 
     def __exit__(self, *exc) -> None:
         self._stop.set()
-        self._thread.join()
+        self._thread.join(timeout=self._join_timeout)
 
 
 def command_name(text: str) -> str:
@@ -119,12 +126,15 @@ class Bot:
         self.prompt_name = prompt_path.stem  # calls.jsonl에 남긴다 (prompt_v1 / prompt_v2)
         self._typing_wait = typing_wait  # 시험용 (가짜 시계). None이면 실제로 기다린다
         self.run = LiveRun(data_dir)
-        self.meter = SpendMeter(lambda: [*trial_logs(), self.run.api_log_path])
+        self._errors_lock = threading.Lock()  # errors.jsonl: typing 스레드와 메인 스레드가 함께 쓴다
+        self._bad_seen: set[tuple[str, int]] = set()  # 같은 깨진 줄은 한 번만 남긴다
+        self.meter = SpendMeter(lambda: [*trial_logs(), self.run.api_log_path], self._bad_line)
         self.client = None
         self.memory = None
         if chat_id is not None:  # 등록 모드에서는 Groq를 쓰지 않는다
             self.client = GuardedClient(inner_client, self.meter, self.settings.budget_guard, self.run.api_log_path,
-                                        data_dir / "calls.jsonl", self.clock)
+                                        data_dir / "calls.jsonl", self.clock, self._bad_line,
+                                        lambda error: self._error({"error": f"calls_record: {type(error).__name__}"}))
             self.memory = StructuredMemory(self.run, self.client)
         self._seen_chats: set[int] = set()
         self._backup_note_shown = False
@@ -134,7 +144,8 @@ class Bot:
     def _load_state(self) -> dict:
         path = self.data / "state.json"
         state = {"offset": None, "next_session": 1, "open": None, "pending": [], "done_upto": 0,
-                 "last_backup": None, "last_daily": None, "note_targets": {}, "flagged_buttons": []}
+                 "last_backup": None, "last_daily": None, "note_targets": {}, "flagged_buttons": [],
+                 "unsent": None}
         if path.exists():
             state.update(read_json(path))
         return state
@@ -155,6 +166,27 @@ class Bot:
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("a", encoding="utf-8") as out:
             out.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+    def _error(self, entry: dict) -> None:
+        """errors.jsonl 한 줄 (글 내용은 남기지 않는다). 스레드 사이에 잠금."""
+        with self._errors_lock:
+            self._append(self.data / "errors.jsonl", {"ts": self.clock().isoformat(timespec="seconds"), **entry})
+
+    def _bad_line(self, path: Path, number: int) -> None:
+        """깨진 JSONL 줄: 파일 이름·줄 번호만 남긴다 (2026-11-30)."""
+        for root in (self.data, CODE_ROOT):
+            try:
+                name = Path(path).resolve().relative_to(Path(root).resolve()).as_posix()
+                break
+            except ValueError:
+                continue
+        else:
+            name = Path(path).name
+        if (name, number) in self._bad_seen:
+            return
+        self._bad_seen.add((name, number))
+        print(f"깨진 기록 줄 건너뜀: {name} {number}번째 줄", flush=True)
+        self._error({"error": "bad_jsonl", "file": name, "line": number})
 
     def _log(self, when: dt.datetime, speaker: str, text: str, kind: str, message_id=None, reply_to=None,
              session=None, turn=None, **extra) -> None:
@@ -189,10 +221,8 @@ class Bot:
                 raise
             except Exception as error:  # 메시지 하나 때문에 봇이 멈추지 않게. 글 내용은 남기지 않는다
                 print(f"메시지 처리 오류 (update {update.get('update_id')}): {type(error).__name__}", flush=True)
-                self._append(self.data / "errors.jsonl", {"ts": self.clock().isoformat(timespec="seconds"),
-                                                          "update_id": update.get("update_id"),
-                                                          "error": type(error).__name__,
-                                                          "where": traceback.format_exc(limit=3).splitlines()[-3:]})
+                self._error({"update_id": update.get("update_id"), "error": type(error).__name__,
+                             "where": traceback.format_exc(limit=3).splitlines()[-3:]})
             self.state["offset"] = update["update_id"] + 1
             self._save_state()
         self.tick()
@@ -218,7 +248,10 @@ class Bot:
             return
         message_id = message["message_id"]
         reply_to = (message.get("reply_to_message") or {}).get("message_id")
-        if text is None:
+        if text is not None and looks_sensitive(text):  # 카드·주민·계좌 번호처럼 보이면 Groq·원문·세션에 넣지 않는다
+            self._log(when, "hyeokjun", SENSITIVE_MARK, "sensitive", message_id, reply_to, self.state["open"])
+            self._reply_system(when, SENSITIVE_TEXT, "sensitive", message_id)
+        elif text is None:
             kinds = [k for k in ("photo", "sticker", "voice", "video", "video_note", "audio", "document",
                                  "animation", "location", "contact", "poll") if k in message]
             self._log(when, "hyeokjun", "", "non_text", message_id, reply_to, self.state["open"],
@@ -238,14 +271,18 @@ class Bot:
     # --- 대화 ---
     def _chat(self, when: dt.datetime, text: str, message_id: int, reply_to) -> None:
         if self.state["open"] is not None:
-            last = dt.datetime.fromisoformat(self._session(self.state["open"])["last_user_at"])
-            if when - last >= dt.timedelta(minutes=self.settings.idle_minutes):
+            opened = self._session(self.state["open"])
+            last = opened.get("last_user_at") or opened.get("started_at")  # 예전 파일은 last_user_at이 None일 수 있다
+            if last is None:  # 시각을 알 수 없는 세션: 이어 붙이지 않고 닫는다 (2026-11-30)
+                self.close_session("broken")
+            elif when - dt.datetime.fromisoformat(last) >= dt.timedelta(minutes=self.settings.idle_minutes):
                 self.close_session("idle")
         if self.state["open"] is None:
             number = self.state["next_session"]
             self.state.update(open=number, next_session=number + 1)
             self._save_session({"session": number, "date": when.date().isoformat(), "status": "open",
-                                "started_at": when.isoformat(timespec="seconds"), "last_user_at": None,
+                                "started_at": when.isoformat(timespec="seconds"),
+                                "last_user_at": when.isoformat(timespec="seconds"),
                                 "ended_at": None, "end_reason": None, "memo_error": None, "turns": [],
                                 "turn_meta": []})
             self._save_state()
@@ -254,20 +291,59 @@ class Bot:
         self._log(when, "hyeokjun", text, "chat", message_id, reply_to, number, turn)
 
         snapshot = self.state["done_upto"]
-        answer, outcome = self._answer(session, when, text, number, turn, snapshot)
-        ids = self._send(answer)
-        speaker = "jarvis" if outcome == "ok" else "system"
-        self._log(self.clock(), speaker, answer, "chat", ids[0], message_id, number, turn,
-                  tg_message_ids=ids, snapshot=snapshot, outcome=outcome)
-
-        # 답하지 못한 턴(지킴이·API 오류): 혁준 말은 남기고 자비스 자리는 빈 글. 안내 글은 원문(system)에만
-        session["turns"].append({"user": text, "assistant": answer if outcome == "ok" else ""})
-        session["turn_meta"].append({"user_ts": when.isoformat(timespec="seconds"), "user_message_id": message_id,
-                                     "reply_message_ids": ids, "snapshot": snapshot, "outcome": outcome})
-        session["last_user_at"] = when.isoformat(timespec="seconds")
-        self._save_session(session)
+        answer, outcome, ids = ERROR_TEXT, "error", []
+        try:
+            self._resend_unsent(session, when, message_id)
+            answer, outcome = self._answer(session, when, text, number, turn, snapshot)
+            try:
+                ids = self._send(answer)
+            except TelegramError as error:  # 답은 만들었는데 보내지 못함: 턴은 남기고 다음 메시지 때 먼저 보낸다
+                print(f"답 보내기 실패 (세션 {number} 턴 {turn}): {type(error).__name__}", flush=True)
+                self._log(self.clock(), "system", answer, "send_failed", None, message_id, number, turn,
+                          snapshot=snapshot, outcome=outcome, error=type(error).__name__)
+                if outcome == "ok":
+                    self.state["unsent"] = {"session": number, "turn": turn}
+                    self._save_state()
+            else:
+                speaker = "jarvis" if outcome == "ok" else "system"
+                self._log(self.clock(), speaker, answer, "chat", ids[0], message_id, number, turn,
+                          tg_message_ids=ids, snapshot=snapshot, outcome=outcome)
+        finally:  # 뜻밖의 예외가 나도 원문에 남긴 혁준 말은 세션 턴으로도 남긴다 (원문과 세션이 어긋나지 않게)
+            # 답하지 못한 턴(지킴이·API 오류): 혁준 말은 남기고 자비스 자리는 빈 글. 안내 글은 원문(system)에만
+            session["turns"].append({"user": text, "assistant": answer if outcome == "ok" else ""})
+            session["turn_meta"].append({"user_ts": when.isoformat(timespec="seconds"), "user_message_id": message_id,
+                                         "reply_message_ids": ids, "snapshot": snapshot, "outcome": outcome,
+                                         "sent": bool(ids)})
+            session["last_user_at"] = when.isoformat(timespec="seconds")
+            self._save_session(session)
         if len(session["turns"]) >= self.settings.max_user_messages:
             self.close_session("count")
+
+    def _resend_unsent(self, current: dict, when: dt.datetime, message_id: int) -> None:
+        """보내지 못한 자비스 답이 있으면 "앞의 답을 보내지 못했어요:"와 함께 한 번만 보낸다 (다시 실패해도 그만)."""
+        unsent = self.state.get("unsent")
+        if not unsent:
+            return
+        self.state["unsent"] = None
+        self._save_state()
+        same = unsent["session"] == current["session"]
+        session = current if same else self._session(unsent["session"])
+        index = unsent["turn"] - 1
+        if index >= len(session["turns"]) or not session["turns"][index]["assistant"]:
+            return
+        meta = session["turn_meta"][index]
+        text = f"{RESEND_HEAD}\n{session['turns'][index]['assistant']}"
+        try:
+            ids = self._send(text)
+        except TelegramError as error:
+            self._log(self.clock(), "system", "", "resend_failed", None, message_id, unsent["session"],
+                      unsent["turn"], error=type(error).__name__)
+            return
+        self._log(self.clock(), "jarvis", text, "resent", ids[0], meta.get("user_message_id"), unsent["session"],
+                  unsent["turn"], tg_message_ids=ids, snapshot=meta.get("snapshot"), outcome="ok")
+        meta["resent_message_ids"] = ids
+        if not same:
+            self._save_session(session)
 
     def _answer(self, session: dict, when: dt.datetime, text: str, number: int, turn: int, snapshot: int):
         """(답, 결과). 결과: ok / guard (지킴이, 호출 0) / error (API 실패)."""
@@ -278,8 +354,7 @@ class Bot:
             return self._generate(session, when, text, number, turn, snapshot)
 
     def _typing_error(self, error: Exception) -> None:
-        self._append(self.data / "errors.jsonl", {"ts": self.clock().isoformat(timespec="seconds"),
-                                                  "error": f"typing: {type(error).__name__}"})
+        self._error({"error": f"typing: {type(error).__name__}"})
 
     def _generate(self, session: dict, when: dt.datetime, text: str, number: int, turn: int, snapshot: int):
         memory_text = self.memory.context_for_turn(text, snapshot + 1)  # 마지막으로 정리한 세션 뒤의 기억
@@ -329,6 +404,15 @@ class Bot:
         while self.state["pending"]:
             number = self.state["pending"][0]
             session = self._session(number)
+            if not session["turns"]:  # 빈 세션: 메모 AI를 부르지 않고 닫는다. 기억은 앞 세션 그대로 이어 받는다
+                self._empty_snapshot(number, session["date"])
+                session.update(status="done", memo_error=None, empty=True)
+                self._save_session(session)
+                self.state["pending"].pop(0)
+                self.state["done_upto"] = number
+                self._save_state()
+                print(f"[세션 {number}] 빈 세션: 메모 AI 없이 닫음", flush=True)
+                continue
             if self.client.over_budget():
                 print(f"[세션 {number}] 정리 대기: 이번 달 지킴이 기준을 넘음", flush=True)
                 break
@@ -348,6 +432,19 @@ class Bot:
             self._save_state()
             print(f"[세션 {number}] 정리 완료 (기억 {len(self._snapshot_lines())}줄)", flush=True)
         self.daily_and_backup()
+
+    def _empty_snapshot(self, number: int, date: str) -> None:
+        """빈 세션의 스냅숏: 앞 세션 줄을 그대로 옮긴다 (다음 세션 메모 AI와 대화가 이 스냅숏 위에서 본다)."""
+        history = self.run.memory_dir / "m_history"
+        path = history / f"session_{number:02d}.json"
+        if path.exists():
+            return
+        previous = history / f"session_{number - 1:02d}.json"
+        before = read_json(previous) if number > 1 and previous.exists() else {"lines": [], "next_id": 0}
+        write_json(path, {"session": number, "date": date, "variant": MEMORY_SETTINGS.m_variant,
+                          "next_id": before["next_id"], "lines": before["lines"], "empty": True,
+                          "json_attempts": 0, "json_failed": False, "ops_total": 0, "ops_applied": 0,
+                          "ops_dropped": {}})
 
     def startup(self) -> None:
         """켤 때: 정리 대기 세션 다시 정리, 꺼지기 전 열린 세션이 30분 넘었으면 정리, 하루 기록·백업."""
@@ -381,8 +478,7 @@ class Bot:
             shutil.copytree(self.data, target, dirs_exist_ok=True)
         except OSError as error:  # 예: Google Drive 앱이 꺼져 G: 드라이브가 없음. 봇은 계속, 다음 정리 때 다시
             print(f"백업 실패: {type(error).__name__}", flush=True)
-            self._append(self.data / "errors.jsonl", {"ts": now.isoformat(timespec="seconds"),
-                                                      "error": f"backup: {type(error).__name__}"})
+            self._error({"error": f"backup: {type(error).__name__}"})
             return
         self.state["last_backup"] = today
         self._save_state()
@@ -439,9 +535,9 @@ class Bot:
 
     def _jarvis_message(self, message_id: int) -> dict | None:
         for path in sorted((self.data / "logs").glob("*.jsonl"), reverse=True):
-            for raw in path.read_text(encoding="utf-8").splitlines():
-                entry = json.loads(raw)
-                if entry["speaker"] == "jarvis" and message_id in entry.get("tg_message_ids", []):
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+            for entry in jsonl_records(lines, path, self._bad_line):
+                if entry.get("speaker") == "jarvis" and message_id in entry.get("tg_message_ids", []):
                     return entry
         return None
 
@@ -455,7 +551,8 @@ class Bot:
             return
         data = query.get("data") or ""
         parts = data.split(":")
-        if len(parts) != 3 or parts[0] != "f" or not parts[2].isdigit() or int(parts[2]) >= len(FLAG_TYPES):
+        if (len(parts) != 3 or parts[0] != "f" or not parts[1].isdigit() or not parts[2].isdigit()
+                or int(parts[2]) >= len(FLAG_TYPES)):
             self.api.answer_callback_query(query["id"])
             return
         button_message = message.get("message_id")
@@ -487,10 +584,77 @@ class Bot:
         self._reply_system(when, NOTE_DONE, "note", message_id)
 
 
+def pid_alive(pid: int) -> bool:
+    """그 PID의 프로세스가 살아 있는가. Windows에서 os.kill(pid, 0)은 프로세스를 끝내 버리므로 쓰지 않는다."""
+    if pid <= 0:
+        return False
+    if os.name == "nt":
+        import ctypes
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return ctypes.get_last_error() == 5  # 권한 없음 = 프로세스는 있다
+        try:
+            code = ctypes.c_ulong()
+            if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):
+                return True
+            return code.value == 259  # STILL_ACTIVE
+        finally:
+            kernel32.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def acquire_lock(path: Path) -> bool:
+    """잠금 파일(PID 기록)을 만든다. 이미 있고 그 PID가 살아 있으면 False. 죽어 있으면 지우고 새로 만든다."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    for _ in range(2):
+        try:
+            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            try:
+                pid = int(path.read_text(encoding="utf-8").strip())
+            except (OSError, ValueError):
+                pid = 0
+            if pid_alive(pid):
+                return False
+            path.unlink(missing_ok=True)
+            continue
+        with os.fdopen(fd, "w", encoding="utf-8") as out:
+            out.write(str(os.getpid()))
+        return True
+    return False
+
+
+def release_lock(path: Path) -> None:
+    """내 PID가 적힌 잠금 파일만 지운다."""
+    try:
+        if path.read_text(encoding="utf-8").strip() == str(os.getpid()):
+            path.unlink()
+    except OSError:
+        pass
+
+
 def main() -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
+    if not acquire_lock(LOCK_PATH):  # 두 번 실행 막기 (.env를 읽기 전에)
+        print(RUNNING_TEXT, flush=True)
+        return 1
+    try:
+        return _run()
+    finally:
+        release_lock(LOCK_PATH)
+
+
+def _run() -> int:
     from dotenv import load_dotenv
 
     load_dotenv(CODE_ROOT / ".env", override=True)  # 값은 화면에 내지 않는다

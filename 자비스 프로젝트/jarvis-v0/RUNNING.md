@@ -449,6 +449,7 @@ python judge.py --run a-m2c-r1-p1 --cp 10
 
 혁준과 텔레그램으로 일상 대화를 하는 봇. 코드는 `live/`, 지시문은 설정 `prompt_file`의 파일 (기본 `live/prompt_v2.txt` = 대화 지시문 v2 1절 코드 블록 그대로, 2026-11-28. v1은 `live/prompt_v1.txt`로 남김). `calls.jsonl`의 대화 호출에 `prompt`(prompt_v1/prompt_v2)가 남는다.
 기억은 1-1 M2c를 `memory_m.py` 그대로 쓴다 (`live/settings.py`의 `M2C` = 아래 M2c 명령의 기억 설정, 두뇌 gpt-oss-20b·0.3·추론 low).
+봇에만 더 켠 것 (2026-11-29, `live/settings.py`의 `BOT_EXTRA`): A `m_merge_chose`(같은 부탁에서 고른 줄 합쳐 보여주기)·C2 `m_evidence_v2`(근거 검사 v2). `m_request_style`은 v1, `m_quote_words`는 끔.
 
 **.env에 혁준이 넣을 이름 2개** (값은 여기에 적지 않는다. Claude Code는 .env를 열지 않는다):
 
@@ -463,7 +464,9 @@ python live/bot.py
 ```
 
 - **등록 모드**: `TELEGRAM_CHAT_ID`가 없으면 등록 모드로 켜진다. 휴대폰에서 봇에게 아무 말이나 보내면 콘솔에 `등록 모드: chat_id = …`가 한 줄 나오고, 봇은 "등록 대기 중입니다"라고만 답한다 (Groq 호출 없음). 그 숫자를 `.env`의 `TELEGRAM_CHAT_ID`에 넣고 다시 켠다.
-- **끄기**: Ctrl+C. 열린 세션을 메모 AI로 정리한 뒤 끝난다 (Groq 호출이 생긴다).
+- **끄기**: Ctrl+C. 열린 세션을 메모 AI로 정리한 뒤 끝난다 (Groq 호출이 생긴다). 텔레그램 롱 폴링(50초)을 기다리는 중이면 Ctrl+C가 먹기까지 **최대 50초** 걸릴 수 있다. 그 뒤 정리 시간이 더 든다.
+- **잠금 파일** (2026-11-30): 켜면 `live/data/bot.lock`에 PID를 적고, 정상으로 끝나면 지운다. 이미 있고 그 PID가 살아 있으면 "봇이 이미 켜져 있습니다"를 내고 바로 끝난다 (.env도 읽지 않음). PID가 죽어 있으면(강제 종료 뒤) 지우고 켠다.
+- **민감정보 감지** (2026-11-30, `live/sensitive.py`): 혁준 메시지에 카드번호(13~19자리, 공백·- 허용, Luhn 통과)·주민등록번호 꼴(6자리-7자리)·계좌번호로 보이는 10자리 이상 연속 숫자(전화번호·날짜·금액 꼴 제외)가 있으면 Groq로 보내지 않고 "카드·주민·계좌 번호처럼 보여서 보내지 않았어요…"라고 답한다. 원문에는 글 대신 `[민감정보로 보여 저장 안 함]`(kind=sensitive), 세션 턴에는 넣지 않는다.
 - 켜면 꺼져 있던 동안 쌓인 메시지(텔레그램이 최대 24시간 보관)에 오래된 순서로 답한다.
 - 다른 chat이 보낸 메시지에는 답하지 않고 `live/data/rejected.jsonl`에 시각·chat_id·글자 수만 남긴다.
 
@@ -474,6 +477,10 @@ python live/bot.py
 `/start`(텔레그램이 봇을 처음 열 때 보냄)에는 고정 글 "안녕하세요 혁준님. 편하게 말씀 거세요."로 답한다.
 
 **답하지 못한 턴** (지킴이·API 오류): 혁준 말은 대화 턴으로 남기고 자비스 자리는 빈 글로 둔다. 안내 글은 텔레그램으로 보내고 원문에 `speaker=system`으로만 남긴다 (메모 AI 요청·자비스 대화 기록에는 없음).
+
+**보내지 못한 답** (2026-11-30): 답은 만들었는데 텔레그램 보내기가 실패하면 턴은 그대로 남기고(자비스 자리는 실제 답, `turn_meta.sent=false`), 원문에는 `speaker=system, kind=send_failed`로 남긴다. 다음 혁준 메시지에 답할 때 먼저 "앞의 답을 보내지 못했어요:"와 함께 그 답을 한 번 보낸다 (원문 `speaker=jarvis, kind=resent`, 다시 실패하면 `resend_failed`로 남기고 그만).
+**빈 세션**: 턴이 0개인 세션은 메모 AI를 부르지 않고 `status=done, empty=true`로 닫는다. 스냅숏은 앞 세션 줄을 그대로 옮겨 쓴다 (`empty: true`).
+**깨진 기록 줄**: `api_calls.jsonl`·원문 등에서 JSON으로 읽을 수 없는 줄은 건너뛰고 `errors.jsonl`에 `bad_jsonl`·파일 이름·줄 번호만 남긴다.
 
 **입력 중 표시**: 답을 만드는 동안 typing을 4초마다 다시 보낸다 (`typing_interval`). 보내기가 실패해도 답은 계속 만든다 (`errors.jsonl`에 종류만).
 
@@ -502,7 +509,7 @@ python live/bot.py
 지금 `backup_dir`은 `live/data/settings.json`에 적은 `G:/내 드라이브/jarvis-live-backup` (Google Drive 앱의 G: 드라이브 "내 드라이브" 아래, 2026-11-28 확인: 앱 실행 중, 폴더에 시험 파일 쓰기·지우기 됨).
 G: 드라이브는 Google Drive 앱이 켜져 있을 때만 있다. 앱이 꺼져 있으면 백업 복사가 실패한다.
 
-**시험** (Groq·텔레그램 호출 없음): `python -m unittest tests.test_live_bot`. 대본 v4 세션 1을 봇 경로로 넣었을 때 메모 AI 요청 글 3개·스냅숏·m_ops가 1-1 M2c 경로와 같은지도 본다.
+**시험** (Groq·텔레그램 호출 없음): `python -m unittest tests.test_live_bot tests.test_live_stability`. 대본 v4 세션 1을 봇 경로로 넣었을 때 메모 AI 요청 글 3개·스냅숏·m_ops가 1-1 M2c 경로와 같은지도 본다.
 
 ## 결과 위치
 

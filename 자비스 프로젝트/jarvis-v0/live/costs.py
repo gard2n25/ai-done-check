@@ -28,12 +28,30 @@ def record_cost(record: dict) -> float:
     return (usage.get("prompt_tokens", 0) * price_in + usage.get("completion_tokens", 0) * price_out) / 1_000_000
 
 
+def jsonl_records(lines, path: Path, on_bad=None, first_line: int = 1):
+    """JSONL 줄을 하나씩 읽는다. 깨진 줄(반쯤 쓰인 줄 등)은 건너뛰고 on_bad(path, 줄 번호)만 부른다 (2026-11-30)."""
+    for number, line in enumerate(lines, first_line):
+        if not line.strip():
+            continue
+        try:
+            record = json.loads(line)
+        except ValueError:
+            if on_bad is not None:
+                on_bad(path, number)
+            continue
+        if isinstance(record, dict):
+            yield record
+        elif on_bad is not None:
+            on_bad(path, number)
+
+
 class SpendMeter:
     """파일마다 (크기, 수정 시각)이 같으면 지난 계산을 다시 쓴다. 1-1 기록(약 100MB)을 매번 읽지 않으려고."""
 
-    def __init__(self, paths_fn):
+    def __init__(self, paths_fn, on_bad=None):
         self._paths_fn = paths_fn  # 부를 때마다 파일 목록을 다시 본다 (새 실행 폴더가 생겨도 들어가게)
         self._cache: dict[Path, tuple[tuple[int, float], dict[str, float]]] = {}
+        self._on_bad = on_bad
 
     def month_total(self, month: str) -> float:
         total = 0.0
@@ -44,19 +62,16 @@ class SpendMeter:
             key = (stat.st_size, stat.st_mtime)
             cached = self._cache.get(path)
             if cached is None or cached[0] != key:
-                cached = (key, by_month(path))
+                cached = (key, by_month(path, self._on_bad))
                 self._cache[path] = cached
             total += cached[1].get(month, 0.0)
         return total
 
 
-def by_month(path: Path) -> dict[str, float]:
+def by_month(path: Path, on_bad=None) -> dict[str, float]:
     months: dict[str, float] = {}
-    with path.open(encoding="utf-8") as log:
-        for line in log:
-            if not line.strip():
-                continue
-            record = json.loads(line)
+    with path.open(encoding="utf-8", errors="replace") as log:  # 끊긴 줄에 반쪽 글자가 있어도 읽는다
+        for record in jsonl_records(log, path, on_bad):
             month = str(record.get("time", ""))[:7]
             months[month] = months.get(month, 0.0) + record_cost(record)
     return months
@@ -77,8 +92,11 @@ class GuardedClient:
     snapshot은 그 호출이 본 기억 스냅숏 번호 (대화: 보여준 기억, 메모: [지금 기억 목록]의 바탕). 봇이 정해 둔다.
     """
 
-    def __init__(self, inner, meter: SpendMeter, guard: float, api_log_path: Path, calls_path: Path, clock):
+    def __init__(self, inner, meter: SpendMeter, guard: float, api_log_path: Path, calls_path: Path, clock,
+                 on_bad=None, on_error=None):
         self._inner = inner
+        self._on_bad = on_bad  # 깨진 줄: (파일, 줄 번호)
+        self._on_error = on_error  # calls.jsonl 쓰기 실패: 예외 (원래 결과·예외를 덮지 않는다)
         self._meter = meter
         self._guard = guard
         self._api_log = api_log_path
@@ -106,7 +124,11 @@ class GuardedClient:
                                         max_tokens=max_tokens, reasoning_effort=reasoning_effort,
                                         json_mode=json_mode, reasoning_format=reasoning_format)
         finally:
-            self._record(tag, model, start)
+            try:
+                self._record(tag, model, start)
+            except Exception as error:  # 기록 실패가 Groq 결과나 원래 예외를 덮지 않게 (2026-11-30)
+                if self._on_error is not None:
+                    self._on_error(error)
 
     def _record(self, tag: str, model: str, start: int) -> None:
         prompt = completion = reasoning = attempts = 0
@@ -114,11 +136,9 @@ class GuardedClient:
         statuses = []
         if self._api_log.exists():
             with self._api_log.open("rb") as log:
-                log.seek(start)
-                for raw in log.read().decode("utf-8").splitlines():
-                    if not raw.strip():
-                        continue
-                    record = json.loads(raw)
+                first_line = log.read(start).count(b"\n") + 1  # 깨진 줄 번호를 파일 전체 기준으로
+                rest = log.read().decode("utf-8", errors="replace").splitlines()
+                for record in jsonl_records(rest, self._api_log, self._on_bad, first_line):
                     attempts += 1
                     statuses.append(record.get("status"))
                     cost += record_cost(record)

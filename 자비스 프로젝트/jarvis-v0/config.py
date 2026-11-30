@@ -10,7 +10,9 @@ import datetime as dt
 import json
 import os
 import re
+import secrets
 import sys
+import time
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
@@ -191,9 +193,18 @@ def read_json(path: Path):
 def write_text(path: Path, text: str) -> None:
     """중간에 끊겨도 파일이 깨지지 않게 임시 파일을 거쳐 저장한다."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_name(path.name + ".tmp")
+    # 임시 파일 이름은 고유하게 (2026-11-30: 봇 두 개·다른 프로그램이 같은 .tmp를 쓰지 않게)
+    temp = path.with_name(f".{path.name}.{os.getpid()}.{secrets.token_hex(4)}.tmp")
     temp.write_text(text, encoding="utf-8", newline="\n")
-    os.replace(temp, path)
+    for attempt in range(4):  # Windows에서 백신·동기화 앱이 잠깐 잡고 있으면 PermissionError: 0.2초 간격으로 3번 다시
+        try:
+            os.replace(temp, path)
+            return
+        except PermissionError:
+            if attempt == 3:
+                temp.unlink(missing_ok=True)
+                raise
+            time.sleep(0.2)
 
 
 def write_json(path: Path, value) -> None:

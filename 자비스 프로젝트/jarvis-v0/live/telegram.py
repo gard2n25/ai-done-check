@@ -47,7 +47,7 @@ class TelegramApi:
         return self._call("sendMessage", params)
 
     def send_chat_action(self, chat_id: int, action: str = "typing") -> None:
-        self._call("sendChatAction", {"chat_id": chat_id, "action": action})
+        self._call("sendChatAction", {"chat_id": chat_id, "action": action}, timeout=10)
 
     def answer_callback_query(self, callback_query_id: str, text: str = "") -> None:
         self._call("answerCallbackQuery", {"callback_query_id": callback_query_id, "text": text})
