@@ -125,12 +125,12 @@ class GuardedClient:
                                         json_mode=json_mode, reasoning_format=reasoning_format)
         finally:
             try:
-                self._record(tag, model, start)
+                self._record(tag, model, start, reasoning_effort)
             except Exception as error:  # 기록 실패가 Groq 결과나 원래 예외를 덮지 않게 (2026-11-30)
                 if self._on_error is not None:
                     self._on_error(error)
 
-    def _record(self, tag: str, model: str, start: int) -> None:
+    def _record(self, tag: str, model: str, start: int, reasoning_effort: str | None = None) -> None:
         prompt = completion = reasoning = attempts = 0
         cost = 0.0
         statuses = []
@@ -151,7 +151,7 @@ class GuardedClient:
                  "model": model, "session": self.session, "prompt_tokens": prompt, "completion_tokens": completion,
                  "reasoning_tokens": reasoning, "cost": round(cost, 6), "http_attempts": attempts,
                  "statuses": statuses, "snapshot": self.snapshot,
-                 "prompt": self.prompt}
+                 "prompt": self.prompt, "reasoning_effort": reasoning_effort}  # 쓴 추론 강도 (2026-12-02)
         self._calls.parent.mkdir(parents=True, exist_ok=True)
         with self._calls.open("a", encoding="utf-8") as out:
             out.write(json.dumps(entry, ensure_ascii=False) + "\n")

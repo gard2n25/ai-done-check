@@ -39,7 +39,11 @@ class LiveSettings:
     backup_dir: str = ""  # 비어 있으면 백업을 건너뛴다 (설계 3-6 ★5)
     message_limit: int = 4096  # 텔레그램 한 메시지 글자 수 한도
     typing_interval: float = 4.0  # 답을 만드는 동안 typing을 다시 보내는 간격 (초)
-    prompt_file: str = "prompt_v2.txt"  # live/ 아래 대화 지시문 파일 (1-2 대화 지시문 v2, 2026-11-28)
+    # live/ 아래 대화 지시문 파일. 2026-12-02 v2 → v3 (1-2 대화 지시문 v3). prompt_v1·v2.txt는 남아 있다
+    prompt_file: str = "prompt_v3.txt"
+    # 대화 답 호출만의 추론 강도. 2026-12-02 low → medium (1-2 대화 지시문 v3 3절).
+    # 메모 AI는 MEMORY_SETTINGS.reasoning_effort("low", 1-1 M2c와 같음) 그대로
+    chat_reasoning_effort: str = "medium"
 
 
 def load_settings(data_dir: Path = DATA_DIR) -> LiveSettings:

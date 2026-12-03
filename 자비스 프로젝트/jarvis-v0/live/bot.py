@@ -52,6 +52,7 @@ RESEND_HEAD = "앞의 답을 보내지 못했어요:"
 SENSITIVE_TEXT = "카드·주민·계좌 번호처럼 보여서 보내지 않았어요. 필요하면 숫자를 빼고 다시 말씀해 주세요"
 SENSITIVE_MARK = "[민감정보로 보여 저장 안 함]"
 LOCK_PATH = DATA_DIR / "bot.lock"
+STOP_PATH = DATA_DIR / "stop.request"  # 있으면 다음 롱 폴링 뒤 세션 정리하고 끈다 (2026-12-02)
 RUNNING_TEXT = "봇이 이미 켜져 있습니다. 다른 터미널의 봇을 먼저 끄세요 (Ctrl+C)."
 
 
@@ -121,9 +122,9 @@ class Bot:
         self.data = data_dir
         self.settings = settings or load_settings(data_dir)
         self.clock = clock or (lambda: dt.datetime.now(KST))
-        prompt_path = prompt_path or LIVE_DIR / self.settings.prompt_file  # 설정 값 (기본 prompt_v2.txt)
+        prompt_path = prompt_path or LIVE_DIR / self.settings.prompt_file  # 설정 값 (기본 prompt_v3.txt, 2026-12-02)
         self.template = load_prompt(prompt_path)
-        self.prompt_name = prompt_path.stem  # calls.jsonl에 남긴다 (prompt_v1 / prompt_v2)
+        self.prompt_name = prompt_path.stem  # calls.jsonl에 남긴다 (prompt_v1 / prompt_v2 / prompt_v3)
         self._typing_wait = typing_wait  # 시험용 (가짜 시계). None이면 실제로 기다린다
         self.run = LiveRun(data_dir)
         self._errors_lock = threading.Lock()  # errors.jsonl: typing 스레드와 메인 스레드가 함께 쓴다
@@ -365,18 +366,24 @@ class Bot:
                 history.append({"role": "assistant", "content": past["assistant"]})
         messages = [{"role": "system", "content": system_text(self.template, when, memory_text)}, *history,
                     {"role": "user", "content": text}]
-        settings = MEMORY_SETTINGS
+        settings = MEMORY_SETTINGS  # 모델·온도는 1-1과 같다. 추론 강도만 대화 답 설정 (2026-12-02, 메모 AI는 low 그대로)
         self.client.snapshot, self.client.session, self.client.prompt = snapshot, number, self.prompt_name
         try:
             completion = self.client.complete(tag=f"chat live s{number:02d} t{turn}", model=settings.jarvis_model,
                                               messages=messages, temperature=settings.jarvis_temperature,
-                                              max_tokens=CHAT_MAX_TOKENS, reasoning_effort=settings.reasoning_effort)
+                                              max_tokens=CHAT_MAX_TOKENS,
+                                              reasoning_effort=self.settings.chat_reasoning_effort)
         except BudgetGuard:
             return GUARD_TEXT, "guard"
         except ApiError as error:
             print(f"대화 답 실패 (세션 {number} 턴 {turn}): {type(error).__name__}", flush=True)
             return ERROR_TEXT, "error"
-        return completion.content.strip(), "ok"
+        answer = (completion.content or "").strip()
+        if not answer:  # 빈 메시지를 보내지 않는다 (2026-12-02). 내용 원문은 찍지 않는다
+            print(f"대화 답 비었음 (세션 {number} 턴 {turn})", flush=True)
+            self._error({"error": "empty_chat_reply", "session": number, "turn": turn})
+            return ERROR_TEXT, "error"
+        return answer, "ok"
 
     # --- 세션 정리 ---
     def tick(self) -> None:
@@ -676,13 +683,33 @@ def _run() -> int:
     else:
         print("자비스 봇을 켰습니다. 끌 때는 Ctrl+C (열린 세션을 정리한 뒤 끝납니다).", flush=True)
         bot.startup()
+    return serve(bot, chat_id)
+
+
+class StopRequested(KeyboardInterrupt):
+    """정지 요청 파일: Ctrl+C와 같은 길로 끝낸다."""
+
+
+def serve(bot: Bot, chat_id: int | None, stop_path: Path | None = None, sleep=time.sleep) -> int:
+    """롱 폴링 반복. Ctrl+C 또는 정지 요청 파일(live/data/stop.request)이 있으면 열린 세션을 정리하고 끝낸다.
+
+    정지 요청 파일은 poll_once가 끝날 때마다 본다 (롱 폴링 때문에 최대 약 50초 늦을 수 있다, 2026-12-02).
+    """
+    stop_path = stop_path or STOP_PATH
+    if stop_path.exists():  # 예전 요청 때문에 켜자마자 꺼지지 않게
+        stop_path.unlink(missing_ok=True)
+        print("켤 때 남아 있던 정지 요청 파일을 지웠습니다.", flush=True)
     try:
         while True:
             try:
                 bot.poll_once()
             except TelegramError as error:
                 print(f"텔레그램 오류: {error}. 5초 뒤 다시", flush=True)
-                time.sleep(5)
+                sleep(5)
+            if stop_path.exists():
+                stop_path.unlink(missing_ok=True)
+                print("정지 요청 파일을 보고 끕니다", flush=True)
+                raise StopRequested
     except KeyboardInterrupt:
         if chat_id is not None:
             print("끄는 중: 열린 세션 정리", flush=True)

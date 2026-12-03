@@ -35,6 +35,7 @@ OTHER = 999
 DOC = Path(r"C:/[나의 뇌구조] obsidian/나의 뇌구조/01-PROJECTS/사업/자비스 프로젝트/1단계/1-2 대화 지시문 v1.md")
 DOC_V2 = DOC.with_name("1-2 대화 지시문 v2.md")
 PROMPT_V2 = LIVE_DIR / "prompt_v2.txt"
+PROMPT_V3 = LIVE_DIR / "prompt_v3.txt"  # 2026-12-02부터 기본
 
 
 def doc_block(path):
@@ -484,8 +485,8 @@ class Prompt(LiveCase):
         load_prompt(PROMPT_V2)  # 자리 세 곳이 한 번씩 있다
 
     def test_setting_picks_prompt_file(self):
-        self.assertEqual(LiveSettings().prompt_file, "prompt_v2.txt")
-        for name, path in (("prompt_v2.txt", PROMPT_V2), ("prompt_v1.txt", PROMPT_PATH)):
+        self.assertEqual(LiveSettings().prompt_file, "prompt_v3.txt")  # 2026-12-02 v2 → v3
+        for name, path in (("prompt_v3.txt", PROMPT_V3), ("prompt_v2.txt", PROMPT_V2), ("prompt_v1.txt", PROMPT_PATH)):
             self.groq = FakeGroq()
             self.make(settings=LiveSettings(prompt_file=name))
             self.say("안녕")
@@ -503,9 +504,9 @@ class Prompt(LiveCase):
         self.make()
         self.say("나 망원동 살아")
         first = self.groq.calls[0]
-        self.assertEqual(first["messages"][0]["content"], system_text(load_prompt(PROMPT_V2), self.clock.now, ""))
+        self.assertEqual(first["messages"][0]["content"], system_text(load_prompt(PROMPT_V3), self.clock.now, ""))
         self.assertEqual((first["model"], first["temperature"], first["reasoning_effort"], first["max_tokens"]),
-                         ("openai/gpt-oss-20b", 0.3, "low", 2048))
+                         ("openai/gpt-oss-20b", 0.3, "medium", 2048))  # 대화 답만 medium (2026-12-02)
         self.assertEqual(self.tg.actions, [(CHAT, "typing")])
         self.say("/끝")
         self.say("안녕", minutes=60)
@@ -588,7 +589,7 @@ class RawLogsAndCalls(LiveCase):
         self.assertEqual([c["tag"] for c in calls], ["chat", "memo_main", "memo_missing"])
         self.assertEqual((calls[0]["prompt_tokens"], calls[0]["completion_tokens"], calls[0]["snapshot"]),
                          (1000, 100, 0))
-        self.assertEqual([c["prompt"] for c in calls], ["prompt_v2", None, None])  # 메모 호출은 대화 지시문을 안 씀
+        self.assertEqual([c["prompt"] for c in calls], ["prompt_v3", None, None])  # 메모 호출은 대화 지시문을 안 씀
         self.assertAlmostEqual(calls[0]["cost"], (1000 * 0.075 + 100 * 0.30) / 1e6)
         daily = [json.loads(l) for l in (self.data / "daily.jsonl").read_text(encoding="utf-8").splitlines()]
         self.assertEqual([d["date"] for d in daily], ["2026-12-01"])
@@ -762,7 +763,8 @@ class M2cSettings(unittest.TestCase):
         self.assertEqual((MEMORY_SETTINGS.m_merge_chose, MEMORY_SETTINGS.m_evidence_v2), (True, True))
         self.assertEqual((MEMORY_SETTINGS.m_request_style, MEMORY_SETTINGS.m_quote_words), ("v1", False))
         self.assertEqual((LiveSettings().prompt_file, LiveSettings().budget_guard, LiveSettings().budget_limit),
-                         ("prompt_v2.txt", 18.0, 20.0))
+                         ("prompt_v3.txt", 18.0, 20.0))
+        self.assertEqual((LiveSettings().chat_reasoning_effort, MEMORY_SETTINGS.reasoning_effort), ("medium", "low"))
 
     def test_bot_store_uses_settings(self):
         with tempfile.TemporaryDirectory() as temp:
