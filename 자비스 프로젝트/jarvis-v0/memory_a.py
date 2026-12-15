@@ -124,7 +124,7 @@ class SummaryNoteMemory:
         for attempt in range(1, (GUARD_ATTEMPTS if guarded else 1) + 1):
             completion = self._client.complete(
                 tag=base_tag if attempt == 1 else f"{base_tag} try{attempt}",  # 같은 요청을 그대로 다시 보낸다
-                model=settings.jarvis_model,
+                model=getattr(settings, "memo_model", None) or settings.jarvis_model,  # 비교 시험: 메모 AI만 따로
                 messages=messages,
                 temperature=settings.jarvis_temperature,
                 max_tokens=MAX_TOKENS,

@@ -94,6 +94,8 @@ class GroqClient:
         """최종 답을 받을 때까지 호출한다. 답이 비거나 잘리면 토큰 한도를 늘려 다시 시도한다.
         JSON 모드에서 한도에 걸려 Groq가 400 json_validate_failed를 주면 잘린 것과 똑같이 다음 단계로 넘어간다."""
         self._log_system_prompt(tag, model, messages)
+        if model.startswith("claude-"):  # 대형 모델 비교 시험 (2026-12-16): 메모 AI만 Claude
+            return self._complete_claude(tag, model, messages, max_tokens)
         payload = {"model": model, "messages": messages, "temperature": temperature}
         if reasoning_effort:
             payload["reasoning_effort"] = reasoning_effort
@@ -108,6 +110,25 @@ class GroqClient:
                 completion = self._post_until_ok(tag, payload)
             except _JsonTokenLimit:
                 continue
+            if completion.content.strip() and completion.finish_reason != "length":
+                return completion
+        raise TokenBudgetExhausted(f"[{tag}] 토큰 한도를 늘려도 완전한 답을 받지 못했습니다.")
+
+    def _complete_claude(self, tag: str, model: str, messages: list[dict], max_tokens: int) -> Completion:
+        """Groq 경로와 같은 규칙: 답이 비거나 잘리면 한도를 늘려 다시. 생각 토큰 몫으로 8000을 더 준다."""
+        from claude_client import BudgetStop, ClaudeCaller
+
+        if getattr(self, "_claude", None) is None:
+            self._claude = ClaudeCaller(self._log)
+        for step in TOKEN_BUDGET_STEPS:
+            try:
+                completion = self._claude.complete(tag, model, messages, max_tokens * step + 8000)
+            except BudgetStop as error:
+                raise ApiError(f"[{tag}] {error}") from error
+            except Exception as error:  # SDK가 재시도한 뒤의 실패
+                raise ApiError(f"[{tag}] Claude 호출 실패: {type(error).__name__}: {error}") from error
+            if completion.finish_reason == "refusal":
+                raise ApiError(f"[{tag}] Claude가 거절했습니다 (stop_reason refusal).")
             if completion.content.strip() and completion.finish_reason != "length":
                 return completion
         raise TokenBudgetExhausted(f"[{tag}] 토큰 한도를 늘려도 완전한 답을 받지 못했습니다.")
